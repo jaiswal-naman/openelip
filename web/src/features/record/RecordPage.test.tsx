@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/app/record");
   nav.push.mockReset();
   nav.replace.mockReset();
 });
@@ -87,43 +88,71 @@ function routes(over: Record<string, unknown> = {}) {
   };
 }
 
-const sectionTitles = () => screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+const openTab = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => user.click(await screen.findByRole("tab", { name }));
 
 describe("the record page", () => {
-  it("puts the whole record on one page, the change log last", async () => {
+  it("shows the counts in one strip and five tabs, Facts open first", async () => {
     renderWithApi(<RecordPage />, routes());
     await screen.findByRole("heading", { level: 1, name: "Your record" });
-    expect(await screen.findByRole("heading", { level: 2, name: "Change log" })).toBeInTheDocument();
-    expect(sectionTitles()).toEqual([
-      "Hard constraints (enforced in code)",
-      "Preferences (used for ranking, not guaranteed)",
-      "Facts to review (1)",
-      "Experience, skills and education",
-      "Documents",
-      "Change log",
-    ]);
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Facts3", "Constraints1 of 7", "Preferences1", "Documents1", "Change log0"]);
+    expect(screen.getByRole("tab", { name: /^Facts/ })).toHaveAttribute("aria-selected", "true");
+
+    const strip = screen.getByText("Confirmed facts").closest("dl")!;
+    expect(strip).toHaveAttribute("aria-label", "Your record in numbers");
+    expect(screen.getByRole("img", { name: "3 confirmed facts: 1 experience, 1 skill, 1 education" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "1 of 7 constraints set" })).toBeInTheDocument();
+    expect(strip).toHaveTextContent("Waiting for review1");
+    expect(strip).toHaveTextContent("Resumes read1invented-resume.pdf");
   });
 
-  it("shows the constraints, the preferences, the confirmed facts by kind, and the facts still to review", async () => {
+  it("numbers the confirmed facts as Record N, a role with its achievements and the skills as chips", async () => {
+    const bullet = fact("0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e05", { kind: "achievement", statement: "Cut p95 latency from 800 ms to 120 ms", parent_fact_id: ROLE.id });
+    renderWithApi(<RecordPage />, routes({ "GET /v1/me/record": ok(recordView({ facts: [ROLE, bullet, SKILL, EDUCATION], documents: [DOCUMENT] })), "GET /v1/me/facts": ok([]) }));
+    const role = await screen.findByRole("article", { name: "Record 1, role, with Record 2" });
+    expect(role).toHaveTextContent(ROLE.statement);
+    expect(role).toHaveTextContent("Cut p95 latency from 800 ms to 120 ms");
+    expect(screen.getByRole("article", { name: "Record 4, education" })).toHaveTextContent(EDUCATION.statement);
+    const skills = screen.getByRole("article", { name: "Skills, Record 3" });
+    expect(within(skills).getByText("Python")).toBeInTheDocument();
+    expect(screen.getByText("4 confirmed facts, Records 1 to 4")).toBeInTheDocument();
+  });
+
+  it("shows the facts still to review first on the Facts tab", async () => {
     renderWithApi(<RecordPage />, routes());
-    const salary = (await screen.findByRole("heading", { level: 3, name: "Salary floor" })).closest("li")!;
-    expect(within(salary).getByText(SALARY.statement)).toBeInTheDocument();
-    expect(screen.getAllByText("Not set (not enforced)").length).toBeGreaterThan(0);
-    expect(within(await screen.findByRole("list", { name: "Your preferences" })).getByText("Small teams")).toBeInTheDocument();
-
-    expect(screen.getByRole("heading", { level: 3, name: "Experience" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "Skills" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "Education" })).toBeInTheDocument();
-    expect(screen.getByText(ROLE.statement)).toBeInTheDocument();
-
+    expect(await screen.findByRole("heading", { level: 2, name: /Facts to review \(1\)/ })).toBeInTheDocument();
     const review = screen.getByRole("region", { name: "Facts read from your resume" });
     expect(await within(review).findByText("Led a team of four", { selector: "p" })).toBeInTheDocument();
     expect(await within(review).findByText("From your resume · L4")).toBeInTheDocument();
-    expect(within(review).getByText("1 to review. They are ignored until you confirm them.")).toBeInTheDocument();
+  });
+
+  it("shows the constraints and the preferences on their tabs, and keeps the tab in the address", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<RecordPage />, routes());
+    await openTab(user, /^Constraints/);
+    expect(window.location.search).toBe("?tab=constraints");
+    const salary = (await screen.findByRole("heading", { level: 3, name: "Salary floor" })).closest("li")!;
+    expect(within(salary).getByText(SALARY.statement)).toBeInTheDocument();
+    expect(within(salary).getByText("Confirmed")).toBeInTheDocument();
+    expect(screen.getAllByText("Not set (not enforced)")).toHaveLength(6);
+    expect(screen.getByText("1 of 7 set")).toBeInTheDocument();
+
+    await openTab(user, /^Preferences/);
+    const list = await screen.findByRole("list", { name: "Your preferences" });
+    expect(within(list).getByText("Small teams")).toBeInTheDocument();
+    expect(within(list).getByText("Would like")).toBeInTheDocument();
+    await openTab(user, /^Facts/);
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens the tab named in the address", async () => {
+    renderWithApi(<RecordPage initialTab="documents" />, routes());
+    expect(await screen.findByRole("tab", { name: /^Documents/ })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("list", { name: "Uploaded documents" })).toBeInTheDocument();
   });
 
   it("lists the documents with their size and what was removed from them", async () => {
-    renderWithApi(<RecordPage />, routes());
+    renderWithApi(<RecordPage initialTab="documents" />, routes());
     const documents = await screen.findByRole("list", { name: "Uploaded documents" });
     expect(documents).toHaveTextContent("invented-resume.pdf");
     expect(documents).toHaveTextContent("4.0 KB");
@@ -152,7 +181,7 @@ describe("the record page", () => {
         return ok({ record_version: 6, results: [{ fact_id: ROLE.id, status: "superseded", replaced_by: { fact_id: replacement.id, status: "confirmed", source: "candidate_edit" } }], unconfirmed_remaining: 0 });
       },
     }));
-    await user.click(await screen.findByRole("button", { name: `Edit: ${ROLE.statement}` }));
+    await user.click(await screen.findByRole("button", { name: `Edit Record 1: ${ROLE.statement}` }));
     const box = screen.getByRole("textbox", { name: "Your wording" });
     await user.clear(box);
     await user.type(box, "Staff Backend Engineer, Globex Example Ltd, Mar 2021 - Present");
@@ -160,14 +189,18 @@ describe("the record page", () => {
 
     await waitFor(() => expect(reviews).toHaveLength(1));
     expect(reviews[0]).toEqual({ decisions: [{ fact_id: ROLE.id, action: "correct", statement: "Staff Backend Engineer, Globex Example Ltd, Mar 2021 - Present" }] });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Your wording" })).not.toBeInTheDocument());
+    expect(await screen.findByRole("tab", { name: "Change log1" })).toBeInTheDocument();
+
+    await openTab(user, /^Change log/);
     const log = await screen.findByRole("table", { name: "Change log, newest first" });
     const row = await within(log).findByText("Changed fact");
     expect(row.closest("tr")).toHaveTextContent(`Role: ${ROLE.statement}`);
     expect(row.closest("tr")).toHaveTextContent("Role: Staff Backend Engineer, Globex Example Ltd, Mar 2021 - Present");
-    expect(screen.queryByRole("textbox", { name: "Your wording" })).not.toBeInTheDocument();
+    expect(screen.getByText("1 shown")).toBeInTheDocument();
   });
 
-  it("removes a confirmed fact", async () => {
+  it("removes a confirmed skill from its chip", async () => {
     const user = userEvent.setup();
     const reviews: unknown[] = [];
     renderWithApi(<RecordPage />, routes({
@@ -176,16 +209,31 @@ describe("the record page", () => {
         return ok({ record_version: 7, results: [{ fact_id: SKILL.id, status: "superseded" }], unconfirmed_remaining: 1 });
       },
     }));
-    await user.click(await screen.findByRole("button", { name: "Remove: Python" }));
+    await user.click(await screen.findByRole("button", { name: "Remove Record 2: Python" }));
     await waitFor(() => expect(reviews).toEqual([{ decisions: [{ fact_id: SKILL.id, action: "reject" }] }]));
   });
 
   it("edits a hard constraint in place and says what it does from tomorrow, and that past matches are not rewritten", async () => {
     const user = userEvent.setup();
-    renderWithApi(<RecordPage />, routes());
+    renderWithApi(<RecordPage initialTab="constraints" />, routes());
     await user.click(await screen.findByRole("button", { name: "Edit salary floor" }));
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("2800000");
     expect(screen.getByText(/From tomorrow.s run, jobs that do not meet this are filtered out\. Past matches are not rewritten\./)).toBeInTheDocument();
+  });
+
+  it("adds a preference with how much it matters", async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    renderWithApi(<RecordPage initialTab="preferences" />, routes({
+      "POST /v1/me/preferences": async (request: Request) => {
+        saved.push(await bodyOf(request));
+        return ok({ preference: { ...PREFERENCE, id: "p2", statement: "Heavy travel", weight: -2, suggested_constraint: null }, record_version: 9 }, 201);
+      },
+    }));
+    await user.type(await screen.findByRole("textbox", { name: "A preference, or something you will not accept" }), "Heavy travel");
+    await user.click(screen.getByRole("radio", { name: "I would rather avoid this" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(saved).toEqual([{ kind: "other", statement: "Heavy travel", weight: -2 }]));
   });
 
   it("adds a fact by hand without any AI and without the person having agreed to it", async () => {
@@ -200,29 +248,33 @@ describe("the record page", () => {
         return ok({ fact: ROLE, record_version: 4 }, 201);
       },
     }));
-    expect(await screen.findByText("Turn on AI processing to use this")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Upload new" })).not.toBeInTheDocument();
-
+    await user.click(await screen.findByRole("button", { name: "Add a fact" }));
     await user.selectOptions(screen.getByLabelText("Kind"), "skill");
     await user.type(screen.getByRole("textbox", { name: "The fact, in your words" }), "PostgreSQL");
     await user.click(screen.getByRole("button", { name: "Add fact" }));
-
     await waitFor(() => expect(added).toEqual([{ kind: "skill", statement: "PostgreSQL" }]));
     expect(calls.some((call) => new URL(call.url).pathname.includes("consent"))).toBe(false);
+
+    await openTab(user, /^Documents/);
+    expect(await screen.findByText("Turn on AI processing to use this")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Upload new" })).not.toBeInTheDocument();
   });
 
   it("says AI is off on this installation, and still shows and edits the record", async () => {
-    renderWithApi(<RecordPage />, routes({ ...aiRoutes({ providers: [] }) }));
+    renderWithApi(<RecordPage initialTab="documents" />, routes({ ...aiRoutes({ providers: [] }) }));
     expect(await screen.findByText("AI features are off on this installation")).toBeInTheDocument();
     expect(screen.queryByText("Turn on AI processing to use this")).not.toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: `Edit: ${ROLE.statement}` })).toBeInTheDocument();
   });
 
   it("says why an empty record is empty", async () => {
+    const user = userEvent.setup();
     renderWithApi(<RecordPage />, routes({ "GET /v1/me/record": ok(recordView()), "GET /v1/me/facts": ok([]) }));
-    expect(await screen.findByText(/No confirmed facts yet/)).toBeInTheDocument();
-    expect(screen.getByText("No resume uploaded yet.")).toBeInTheDocument();
+    expect(await screen.findByText(/No confirmed facts yet\. Upload a resume/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: /Facts to review/ })).not.toBeInTheDocument();
+    await openTab(user, /^Documents/);
+    expect(await screen.findByText("No resume uploaded yet.")).toBeInTheDocument();
+    await openTab(user, /^Change log/);
+    expect(await screen.findByText(/Nothing has changed yet/)).toBeInTheDocument();
   });
 
   it("shows proposed changes only when the record reports some, and confirms one with a single write", async () => {
@@ -234,9 +286,9 @@ describe("the record page", () => {
       "GET /v1/me/events": (request: Request) => ok(new URL(request.url).searchParams.get("status") === "proposed" ? [proposal] : []),
       "POST /v1/me/events/e9/confirm": ok({ entity: "constraint", entity_id: "c9", record_version: 8 }),
     }));
-    const card = await screen.findByRole("region", { name: "Proposed changes" });
-    expect(await within(card).findByText("Add excluded company: Never Acme Co.")).toBeInTheDocument();
-    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent("1 change proposed by the agent");
+    const card = await screen.findByRole("region", { name: "1 change proposed by the agent" });
+    const list = within(card).getByRole("list", { name: "Proposed changes" });
+    expect(await within(list).findByText("Add excluded company: Never Acme Co.")).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(calls.some((call) => call.method === "POST" && new URL(call.url).pathname === "/v1/me/events/e9/confirm")).toBe(true));
   });
@@ -244,7 +296,7 @@ describe("the record page", () => {
   it("shows no proposals card when there are none", async () => {
     renderWithApi(<RecordPage />, routes());
     await screen.findByRole("heading", { level: 1, name: "Your record" });
-    expect(screen.queryByRole("region", { name: "Proposed changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Proposed changes" })).not.toBeInTheDocument();
   });
 
   it("sends a signed-out person to sign in and back to the record", async () => {

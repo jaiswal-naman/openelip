@@ -113,6 +113,16 @@ describe("the change log", () => {
     expect(rowsOf()[0]).toHaveTextContent("Added fact");
   });
 
+  it("folds a long run of the same change to facts behind one button", async () => {
+    const user = userEvent.setup();
+    const confirmed = Array.from({ length: 7 }, () => event({ entity: "fact", operation: "confirm", before: FACT, after: { ...FACT, status: "confirmed" } }));
+    renderWithApi(<ChangeLog />, { "GET /v1/me/events": ok([event({ before: SALARY_BEFORE, after: SALARY_AFTER }), ...confirmed]) });
+    await screen.findByRole("table");
+    expect(rowsOf()).toHaveLength(5); // the salary change, three confirmations, the button
+    await user.click(screen.getByRole("button", { name: "+4 more confirmed facts" }));
+    expect(rowsOf()).toHaveLength(8);
+  });
+
   it("says why it is empty", async () => {
     renderWithApi(<ChangeLog />, { "GET /v1/me/events": ok([]) });
     expect(await screen.findByText(/Nothing has changed yet/)).toBeInTheDocument();
