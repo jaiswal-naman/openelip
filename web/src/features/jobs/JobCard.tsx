@@ -1,47 +1,64 @@
 import Link from "next/link";
+import { CheckGlyph } from "@/components/icons/design";
 import { ExternalLinkIcon } from "@/components/icons/icons";
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { CompanyBadge } from "@/components/ui/CompanyBadge";
+import { Tag } from "@/components/ui/Tag";
 import { LocalTime } from "@/components/ui/Viewer";
-import { arrangementsText, locationText, safeHttpUrl, sourceLabel, unplacedWords } from "./jobs";
+import { arrangementsText, companyName, locationText, safeHttpUrl, sourceLabel, unplacedWords } from "./jobs";
 import styles from "./jobs.module.css";
 import type { Job } from "./types";
 
 /**
- * One result, a row of the ledger. It carries no fit claim: it says what the posting says, where it is, which board it
- * came from and when it was last seen open (IDX-05). Every word of posting text is a React text node, never markup.
+ * One result (design 06 .jc). It carries no fit claim: it says what the posting says, where it is, which board it came from
+ * and when it was last seen open (IDX-05). Every word of posting text is a React text node, never markup.
  */
 export function JobCard({ job }: { job: Job }) {
   const applyUrl = safeHttpUrl(job.apply_url);
   const words = unplacedWords(job);
+  const company = companyName(job.company_name);
+  const place = words === null ? locationText(job) : `${locationText(job)} · Posting says: ${words}`;
+  const remote = job.work_arrangements.includes("remote");
   return (
-    <li className={styles.row}>
-      <div className={styles.main}>
-        <h2 className={`t-card ${styles.title}`}>
-          <Link href={`/jobs/${job.id}`}>{job.title}</Link>
-        </h2>
-        <p className={styles.company}>{job.company_name.trim() === "" ? "Company not stated" : job.company_name}</p>
-        <p className={styles.meta}>
-          <span>{locationText(job)}</span>
-          {words !== null && <span>Posting says: {words}</span>}
-          <span>{arrangementsText(job.work_arrangements)}</span>
-        </p>
+    <li className={styles.jc}>
+      <div className={styles.jtop}>
+        <CompanyBadge name={company} />
+        <div className={styles.jm}>
+          <h2 className={styles.jt}>
+            <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+          </h2>
+          <p className={styles.meta} title={place}>
+            <b>{company}</b> · <span>{locationText(job)}</span>
+            {words !== null && (
+              <>
+                {" · "}
+                <span>Posting says: {words}</span>
+              </>
+            )}
+          </p>
+        </div>
+        <Tag tone={remote ? "accent" : "neutral"}>{arrangementsText(job.work_arrangements)}</Tag>
       </div>
-      <div className={styles.side}>
-        <p className="t-small muted">Source: {sourceLabel(job.source.ats)}</p>
-        <p className="t-small muted">
-          Verified open <LocalTime iso={job.last_verified_at} />
-        </p>
+      <div className={styles.jbot}>
+        <Tag>
+          <span className="sr-only">Source: </span>
+          {sourceLabel(job.source.ats)}
+        </Tag>
+        <span className={styles.vt}>
+          <CheckGlyph size={12} />
+          <span>
+            Verified open <LocalTime iso={job.last_verified_at} />
+          </span>
+        </span>
         {applyUrl === null ? (
-          <p className={`t-small ${styles.view}`}>No link in the posting</p>
+          <span className={styles.nolink}>No link in the posting</span>
         ) : (
           <a
             href={applyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${buttonClass("secondary", "sm")} ${styles.view}`}
+            className={styles.vbtn}
             aria-label={`View posting for ${job.title} (opens in a new tab)`}
           >
-            View posting
             <ExternalLinkIcon />
           </a>
         )}

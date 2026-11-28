@@ -23,7 +23,7 @@ describe("JobCard", () => {
 
   it("says where the posting came from and when it was last verified open (IDX-05)", () => {
     const card = renderCard({ last_verified_at: "2026-11-22T12:21:54Z" });
-    expect(within(card).getByText("Source: Greenhouse")).toBeInTheDocument();
+    expect(within(card).getByText("Greenhouse")).toHaveTextContent("Source: Greenhouse"); // "Source:" is for screen readers
     expect(within(card).getByText(/Verified open/)).toHaveTextContent("Verified open 22 Nov 12:21 UTC");
     expect(within(card).getByText("22 Nov 12:21 UTC").closest("time")).toHaveAttribute("datetime", "2026-11-22T12:21:54Z");
   });
@@ -33,13 +33,14 @@ describe("JobCard", () => {
     ["lever", "Source: Lever"],
     ["ashby", "Source: Ashby"],
   ] as const)("names a %s posting's source", (ats, line) => {
-    renderCard({ source: { ats, board: "example-co" } });
-    expect(screen.getByText(line)).toBeInTheDocument();
+    const card = renderCard({ source: { ats, board: "example-co" } });
+    expect(card).toHaveTextContent(line);
   });
 
   it("shows the company", () => {
     renderCard({ company_name: "Globex" });
     expect(screen.getByText("Globex")).toBeInTheDocument();
+    expect(screen.getByText("G")).toBeInTheDocument(); // the round badge holds the initial until the logo lane fills it
   });
 
   it("does not invent a company name", () => {
@@ -98,9 +99,9 @@ describe("JobCard", () => {
   });
 
   it("shows posting text as text, never as markup (threat T-02-34)", () => {
-    renderCard({ title: "<img src=x onerror=alert(1)> Engineer", company_name: "<b>Bold</b> Co" });
+    renderCard({ title: "<img src=x onerror=alert(1)> Engineer", company_name: "<i>Bold</i> Co" });
     expect(screen.getByRole("link", { name: "<img src=x onerror=alert(1)> Engineer" })).toBeInTheDocument();
-    expect(screen.getByText("<b>Bold</b> Co")).toBeInTheDocument();
-    expect(document.querySelector("img, b")).toBeNull();
+    expect(screen.getByText("<i>Bold</i> Co")).toBeInTheDocument();
+    expect(document.querySelector("img, i:not([aria-hidden])")).toBeNull();
   });
 });
