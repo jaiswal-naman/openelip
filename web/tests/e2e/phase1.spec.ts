@@ -27,12 +27,14 @@ test("sign in with an emailed code, search, see a model cost, sign out", async (
   // Theme: no explicit choice yet, then dark, and the choice survives a reload.
   const html = page.locator("html");
   await expect(html).not.toHaveAttribute("data-theme", /.+/);
-  await page.getByRole("button", { name: "Theme: System" }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  // The sidebar's Dark mode switch (design .modebtn) stores the choice.
+  const darkMode = page.getByRole("switch", { name: "Dark mode" });
+  await expect(darkMode).not.toBeChecked();
+  await darkMode.click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Dark mode" })).toBeChecked();
 
   // Search the job index with a word and a country. The index may be empty on a fresh stack, so what is checked is that
   // the search ran and the address holds it, not how many jobs came back.

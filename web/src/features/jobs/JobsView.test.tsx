@@ -178,9 +178,9 @@ describe("the source filter", () => {
   it("lists each board with the API's own counts (meta.sources), and a split bar that names them", async () => {
     renderWithApi(<JobsView params={{ q: "go", country: null, remote: null, source: null }} />, { "GET /v1/jobs": jobsFrom(rows(2)), "GET /v1/stats": stats });
     const sources = await screen.findByRole("navigation", { name: "Source" });
-    expect(within(sources).getByRole("link", { name: "All sources: 10,700 open jobs" })).toHaveAttribute("aria-current", "true");
-    expect(within(sources).getByRole("link", { name: "Ashby: 6,400 open jobs" })).toHaveAttribute("href", "/jobs?q=go&source=ashby");
-    expect(within(sources).getByRole("link", { name: "Greenhouse: 4,300 open jobs" })).toHaveAttribute("href", "/jobs?q=go&source=greenhouse");
+    expect(within(sources).getByRole("link", { name: /^All sources\s*10\.7K\s*\(10,700\)\s*open jobs$/ })).toHaveAttribute("aria-current", "true");
+    expect(within(sources).getByRole("link", { name: /^Ashby\s*6,400\s*open jobs$/ })).toHaveAttribute("href", "/jobs?q=go&source=ashby");
+    expect(within(sources).getByRole("link", { name: /^Greenhouse\s*4,300\s*open jobs$/ })).toHaveAttribute("href", "/jobs?q=go&source=greenhouse");
     expect(screen.getByRole("img", { name: "Open jobs by board: 6400 from Ashby, 4300 from Greenhouse" })).toBeInTheDocument();
   });
 
@@ -191,8 +191,8 @@ describe("the source filter", () => {
     });
     const sources = await screen.findByRole("navigation", { name: "Source" });
     expect(lastQuery(calls).get("source")).toBe("ashby");
-    expect(within(sources).getByRole("link", { name: "Ashby: 6,400 open jobs" })).toHaveAttribute("aria-current", "true");
-    expect(within(sources).getByRole("link", { name: "All sources: 10,700 open jobs" })).toHaveAttribute("href", "/jobs");
+    expect(within(sources).getByRole("link", { name: /^Ashby\s*6,400\s*open jobs$/ })).toHaveAttribute("aria-current", "true");
+    expect(within(sources).getByRole("link", { name: /^All sources\s*10\.7K\s*\(10,700\)\s*open jobs$/ })).toHaveAttribute("href", "/jobs");
   });
 
   it("says the counts are not available when the API does not give them, and plots nothing", async () => {
@@ -210,7 +210,8 @@ describe("companies in the loaded rows", () => {
     renderWithApi(<JobsView params={NO_SEARCH} />, { "GET /v1/jobs": jobsFrom(mixed), "GET /v1/stats": stats });
     const group = await screen.findByRole("group", { name: "Companies in these 3" });
     const bars = within(group).getAllByRole("button");
-    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(["Globex: 2 of 3 results", "Initech: 1 of 3 results"]);
+    // The name is the visible words and the count, so it holds what a person sees (WCAG 2.5.3)
+    expect(bars.map((bar) => bar.textContent)).toEqual(["Globex2 of 3 results", "Initech1 of 3 results"]);
 
     await user.click(bars[1]);
     expect(bars[1]).toHaveAttribute("aria-pressed", "true");

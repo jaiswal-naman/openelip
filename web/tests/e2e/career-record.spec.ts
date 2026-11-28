@@ -102,10 +102,15 @@ async function focusRing(target: Locator) {
 
 // Each page redirects on the server when the API says there is no session, and puts the page itself in `next`, so signing in
 // brings the person back (the pages' own code: web/src/app/onboarding, app/record and app/settings).
-const SIGNED_IN_PAGES = ["/onboarding", "/app/record", "/app/settings?section=privacy"];
+// Settings names its sections by their current ids, so the older ?section=privacy comes back as ?section=ai, the same card.
+const SIGNED_IN_PAGES: [string, string][] = [
+  ["/onboarding", "/onboarding"],
+  ["/app/record", "/app/record"],
+  ["/app/settings?section=privacy", "/app/settings?section=ai"],
+];
 
 test.describe("the candidate pages, signed out", () => {
-  for (const path of SIGNED_IN_PAGES) {
+  for (const [path, next] of SIGNED_IN_PAGES) {
     test(`${path} sends a visitor with no session to sign in and says where to come back to`, async ({ browser }) => {
       const context = await browser.newContext({ baseURL: BASE_URL }); // no cookie
       const page = await context.newPage();
@@ -113,7 +118,7 @@ test.describe("the candidate pages, signed out", () => {
       await page.goto(path);
 
       // exact: a string would be read as a glob, where ? matches any character
-      await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.get("next") === path);
+      await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.get("next") === next);
       await expect(page.getByRole("button", { name: "Send code" })).toBeVisible();
       await context.close();
     });

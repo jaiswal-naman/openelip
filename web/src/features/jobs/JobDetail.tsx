@@ -302,7 +302,8 @@ export function JobDetail({ job }: { job: JobDetailData }) {
       {tab === "desc" && (
         <div id="job-panel-desc" role="tabpanel" aria-labelledby="job-tab-desc" className={sections.length > 1 ? styles.descwrap : undefined}>
           {sections.length > 1 && (
-            <section className={`${styles.tocPanel} rise`} aria-labelledby="job-toc">
+            // A plain box: the description beside it is the one region named "Job description"; the list is its navigation.
+            <div className={`${styles.tocPanel} rise`}>
               <h2 id="job-toc" className={styles.tocTitle}>
                 Job description<small>As read from the posting</small>
               </h2>
@@ -314,7 +315,7 @@ export function JobDetail({ job }: { job: JobDetailData }) {
                   </button>
                 ))}
               </nav>
-            </section>
+            </div>
           )}
           <section
             ref={descRef}

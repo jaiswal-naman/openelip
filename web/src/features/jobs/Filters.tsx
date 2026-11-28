@@ -6,7 +6,6 @@ import { ShareBar } from "@/components/charts/ShareBar";
 import { type ChartTone, toneColor } from "@/components/charts/tones";
 import { ChevronDownIcon } from "@/components/icons/icons";
 import { Count } from "@/components/ui/Viewer";
-import { useViewer } from "@/lib/viewer";
 import { COUNTRIES } from "./countries";
 import { type Ats, type CompanyCount, parseSearch, type SearchParams, searchHref, type SourceCount, sourceLabel } from "./jobs";
 import styles from "./jobs.module.css";
@@ -138,7 +137,6 @@ export function Filters({
                 type="button"
                 className={styles.cb}
                 aria-pressed={company === row.name}
-                aria-label={`${row.name}: ${row.count} of ${loaded} results`}
                 onClick={() => onCompany(company === row.name ? null : row.name)}
               >
                 <span className={styles.cbName}>{row.name}</span>
@@ -146,6 +144,8 @@ export function Filters({
                   <i style={{ width: `${Math.round((row.count / widest) * 100)}%` }} />
                 </span>
                 <b>{row.count}</b>
+                {/* The name is the visible words plus this, so what a person sees is what a voice user says (WCAG 2.5.3) */}
+                <span className="sr-only"> of {loaded} results</span>
               </button>
             ))}
           </div>
@@ -156,13 +156,11 @@ export function Filters({
 }
 
 function SourceLink({ href, current, label, count, tone }: { href: string; current: boolean; label: string; count: number; tone?: ChartTone }) {
-  const { locale } = useViewer();
   return (
     <Link
       href={href}
       className={styles.sr2}
       aria-current={current ? "true" : undefined}
-      aria-label={`${label}: ${new Intl.NumberFormat(locale).format(count)} open jobs`}
       scroll={false}
     >
       <i aria-hidden="true" style={tone === undefined ? undefined : { background: toneColor(tone) }} />
@@ -170,6 +168,7 @@ function SourceLink({ href, current, label, count, tone }: { href: string; curre
       <b>
         <Count value={count} />
       </b>
+      <span className="sr-only"> open jobs</span>
     </Link>
   );
 }
