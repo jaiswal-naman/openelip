@@ -149,8 +149,8 @@ test.describe("the chat, tailoring and applications demo", () => {
 
     await test.step("Applications lists it as Applied with a timestamp", async () => {
       await page.goto("/app/campaigns");
-      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
-      const item = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: FIRST_MATCH }) });
+      await expect(page.getByRole("heading", { level: 1, name: "Your campaigns" })).toBeVisible();
+      const item = page.getByRole("region", { name: "Applications" }).getByRole("row").filter({ hasText: FIRST_MATCH });
       await expect(item).toContainText("Applied");
       await expect(item.locator("time")).toHaveCount(1);
       await expectNoViolationsInBothThemes(page);
