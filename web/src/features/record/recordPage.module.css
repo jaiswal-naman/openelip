@@ -10,8 +10,20 @@
   min-width: 0;
 }
 
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.head > * {
+  margin: 0;
+}
+
 .lead {
   max-width: none;
+  margin-top: 4px;
 }
 
 /* ---- the stat strip ---- */
@@ -401,13 +413,15 @@
   opacity: 1;
 }
 
-@media (hover: none) {
+@media (hover: none), (max-width: 760px) {
+  .ach {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   .ach .acts {
     position: static;
-    grid-column: 2;
-    justify-self: end;
-    box-shadow: none;
     background: none;
+    box-shadow: none;
     opacity: 1;
   }
 }
@@ -863,5 +877,11 @@
 
   .tbar {
     justify-content: flex-start;
+    width: 100%;
+  }
+
+  /* The panel head (a shared Panel) wraps here, so its title keeps the width and the tools go under it */
+  .wrapHead > div:first-child {
+    flex-wrap: wrap;
   }
 }

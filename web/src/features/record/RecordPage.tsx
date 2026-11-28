@@ -11,7 +11,6 @@ import { Panel } from "@/components/ui/Panel";
 import { segmentedClass } from "@/components/ui/Segmented";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { Tag } from "@/components/ui/Tag";
-import { TitleBlock } from "@/components/ui/TitleBlock";
 import { LocalTime } from "@/components/ui/Viewer";
 import { useMe } from "@/features/auth/queries";
 import { useAiConsent } from "@/features/consent/useAiConsent";
@@ -99,15 +98,13 @@ export function RecordPage({ initialTab = null }: { initialTab?: string | null }
 
   return (
     <div className={styles.page}>
-      <TitleBlock
-        eyebrow="Your record"
-        title="Your record"
-        lines={
-          <p className={styles.lead}>
-            Only what you confirm is used. Every change is logged in the Change log. Each confirmed fact has a number, Record N, in the order it was added.
-          </p>
-        }
-      />
+      <header className={styles.head}>
+        <p className="t-eyebrow muted">Your record</p>
+        <h1 className="t-page">Your record</h1>
+        <p className={`t-lede ${styles.lead}`}>
+          Only what you confirm is used. Every change is logged in the Change log. Each confirmed fact has a number, Record N, in the order it was added.
+        </p>
+      </header>
 
       {view.open_proposals > 0 && <Proposals count={view.open_proposals} />}
 
