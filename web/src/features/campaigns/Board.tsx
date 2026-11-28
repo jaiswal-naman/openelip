@@ -13,7 +13,7 @@ import { Tag } from "@/components/ui/Tag";
 import { LocalTime } from "@/components/ui/Viewer";
 import { useApi } from "@/lib/api/context";
 import { AGENT_ROLE_LABELS, CAMPAIGN_STAGE_LABELS, CLOSED_REASON_LABELS } from "@/lib/labels";
-import { companyName, needsYou, orderedColumns, type Stage } from "./board";
+import { companyName, needsYou, orderedColumns, type Stage } from "./boardModel";
 import { BoardGlyph, ListGlyph } from "./boardGlyphs";
 import { CampaignCard } from "./CampaignCard";
 import { type BoardCard, boardQuery, type BoardColumn } from "./queries";

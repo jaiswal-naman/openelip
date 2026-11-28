@@ -7,7 +7,7 @@ import { StatTile, StatTiles } from "@/components/ui/StatTile";
 import kit from "@/components/ui/kit.module.css";
 import { applicationsQuery } from "@/features/applications/queries";
 import { useApi } from "@/lib/api/context";
-import { companyLine, summarize } from "./board";
+import { companyLine, summarize } from "./boardModel";
 import { useBoardParams } from "./Board";
 import { SparkleGlyph } from "./boardGlyphs";
 import { boardQuery } from "./queries";

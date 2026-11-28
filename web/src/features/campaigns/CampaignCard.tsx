@@ -4,7 +4,7 @@ import { CrewMark } from "@/components/ui/CrewPlate";
 import { Tag } from "@/components/ui/Tag";
 import { LocalTime } from "@/components/ui/Viewer";
 import { AGENT_ROLE_LABELS, CLOSED_REASON_LABELS, PAUSE_LABELS } from "@/lib/labels";
-import { companyName, needsYou, type Stage } from "./board";
+import { companyName, needsYou, type Stage } from "./boardModel";
 import { ClockGlyph } from "./boardGlyphs";
 import type { BoardCard } from "./queries";
 import styles from "./board.module.css";
