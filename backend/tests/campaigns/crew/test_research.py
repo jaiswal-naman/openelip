@@ -35,6 +35,24 @@ def test_allowed_hosts_are_the_hosts_of_the_source_page_and_the_apply_link_only(
     assert research.allowed_hosts("https://user:pw@lumen.example/", "https://10.0.0.1/") == frozenset()
 
 
+def test_a_host_and_its_www_name_are_the_same_site_and_nothing_wider_is():
+    # companies redirect example.com to www.example.com (or back); refusing that left every research run empty
+    assert research.is_allowed("https://www.lumen.example/about", HOSTS)
+    assert research.is_allowed("https://lumen.example/about", frozenset({"www.lumen.example"}))
+    assert not research.is_allowed("https://www.evil.example/about", HOSTS)
+    assert not research.is_allowed("https://wwwlumen.example/about", HOSTS)
+    assert not research.is_allowed("https://cdn.lumen.example/about", frozenset({"careers.lumen.example"}))
+
+
+def test_a_board_that_moved_to_a_new_host_is_the_same_board_and_no_other_greenhouse_host_is():
+    # boards.greenhouse.io/<company>/jobs/<id> now redirects to job-boards.greenhouse.io (seen 28 November 2026)
+    old = frozenset({"boards.greenhouse.io"})
+    assert research.is_allowed("https://job-boards.greenhouse.io/chime/jobs/1", old)
+    assert research.is_allowed("https://boards.greenhouse.io/chime/jobs/1", frozenset({"job-boards.greenhouse.io"}))
+    assert not research.is_allowed("https://www.greenhouse.com/", old)
+    assert not research.is_allowed("https://api.greenhouse.io/v1/boards", old)
+
+
 @pytest.mark.parametrize(
     "url",
     [

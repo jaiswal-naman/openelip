@@ -316,8 +316,12 @@ def _route(conn: Connection, campaign_id: UUID) -> str | None:
             stage = "talking"
         elif ref is not None and ref.employer_answer == "no":
             return _end(conn, c) if move("closed", "employer_no", "rejected") else None
-    if stage == "researching" and submit is not None and submit.status == "awaiting_approval":
-        if not move("needs_you", "packet_waiting"):
+    # A packet the Guardian blocked also waits on the person (edit it or cancel): left in researching, the campaign
+    # looked busy forever and nothing told them (28 November 2026). A block that is proposed again after a resume
+    # (_regenerates) is not theirs to act on.
+    blocked = submit is not None and submit.status == "blocked" and not _regenerates(submit)
+    if stage == "researching" and submit is not None and (submit.status == "awaiting_approval" or blocked):
+        if not move("needs_you", "packet_blocked" if blocked else "packet_waiting"):
             return None
         stage = "needs_you"
     node = _next_node(conn, c, stage, steps, submit, intro)

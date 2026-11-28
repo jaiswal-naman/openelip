@@ -230,10 +230,20 @@ def test_a_packet_blocked_by_a_pause_or_expired_is_proposed_again(engine, world)
     assert go(world) == "packet"
 
 
-def test_a_packet_blocked_for_another_reason_parks(engine, world) -> None:
+def test_a_packet_blocked_for_another_reason_parks_and_waits_on_the_candidate(engine, world) -> None:
     done(engine, world, "research", "fit", "packet_draft")
     packet_action(engine, world, "blocked", outcome="restricted_data")
     assert go(world) == "park"
+    # it waits on the person (edit or cancel), so the campaign says so instead of looking busy in researching
+    assert w.stage(engine, world) == "needs_you" and moves(engine, world) == ["packet_blocked"]
+    assert go(world) == "park" and moves(engine, world) == ["packet_blocked"]  # once
+
+
+def test_a_packet_blocked_by_a_pause_does_not_move_the_stage(engine, world) -> None:
+    done(engine, world, "research", "fit", "packet_draft")
+    packet_action(engine, world, "blocked", outcome="campaign_paused")
+    go(world)
+    assert w.stage(engine, world) == "researching" and moves(engine, world) == []
 
 
 # ---- what the candidate and the employer record

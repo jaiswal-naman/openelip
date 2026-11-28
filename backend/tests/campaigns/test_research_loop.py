@@ -187,3 +187,26 @@ def test_the_loop_writes_nothing_to_the_checkpoint_schema(engine) -> None:
     go()
     with engine.connect() as c:
         assert c.execute(text("SELECT count(*) FROM langgraph.checkpoints")).scalar_one() == 0
+
+
+def test_a_page_that_failed_is_not_fetched_again_and_three_failures_in_a_row_end_the_run(tmp_path, monkeypatch) -> None:
+    # The planner is not shown a failed fetch, so it asks again; on 28 November 2026 that spent all twelve turns.
+    missing = "https://careers.lumen.example/no-such-page"
+    record(tmp_path, monkeypatch, [{"tool": "fetch_public_page", "url": missing}] * 6 + [{"tool": "submit_result"}])
+    result, seen, fetched = go()
+    assert fetched == [missing]  # once, never again
+    assert [r.outcome for r in seen] == ["not_found", "duplicate", "duplicate"]
+    assert result.stop == "fetches_failing"
+
+
+def test_a_page_read_in_between_resets_the_count(tmp_path, monkeypatch) -> None:
+    missing = "https://careers.lumen.example/no-such-page"
+    record(
+        tmp_path,
+        monkeypatch,
+        [{"tool": "fetch_public_page", "url": u} for u in (missing, missing, ABOUT, missing, missing)]
+        + [{"tool": "submit_result"}],
+    )
+    result, seen, _ = go()
+    assert [r.outcome for r in seen] == ["not_found", "duplicate", "ok", "duplicate", "duplicate"]
+    assert result.stop == "submitted"

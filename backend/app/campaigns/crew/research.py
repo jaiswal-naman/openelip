@@ -93,10 +93,26 @@ def allowed_hosts(job_source_url: str | None, apply_url: str | None) -> frozense
 
 
 def is_allowed(url: str, hosts: frozenset[str]) -> bool:
-    """May this URL be fetched? https only (an http link is a downgrade), a host on the list, no userinfo, no IP
-    literal, no port other than the default."""
+    """May this URL be fetched? https only (an http link is a downgrade), a host on the list or another name of one
+    (_aliases), no userinfo, no IP literal, no port other than the default."""
     parts = urlsplit(url)
-    return parts.scheme == "https" and (_host_of(url) in hosts) and _host_of(url) is not None
+    host = _host_of(url)
+    return parts.scheme == "https" and host is not None and (host in hosts or not _aliases(host).isdisjoint(hosts))
+
+
+# Job boards that moved their pages to a new host and redirect the old one there: the same board under its new name.
+_MOVED_BOARDS = {"boards.greenhouse.io": "job-boards.greenhouse.io"}
+
+
+def _aliases(host: str) -> set[str]:
+    """The same site's other names: example.com for www.example.com and the other way round, and a job board's new host
+    for its old one (and back). Sites routinely redirect from one name to the other, and refusing that redirect left
+    research runs with nothing to read. Only these names count, never a parent domain or a host a page links to."""
+    names = {host[4:] if host.startswith("www.") else f"www.{host}"}
+    names |= {new for old, new in _MOVED_BOARDS.items() if host == old} | {
+        old for old, new in _MOVED_BOARDS.items() if host == new
+    }
+    return names
 
 
 # ---- a page as text ----------------------------------------
