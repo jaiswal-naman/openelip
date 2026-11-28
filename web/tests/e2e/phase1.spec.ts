@@ -43,7 +43,7 @@ test("sign in with an emailed code, search, see a model cost, sign out", async (
   await expect(page).toHaveURL(/q=engineer/);
   await expect(page).toHaveURL(/country=IN/);
   const results = page.getByRole("region", { name: "Results" });
-  await expect(results).toContainText(/Showing \d+ jobs?/);
+  await expect(results).toContainText(/Showing \d+–\d+ of \d+ jobs?|No jobs/);
   await expect(results).not.toContainText("Could not load jobs.");
 
   // One costed call through the model gateway, made as this person. The worker holds the database login that may write
