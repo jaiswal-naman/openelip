@@ -81,6 +81,38 @@ describe("TailorView", () => {
     expect(screen.getByText(`${DISCARD_REASON_LABELS.changed_number}: 1`)).toBeInTheDocument();
   });
 
+  it("counts the edits at the top: proposed, undecided, approved and discarded", async () => {
+    renderWithApi(<TailorView jobId={JOB} header={{ title: "Platform Engineer", company: "Initech Demo", matchHref: "/app/matches/m1" }} />, {
+      ...noPackets,
+      "GET /v1/tailored-resumes": listOf(view({ edits: [edit(), edit({ id: "e2", ordinal: 2, decision: "rejected" })] })),
+    });
+    const counts = await screen.findByRole("region", { name: /2 edits proposed/ });
+    const tiles = within(counts).getAllByRole("definition").map((cell) => cell.textContent);
+    expect(tiles).toEqual(["2", "1", "0", "2"]);
+    expect(screen.getByRole("heading", { level: 1, name: "Platform Engineer" })).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Initech Demo" })).toHaveAttribute("href", "/app/matches/m1");
+    expect(screen.getByText(/0 approved edits are used\. 1 undecided is left out\. 1 rejected is left out\./)).toBeInTheDocument();
+  });
+
+  it("shows four edits and the rest behind Show more", async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 6 }, (_, index) => edit({ id: `e${index}`, ordinal: index + 1 }));
+    renderWithApi(<TailorView jobId={JOB} />, { ...noPackets, "GET /v1/tailored-resumes": listOf(view({ edits: many })) });
+    const list = await screen.findByRole("list", { name: "Proposed edits" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    await user.click(screen.getByRole("button", { name: "Show 2 more edits" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("shows a skills reorder as numbered chips", async () => {
+    renderWithApi(<TailorView jobId={JOB} />, {
+      ...noPackets,
+      "GET /v1/tailored-resumes": listOf(view({ edits: [edit({ op: "reorder", section: "skills", before_text: "Python\nGo", after_text: "Go\nPython" })] })),
+    });
+    const card = await screen.findByRole("listitem", { name: "Edit 01, Skills" });
+    expect(within(card).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["1Go", "2Python"]);
+  });
+
   it("has a plain label for every reason the verifier can give", () => {
     for (const code of ["no_supporting_fact", "changed_employer", "changed_title", "changed_date", "changed_number", "new_entity", "not_entailed"]) {
       expect(DISCARD_REASON_LABELS[code]).toBeTruthy();
@@ -118,12 +150,18 @@ describe("TailorView", () => {
     });
     await screen.findByText(/2 edits proposed/);
     expect(screen.getByText("Reordered to match the job's emphasis. No new skills.")).toBeInTheDocument();
-    expect(screen.getAllByText("Not decided yet")).toHaveLength(2);
-    const [first] = screen.getAllByRole("radiogroup", { name: "Your decision on this edit" });
-    await user.click(within(first).getByRole("radio", { name: "Approve" }));
+    expect(screen.getAllByText("Not decided yet")).toHaveLength(4); // the tag and the note on each card
+    const [first] = screen.getAllByRole("group", { name: "Your decision on this edit" });
+    await user.click(within(first).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(decided).toHaveBeenCalled());
     expect(await screen.findByText("Approved")).toBeInTheDocument();
+    expect(screen.getByText("Used in your export")).toBeInTheDocument();
+    // An edit is decided once: the chosen button stays pressed and neither can be pressed again.
+    const [after] = screen.getAllByRole("group", { name: "Your decision on this edit" });
+    expect(within(after).getByRole("button", { name: "Approve" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(after).getByRole("button", { name: "Reject" })).toBeDisabled();
     expect(screen.getByText(/1 approved edit is used\. 1 undecided is left out\./)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "1 approved, 0 rejected, 1 undecided of 2 edits" })).toBeInTheDocument();
   });
 
   it("offers DOCX when the PDF cannot hold the characters", async () => {
