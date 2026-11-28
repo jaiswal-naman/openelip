@@ -30,7 +30,8 @@ test("sign in with an emailed code, search, see a model cost, sign out", async (
   // The sidebar's Dark mode switch (design .modebtn) stores the choice.
   const darkMode = page.getByRole("switch", { name: "Dark mode" });
   await expect(darkMode).not.toBeChecked();
-  await darkMode.click();
+  // The switch's input is visually hidden (react-aria); a person clicks the row that labels it.
+  await page.locator("label", { has: darkMode }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");

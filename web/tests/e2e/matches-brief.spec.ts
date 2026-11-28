@@ -91,47 +91,53 @@ test.describe("the matches and morning brief demo", () => {
       expect(email).not.toContain(EXCLUDED);
     });
 
-    await test.step("the first link opens the match: its job, its requirement table and both texts", async () => {
+    await test.step("the first link opens the match: its job, its requirements with their evidence, and its constraints", async () => {
       await page.goto(`/app/matches/${matchIds[0]}`);
       await expect(page.getByRole("heading", { level: 1, name: FIRST_MATCH })).toBeVisible();
-      const table = page.getByRole("grid", { name: "Requirements and your evidence" });
-      await expect(table.getByRole("row")).toHaveCount(5); // the header and the four requirements
-      await expect(table.getByRole("row", { name: /shipped services in Quillscript and PostgreSQL/ })).toContainText("Met");
-      await expect(table.getByRole("row", { name: /Kubernetes in production/ })).toContainText("No evidence");
+      await expect(page.getByRole("tab", { name: /^Overview/ })).toHaveAttribute("aria-selected", "true");
+      await page.getByRole("tab", { name: /^Evidence/ }).click();
+      const requirements = page.getByRole("list", { name: "Requirements" });
+      await expect(requirements.getByRole("listitem")).toHaveCount(4); // the four requirements
+      await expect(requirements.getByRole("button", { name: /shipped services in Quillscript and PostgreSQL/ })).toContainText("Met");
+      await expect(requirements.getByRole("button", { name: /Kubernetes in production/ })).toContainText("No evidence");
+      await page.getByRole("tab", { name: /^Constraints/ }).click();
       await expect(page.getByRole("table", { name: "Your hard constraints and whether this job meets them" })).toContainText("Satisfied");
-      await expect(page.locator("mark")).toHaveCount(0); // nothing is marked until a row is chosen
+      await expect(page.locator("mark")).toHaveCount(0); // nothing is marked until a requirement is opened in the job text
     });
 
-    await test.step("a row chosen with the keyboard marks the exact job sentence and the cited resume line, and says so", async () => {
-      const row = page.getByRole("row", { name: /shipped services in Quillscript and PostgreSQL/ });
-      await row.focus();
+    await test.step("a requirement chosen with the keyboard marks the exact job sentence and says which resume line holds it", async () => {
+      await page.getByRole("tab", { name: /^Evidence/ }).click();
+      const requirement = page.getByRole("list", { name: "Requirements" }).getByRole("button", { name: /shipped services in Quillscript and PostgreSQL/ });
+      await requirement.focus();
       await page.keyboard.press("Enter");
-      await expect(row).toHaveAttribute("aria-selected", "true");
+      await expect(requirement).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("button", { name: "In the job text" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("tab", { name: "Job text" })).toHaveAttribute("aria-selected", "true");
 
       const marks = page.locator("mark");
-      await expect(marks).toHaveCount(2);
-      await expect(marks.nth(0)).toHaveText("shipped services in Quillscript and PostgreSQL");
-      await expect(marks.nth(1)).toHaveText("Skills: Quillscript, PostgreSQL.");
-      // exact: the section around both panes is named "Job text and your resume", which contains both of these names
+      await expect(marks).toHaveCount(1);
+      await expect(marks.first()).toHaveText("shipped services in Quillscript and PostgreSQL");
       await expect(page.getByRole("region", { name: "Job text", exact: true }).locator("mark")).toHaveCount(1);
-      await expect(page.getByRole("region", { name: "Your resume", exact: true }).locator("mark")).toHaveCount(1);
+      await expect(page.getByText("Your resume states it on line 3.")).toBeVisible();
       await expect(page.getByRole("status").filter({ hasText: "Job sentence and resume line 3 highlighted." })).toHaveCount(1);
       await expect(page).toHaveURL(/[?&]req=\d+/); // a reload or a shared link lands on the same highlight
       await expectNoViolationsInBothThemes(page);
-
-      await page.keyboard.press("Enter"); // pressing the chosen row again clears it
-      await expect(page.locator("mark")).toHaveCount(0);
     });
 
-    await test.step("Today opens on the decisions, and every tab passes axe in both themes", async () => {
+    await test.step("Today opens on Home; the decisions and the matches pass axe in both themes", async () => {
       await page.goto("/app/today");
+      await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)\.$/ })).toBeVisible();
+      await expectNoViolationsInBothThemes(page);
+
+      await page.goto("/app/today?view=decisions");
       await expect(page.getByRole("heading", { level: 1, name: /^Today, / })).toBeVisible();
-      await expect(page.getByRole("tab", { name: /^Decisions \(3\)$/ })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tab", { name: /^Decisions\s*\(\s*3\s*\)$/ })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("article")).toHaveCount(3);
       await expect(page.getByRole("article").first().getByRole("link", { name: "Open" })).toBeVisible();
       await expectNoViolationsInBothThemes(page);
 
-      await page.getByRole("tab", { name: /^Matches \(3\)$/ }).click();
+      await page.getByRole("tab", { name: /^Matches\s*\(\s*3\s*\)$/ }).click();
       await expect(page).toHaveURL(/view=matches/);
       await expect(page.getByRole("article")).toHaveCount(3);
       await expect(page.getByRole("article").first()).toContainText("required met");
@@ -139,9 +145,13 @@ test.describe("the matches and morning brief demo", () => {
     });
 
     await test.step("the posting the constraints removed is in Why not, labelled, and on no other page", async () => {
-      await page.getByRole("tab", { name: "Why not" }).click();
+      await page.getByRole("tab", { name: /^Why not/ }).click();
       await expect(page).toHaveURL(/view=why-not/);
-      await page.getByRole("button", { name: /^Filtered by your constraints/ }).click();
+      // The first group is chosen when the view opens (design 03); choosing it again would show every group.
+      const group = page.getByRole("button", { name: /^Filtered by your constraints/ });
+      await page.waitForLoadState("networkidle");
+      if ((await group.getAttribute("aria-pressed")) !== "true") await group.click();
+      await expect(group).toHaveAttribute("aria-pressed", "true");
       const filtered = page.getByRole("region", { name: "Filtered by your constraints" });
       await expect(filtered).toContainText(EXCLUDED);
       await expect(filtered).toContainText("Only jobs in the United States.");

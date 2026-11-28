@@ -71,43 +71,39 @@ test.describe("the chat, tailoring and applications demo", () => {
       expect(demo("seed-tailor", address)).toContain("Seeded the invented tailoring demo");
     });
 
-    await test.step("the chat panel opens from Today and answers the scripted question with a citation chip", async () => {
-      await page.goto("/app/today");
-      await expect(page.getByRole("heading", { level: 1, name: /^Today, / })).toBeVisible();
-      await page.getByRole("button", { name: "Ask the agent" }).click();
-      const dialog = page.getByRole("dialog", { name: "Ask the agent" });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.question);
-      await dialog.getByRole("button", { name: "Send" }).click();
+    await test.step("the agent answers the scripted question with a citation chip", async () => {
+      // The redesign asks from the agent's own page (design 29-ask-the-agent); Today's compose box hands over to it.
+      await page.goto("/app/agent");
+      await expect(page.getByRole("heading", { level: 1, name: "Your agent, with sources." })).toBeVisible();
+      await page.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.question);
+      await page.getByRole("button", { name: "Send" }).click();
 
-      await expect(dialog.getByRole("log")).toContainText("United States", { timeout: 60_000 });
-      const chip = dialog.getByRole("link", { name: "Decision 1" });
+      const log = page.getByRole("log", { name: "Conversation" });
+      await expect(log).toContainText("United States", { timeout: 60_000 });
+      const chip = log.getByRole("link", { name: "Decision 1", exact: true }).first();
       await expect(chip).toBeVisible();
       await expect(chip).toHaveAttribute("href", /^\/app\/matches\/[0-9a-f-]{36}$/);
-      await expect(dialog.getByRole("log").locator("a")).toHaveCount(1); // the chip is the only link a reply holds
+      await expect(log.getByRole("link", { name: "Source: Decision 1" })).toHaveAttribute("href", /^\/app\/matches\/[0-9a-f-]{36}$/);
       await expectNoViolationsInBothThemes(page);
     });
 
     await test.step("a second message proposes a record change, which changes nothing until Confirm", async () => {
-      const dialog = page.getByRole("dialog", { name: "Ask the agent" });
       await expect(async () => {
-        await dialog.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.proposal);
-        await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
+        await page.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.proposal);
+        await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
       }).toPass({ timeout: 60_000 });
-      await dialog.getByRole("button", { name: "Send" }).click();
+      await page.getByRole("button", { name: "Send" }).click();
 
-      const card = dialog.getByRole("region", { name: "Suggested change to your record" });
+      const card = page.getByRole("region", { name: "Suggested change to your record" });
       await expect(card).toBeVisible({ timeout: 60_000 });
       await expect(card).toContainText("Rust");
       await expect(card).toContainText("Source: what you said just now");
       await card.getByRole("button", { name: "Confirm" }).click();
       await expect(card.getByText("Confirmed")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
     });
 
     await test.step("the first match offers Tailor resume", async () => {
-      await page.goto("/app/today");
+      await page.goto("/app/today?view=decisions");
       await page.getByRole("article").filter({ hasText: FIRST_MATCH }).getByRole("link", { name: "Open" }).click();
       await expect(page.getByRole("heading", { level: 1, name: FIRST_MATCH })).toBeVisible();
       await page.getByRole("link", { name: "Tailor resume" }).click();
@@ -117,18 +113,17 @@ test.describe("the chat, tailoring and applications demo", () => {
     await test.step("tailoring shows 3 edits and says 2 were discarded before the person saw them", async () => {
       await page.getByRole("button", { name: "Tailor my resume" }).click();
       await expect(page.getByRole("heading", { level: 2, name: "3 edits proposed. 2 discarded before you saw them" })).toBeVisible({ timeout: 90_000 });
-      await expect(page.getByRole("radiogroup", { name: "Your decision on this edit" })).toHaveCount(3);
+      await expect(page.getByRole("group", { name: "Your decision on this edit" })).toHaveCount(3);
       await expectNoViolationsInBothThemes(page);
     });
 
     await test.step("every edit is approved, and the export counts them", async () => {
       for (let done = 1; done <= 3; done += 1) {
-        const group = page.getByRole("radiogroup", { name: "Your decision on this edit" }).nth(done - 1);
-        // React Aria's label takes the click (the input under it is 1px), and the radio shows checked only once the
-        // server has stored the decision, so click the label and then wait for the state.
-        await group.getByText("Approve", { exact: true }).click();
-        await expect(group.getByRole("radio", { name: "Approve" })).toBeChecked();
-        await expect(page.getByText("Approved", { exact: true })).toHaveCount(done);
+        const group = page.getByRole("group", { name: "Your decision on this edit" }).nth(done - 1);
+        // The button shows pressed only once the server has stored the decision.
+        await group.getByRole("button", { name: "Approve" }).click();
+        await expect(group.getByRole("button", { name: "Approve" })).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByText("Used in your export", { exact: true })).toHaveCount(done);
       }
       await expect(page.getByText(/3 approved edits are used\. None are left out\./)).toBeVisible();
     });
