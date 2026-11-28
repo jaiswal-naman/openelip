@@ -35,6 +35,7 @@ export const APPROVAL_POLL_LIMIT_MS = 30_000; // assumption
 
 export const campaignKeys = {
   board: (includeClosed: boolean) => ["campaigns", "board", includeClosed] as const,
+  pendingApprovals: ["campaigns", "approvals", "pending"] as const, // under "campaigns", so every refresh of the campaigns reloads it too
   detail: (id: string) => ["campaigns", "detail", id] as const,
   all: ["campaigns"] as const,
 };
@@ -51,6 +52,18 @@ export function campaignQuery(api: Api, id: string, refetchInterval: number | fa
     queryKey: campaignKeys.detail(id),
     queryFn: ({ signal }) => unwrap(api.GET("/v1/campaigns/{campaign_id}", { params: { path: { campaign_id: id } }, signal })),
     refetchInterval,
+  });
+}
+
+/** One approval of the list `GET /v1/approvals` returns: the fields Today needs. The route has no response model. */
+export type PendingApproval = { id: string; kind: string; status: string; campaign_id: string | null; summary: string; requested_at: string };
+
+/** Every approval waiting for the person, whether or not a morning brief exists yet (the brief lists at most five). */
+export function pendingApprovalsQuery(api: Api) {
+  return queryOptions({
+    queryKey: campaignKeys.pendingApprovals,
+    queryFn: async ({ signal }) =>
+      (await unwrap(api.GET("/v1/approvals", { params: { query: { status: "pending", limit: 100 } }, signal }))) as unknown as PendingApproval[],
   });
 }
 
@@ -114,7 +127,7 @@ export function useApprove(campaignId: string) {
           body: { payload_hash: input.payloadHash, edits: input.edits ?? null },
         }),
       )) as unknown as ApproveResult,
-    onSuccess: () => client.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }), client.invalidateQueries({ queryKey: campaignKeys.pendingApprovals })]),
   });
 }
 
@@ -124,7 +137,7 @@ export function useReject(campaignId: string) {
   return useMutation({
     mutationFn: (input: { approvalId: string; note?: string }) =>
       unwrap(api.POST("/v1/approvals/{approval_id}/reject", { params: { path: { approval_id: input.approvalId } }, body: input.note ? { note: input.note } : null })),
-    onSuccess: () => client.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }), client.invalidateQueries({ queryKey: campaignKeys.pendingApprovals })]),
   });
 }
 

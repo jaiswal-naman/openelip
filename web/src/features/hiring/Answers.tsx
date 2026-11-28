@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Cell, Column, Row, Table, TableBody, TableHeader } from "react-aria-components";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { TitleBlock } from "@/components/ui/TitleBlock";
 import ledger from "@/components/ui/ledger.module.css";
@@ -14,7 +15,12 @@ import styles from "./hiring.module.css";
 export function Answers() {
   const { membership, isLoading } = useMembership();
   if (isLoading) return <p role="status" className="muted">Loading.</p>;
-  if (membership === null) return <EmptyState>Create your organization on the Roles page first.</EmptyState>;
+  if (membership === null)
+    return (
+      <EmptyState action={<LinkButton href="/hire/roles">Set up your hiring desk</LinkButton>}>
+        Create your organization on the Roles page first.
+      </EmptyState>
+    );
   return <AnswersOf orgId={membership.id} orgName={membership.name} />;
 }
 

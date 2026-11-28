@@ -9,6 +9,8 @@ import styles from "../campaigns.module.css";
 
 const STEP_TONE: Record<string, "ok" | "warn" | "bad" | "unk" | "stage"> = { done: "ok", running: "stage", waiting: "warn", failed: "bad" };
 
+const NOTHING_CHECKED = "Research finished: nothing on the company's own pages could be checked.";
+
 /** What waits for the person, as the panel's footer says it: the words, and the one action that opens the place to answer. */
 export type CrewWaiting = { text: string; action: string; onOpen: () => void };
 
@@ -16,8 +18,9 @@ export type CrewWaiting = { text: string; action: string; onOpen: () => void };
  * The crew as a parallel-execution panel: one bordered column per agent step with the agent's plate and duty, its state, what
  * it is doing or what it produced (a done step's own words as a check-marked output row), and what it waits for. When the
  * person has an approval waiting, a footer strip says so and carries the one black action. The page refreshes every 15 seconds.
+ * A finished research step whose dossier holds no claim says so instead of "Company dossier ready" (`dossierEmpty`).
  */
-export function CrewTab({ steps, waiting = null }: { steps: CampaignDetail["steps"]; waiting?: CrewWaiting | null }) {
+export function CrewTab({ steps, waiting = null, dossierEmpty = false }: { steps: CampaignDetail["steps"]; waiting?: CrewWaiting | null; dossierEmpty?: boolean }) {
   if (steps.length === 0) return <p className="muted">The crew has not started yet.</p>;
   return (
     <div className={styles.crewPanel} data-footer={waiting === null ? undefined : ""}>
@@ -34,7 +37,7 @@ export function CrewTab({ steps, waiting = null }: { steps: CampaignDetail["step
                   <ul className={styles.outputs}>
                     <li className={styles.output}>
                       <CheckIcon />
-                      <span>{step.text}</span>
+                      <span>{dossierEmpty && step.step_key.split(":")[0] === "research" ? NOTHING_CHECKED : step.text}</span>
                     </li>
                   </ul>
                 ) : (

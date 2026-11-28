@@ -61,7 +61,8 @@ export function ApprovalPanel({ campaignId, approvalId, draft, approveLabel, dec
   }
 
   return (
-    <div className={styles.stack}>
+    // data-approve-target: where "Review and approve" in the campaign header scrolls to and moves focus
+    <div className={styles.stack} data-approve-target tabIndex={-1}>
       {editing && (
         <div className={styles.stack}>
           <label className={styles.field}>

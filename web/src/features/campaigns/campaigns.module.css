@@ -411,6 +411,15 @@
   white-space: nowrap;
 }
 
+/* One step inside a group of identical timeline rows */
+.groupRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-4) var(--sp-16);
+  padding: var(--sp-4) 0;
+}
+
 /* ---- the crew tab: a parallel-execution panel ---- */
 
 /* The panel: one bordered frame round the columns and the footer strip */
@@ -576,13 +585,14 @@
   gap: var(--sp-8) var(--sp-16);
 }
 
+/* A question only the person answers: a plain fact about the form, not an error, so it is neutral */
 .youAnswer {
   align-self: flex-start;
   padding: var(--sp-4) var(--sp-8);
-  border: 1px solid color-mix(in srgb, var(--redline) 55%, transparent);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
-  background: var(--redline-soft);
-  color: var(--redline);
+  background: var(--surface-2);
+  color: var(--text);
   font-weight: 500;
 }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button as AriaButton, Dialog, DialogTrigger, Heading, Modal, ModalOverlay, Radio, RadioGroup, Label } from "react-aria-components";
 import { Button } from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { buttonClass, type ButtonVariant } from "@/components/ui/buttonStyles";
 import { describeFailure } from "@/lib/api/problems";
 import { useCampaignControl } from "./queries";
 import styles from "./campaigns.module.css";
@@ -12,12 +12,12 @@ import styles from "./campaigns.module.css";
  * "Cancel...": a dialog that lists what stops and what cannot be undone before anything happens (CMP-07). The reason is asked
  * only at the offer stage, where an offer can have been accepted or declined.
  */
-export function CancelDialog({ campaignId, stage, label = "Cancel..." }: { campaignId: string; stage: string; label?: string }) {
+export function CancelDialog({ campaignId, stage, label = "Cancel...", variant = "secondary" }: { campaignId: string; stage: string; label?: string; variant?: ButtonVariant }) {
   const { cancel } = useCampaignControl(campaignId);
   const [reason, setReason] = useState<"cancelled" | "offer_accepted" | "offer_declined">(stage === "offer" ? "offer_accepted" : "cancelled");
   return (
     <DialogTrigger>
-      <AriaButton className={buttonClass("secondary", "sm")}>{label}</AriaButton>
+      <AriaButton className={buttonClass(variant, "sm")}>{label}</AriaButton>
       <ModalOverlay className={styles.overlay} isDismissable>
         <Modal className={styles.modal}>
           <Dialog className={styles.dialog}>

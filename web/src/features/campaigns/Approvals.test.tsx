@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fail, ok, renderWithApi } from "@/test/render";
 import { CampaignView } from "./CampaignView";
+import { campaignKeys } from "./queries";
 import { detail } from "./testing";
 
 let search = "tab=follow-ups";
@@ -188,6 +189,20 @@ describe("Packet tab", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Approve packet" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Approve packet" }));
     await waitFor(() => expect(approved).toHaveBeenCalledTimes(1));
+  });
+
+  it("marks the live pending-approvals list stale once the packet is approved, so Today stops counting it", async () => {
+    search = "tab=packet";
+    const user = userEvent.setup();
+    const approved = () => ok({ approval: { id: "ap9", status: "approved" }, action: { id: 3, type: "submit_application", status: "awaiting_approval" }, release: "pending" });
+    const { queryClient } = renderWithApi(
+      <CampaignView id="c1" />,
+      packetRoutes({ id: "pk1", status: "ready", approval_id: "ap9", action_status: "awaiting_approval" }, [{ id: "ap9", kind: "submit_application" }], { "POST /v1/approvals/ap9/approve": approved }),
+    );
+    queryClient.setQueryData(campaignKeys.pendingApprovals, [{ id: "ap9" }]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve packet" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Approve packet" }));
+    await waitFor(() => expect(queryClient.getQueryState(campaignKeys.pendingApprovals)?.isInvalidated).toBe(true));
   });
 
   it("shows the submit kit and that the system never submits once the action is scheduled", async () => {

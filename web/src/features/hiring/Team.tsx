@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Cell, Column, Form, Row, Table, TableBody, TableHeader } from "react-aria-components";
 import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { TextField } from "@/components/ui/TextField";
 import { TitleBlock } from "@/components/ui/TitleBlock";
@@ -18,7 +19,12 @@ import styles from "./hiring.module.css";
 export function Team() {
   const { membership, isLoading } = useMembership();
   if (isLoading) return <p role="status" className="muted">Loading.</p>;
-  if (membership === null) return <EmptyState>Create your organization on the Roles page first.</EmptyState>;
+  if (membership === null)
+    return (
+      <EmptyState action={<LinkButton href="/hire/roles">Set up your hiring desk</LinkButton>}>
+        Create your organization on the Roles page first.
+      </EmptyState>
+    );
   return <TeamOf orgId={membership.id} />;
 }
 
