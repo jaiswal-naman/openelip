@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { CheckGlyph } from "@/components/icons/design";
 import { Button } from "@/components/ui/Button";
 import { isFailure } from "@/lib/api/errors";
 import { useApi } from "@/lib/api/context";
@@ -77,6 +78,7 @@ export function ApprovalPanel({ campaignId, approvalId, draft, approveLabel, dec
       )}
       <div className={styles.row}>
         <Button variant="primary" size="sm" isPending={approve.isPending} onPress={() => send(editing)} isDisabled={approval.data === undefined}>
+          <CheckGlyph />
           {editing ? "Approve with my edits" : approveLabel}
         </Button>
         {draft !== undefined && (

@@ -99,7 +99,8 @@ test.describe("the campaign demo", () => {
     });
 
     await test.step("the Packet tab: approve the packet, see the submit kit, and record Applied", async () => {
-      await page.getByRole("tab", { name: "Packet" }).click();
+      await page.getByRole("tab", { name: "Packet", exact: true }).click();
+      await page.getByRole("tab", { name: /You answer these/ }).click();
       await expect(page.getByText("You answer this").first()).toBeVisible();
       await expectNoViolationsInBothThemes(page);
       await page.getByRole("button", { name: "Approve packet" }).click();

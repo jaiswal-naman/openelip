@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
+import { segmentedClass } from "@/components/ui/Segmented";
 import { ErrorState } from "@/components/ui/States";
 import { applicationsQuery } from "@/features/applications/queries";
 import { ApiFailure } from "@/lib/api/errors";
@@ -19,6 +20,7 @@ import { PrepTab } from "./tabs/PrepTab";
 import { TimelineTab } from "./tabs/TimelineTab";
 import { serverOffsetMs } from "./time";
 import styles from "./campaigns.module.css";
+import head from "./header.module.css";
 
 const TABS = [
   { id: "timeline", label: "Timeline" },
@@ -62,7 +64,7 @@ export function CampaignView({ id }: { id: string }) {
   const campaign = useQuery(campaignQuery(api, id, () => pollInterval(pollUntil)));
   const applications = useQuery(applicationsQuery(api));
 
-  if (campaign.isPending) return <p role="status">Loading the campaign...</p>;
+  if (campaign.isPending) return <CampaignSkeleton />;
   if (campaign.isError) {
     if (campaign.error instanceof ApiFailure && campaign.error.status === 404) {
       return <p>This campaign does not exist, or it is not yours.</p>;
@@ -108,32 +110,47 @@ export function CampaignView({ id }: { id: string }) {
     <div className={styles.page}>
       <CampaignHeader campaign={data} applicationId={applicationId} onReview={waitingTab === undefined ? undefined : review} />
       <Tabs selectedKey={selected} onSelectionChange={(key) => select(String(key) as TabId)}>
-        <TabList aria-label="Campaign" className={styles.tabList}>
+        <TabList aria-label="Campaign sections" className={`${segmentedClass.list} ${head.tabs}`}>
           {tabs.map((tab) => (
-            <Tab key={tab.id} id={tab.id} className={styles.tab}>
+            <Tab key={tab.id} id={tab.id} className={segmentedClass.item}>
               {tab.label}
             </Tab>
           ))}
         </TabList>
-        <TabPanel id="timeline" className={styles.panel}>
+        <TabPanel id="timeline" className={head.panel}>
           <TimelineTab campaignId={data.id} />
         </TabPanel>
-        <TabPanel id="packet" className={styles.panel}>
-          <PacketTab campaign={data} applicationId={applicationId} onApproved={approvedNow} />
+        <TabPanel id="packet" className={head.panel}>
+          <PacketTab campaign={data} applicationId={applicationId} onApproved={approvedNow} onTimeline={() => select("timeline")} />
         </TabPanel>
-        <TabPanel id="dossier" className={styles.panel}>
+        <TabPanel id="dossier" className={head.panel}>
           <DossierTab dossier={data.dossier} />
         </TabPanel>
-        <TabPanel id="crew" className={styles.panel}>
+        <TabPanel id="crew" className={head.panel}>
           <CrewTab steps={data.steps} waiting={waiting} dossierEmpty={data.dossier !== null && data.dossier.claims.length === 0} />
         </TabPanel>
-        <TabPanel id="prep" className={styles.panel}>
+        <TabPanel id="prep" className={head.panel}>
           <PrepTab prep={data.prep} />
         </TabPanel>
-        <TabPanel id="follow-ups" className={styles.panel}>
+        <TabPanel id="follow-ups" className={head.panel}>
           <FollowUpsTab campaign={data} offsetMs={offsetMs} onApproved={approvedNow} />
         </TabPanel>
       </Tabs>
+    </div>
+  );
+}
+
+/** While the campaign loads: the header's shape, so the page does not jump when it arrives. */
+function CampaignSkeleton() {
+  return (
+    <div className={styles.page} aria-busy="true">
+      <p role="status" className="sr-only">
+        Loading the campaign...
+      </p>
+      <div className={head.skeleton} style={{ height: 60 }} />
+      <div className={head.skeleton} style={{ height: 96 }} />
+      <div className={head.skeleton} style={{ height: 46, width: 480, maxWidth: "100%" }} />
+      <div className={head.skeleton} style={{ height: 360 }} />
     </div>
   );
 }
