@@ -1,0 +1,230 @@
+/* The campaign Crew tab (design 12-campaign-crew): a progress bar with a cell per step, then one card per step. */
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.progress b {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cells {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 4px;
+}
+
+.cells i {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--chart-off);
+}
+
+.cells i[data-status="done"] {
+  background: var(--chart-green);
+}
+
+.cells i[data-status="waiting"] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--chart-amber) 60%, transparent) 0 4px,
+    color-mix(in srgb, var(--chart-amber) 25%, transparent) 4px 8px
+  );
+}
+
+.cells i[data-status="running"] {
+  background: var(--chart-on);
+}
+
+.cells i[data-status="failed"] {
+  background: var(--redline-mark);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  background: var(--surface-strong);
+  animation: crew-rise var(--dur-rise, 620ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
+.card[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--warn-mark) 45%, transparent);
+  background: linear-gradient(180deg, var(--surface-strong), var(--warn-soft));
+}
+
+.card[data-status="failed"] {
+  border-color: color-mix(in srgb, var(--redline-mark) 40%, transparent);
+}
+
+@keyframes crew-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
+.num {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.who > span[aria-hidden] {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.who b {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.duty {
+  min-height: 58px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.out {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ok-soft);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.outIcon {
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.card[data-status="waiting"] .out,
+.out[data-tone="todo"] {
+  background: var(--warn-soft);
+}
+
+.card[data-status="waiting"] .outIcon {
+  color: var(--warn);
+}
+
+.card[data-status="running"] .out,
+.card[data-status="pending"] .out {
+  background: var(--surface-2);
+}
+
+.card[data-status="failed"] .out {
+  background: var(--redline-soft);
+}
+
+.card[data-status="failed"] .outIcon {
+  color: var(--redline);
+}
+
+.until {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--accent-hover);
+}
+
+.link svg {
+  width: 13px;
+  height: 13px;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.action {
+  display: flex;
+  margin-top: auto;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.foot p {
+  margin: 0;
+  color: var(--redline);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
