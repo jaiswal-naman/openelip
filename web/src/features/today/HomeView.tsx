@@ -19,6 +19,7 @@ import { matchDecisions } from "@/features/brief/BriefCampaignItems";
 import { boardQuery, pendingApprovalsQuery } from "@/features/campaigns/queries";
 import { latestBriefQuery, type MatchView, todayQuery, whyNotQuery } from "@/features/matches/queries";
 import { groupWhyNot } from "@/features/matches/WhyNotList";
+import { isOpenAsk, useIntroductions } from "@/features/introductions/api";
 import { useApi } from "@/lib/api/context";
 import { MATCH_REASON_LABELS } from "@/lib/labels";
 import { approvalHref, approvalLine, greeting, homeDate, previousDay, reasonTone, requiredFit, suggestedQuestions } from "./home";
@@ -39,6 +40,7 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
   const pending = useQuery(pendingApprovalsQuery(api));
   const brief = useQuery(latestBriefQuery(api));
   const named = useQuery({ ...boardQuery(api, false), enabled: (pending.data?.length ?? 0) > 0 });
+  const introductions = useIntroductions();
   const [question, setQuestion] = useState("");
 
   const matches = day.data?.matches ?? [];
@@ -48,7 +50,9 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
   const screenedOut = groups.reduce((sum, group) => sum + group.total, 0);
   const approvals = (pending.data ?? []).filter((approval) => approval.status === "pending");
   const queue = matchDecisions(brief.data?.decisions ?? []).length; // match and record decisions, reviewed on the Decisions view
-  const waiting = approvals.length + queue;
+  // An employer's introduction ask waits for the person too; its card, with the consent sheet, is on the Decisions view.
+  const asks = (introductions.data ?? []).filter((item) => isOpenAsk(item)).length;
+  const waiting = approvals.length + queue + asks;
   const companies = new Map((named.data?.columns ?? []).flatMap((column) => column.campaigns.map((card) => [card.id, card] as const)));
   const dated = (view: string) => `/app/today?view=${view}${date === null ? "" : `&date=${date}`}`;
   const isToday = date === null;
@@ -186,6 +190,12 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
                   );
                 })}
               </ul>
+            )}
+            {asks > 0 && (
+              <p className={styles.note}>
+                {asks} {asks === 1 ? "employer asks" : "employers ask"} to introduce you; answer in the{" "}
+                <Link href="/app/today?view=decisions">review queue</Link>.
+              </p>
             )}
             {queue > 0 && (
               <p className={styles.note}>

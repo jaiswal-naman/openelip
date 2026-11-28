@@ -133,7 +133,11 @@ test.describe("the hiring desk demo", () => {
     });
 
     await test.step("the candidate sees the ask on Today, opens the consent sheet and reads exactly what would be shared", async () => {
+      // Home counts the ask and points to the review queue, where its card and consent sheet are.
       await candidate.goto("/app/today");
+      await expect(candidate.getByText(/1 employer asks to introduce you/)).toBeVisible();
+      await candidate.getByRole("link", { name: "review queue" }).click();
+      await expect(candidate).toHaveURL(/view=decisions/);
       const card = candidate.getByRole("article", { name: `${ORGANIZATION} asks about ${TITLE}` });
       await expect(card).toBeVisible();
       await expect(card.getByText("Demo (invented)")).toBeVisible();
