@@ -1,50 +1,123 @@
-/* Get started on Today (local mode): what still turns the agents on, as a short checklist. */
+/* Get started on Today (local mode, design 00-onboarding-01): a ring, the seven setup steps, and what still turns the agents on. */
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
-  max-width: 48rem;
-  margin-bottom: var(--sp-24);
-  padding: var(--sp-16) var(--sp-20);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
 }
 
-.steps {
+.head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.head svg {
+  flex: none;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* The design packs the seven pills a little tighter here than on the onboarding steps */
+.steps > ol {
+  gap: 5px;
+}
+
+.steps > ol > li > * {
+  gap: 6px;
+  padding-right: 10px;
+}
+
+.nextup {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.step {
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  padding: var(--sp-12) 0;
-  border-top: 1px solid var(--line);
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.row:last-child {
+  padding-bottom: 0;
+}
+
+/* A round mark (design .lg): accent icon while to do, green once done */
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--accent-strong);
+}
+
+.row[data-done] .mark {
+  border-color: color-mix(in srgb, var(--ok-mark) 25%, transparent);
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .text {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-4);
   min-width: 0;
 }
 
-.muted {
-  color: var(--muted);
-  font-size: var(--fs-small);
+.text b {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
-@media (max-width: 40rem) {
-  .step {
-    flex-direction: column;
-    align-items: flex-start;
+.text small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+
+@media (max-width: 39.99rem) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row > :last-child {
+    margin-left: 44px;
   }
 }
