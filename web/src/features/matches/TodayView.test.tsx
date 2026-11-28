@@ -103,6 +103,16 @@ describe("Today: the decisions", () => {
     expect(screen.getByRole("tab", { name: "Decisions (0)" })).toBeInTheDocument();
   });
 
+  it("opens another day's matches when Home's link carries ?date=, and keeps the day when the tab changes", async () => {
+    const user = userEvent.setup();
+    nav.search = "view=matches&date=2026-11-28";
+    const { calls } = renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [] })) }));
+    expect(await screen.findByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(calls.some((call) => new URL(call.url).pathname === "/v1/matches" && new URL(call.url).searchParams.get("date") === "2026-11-28")).toBe(true);
+    await user.click(screen.getByRole("tab", { name: /^Why not/ }));
+    expect(nav.push).toHaveBeenCalledWith("/app/today?view=why-not&date=2026-11-28", { scroll: false });
+  });
+
   it("says the first brief comes tomorrow when none has been made yet", async () => {
     nav.search = "view=decisions";
     renderWithApi(<TodayView />, routes({ "GET /v1/briefs": ok([]) }));

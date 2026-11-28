@@ -16,6 +16,7 @@ import { isOpenAsk, useIntroductions } from "@/features/introductions/api";
 import { TodayIntroductions } from "@/features/introductions/TodayIntroductions";
 import { useApi } from "@/lib/api/context";
 import { useViewer } from "@/lib/viewer";
+import { ISO_DATE } from "@/features/today/home";
 import { dayLabel, longDayLabel } from "./day";
 import { DecisionCard, decisionIdOf } from "./DecisionCard";
 import { countWord } from "./fit";
@@ -42,7 +43,10 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
   const params = useSearchParams();
   const viewer = useViewer();
   const me = useMe();
-  const day = useQuery(todayQuery(api));
+  // Home's links carry the day it showed (?date=), so another day's Matches and Why not open on that day.
+  const askedDate = params.get("date");
+  const pinned = askedDate !== null && ISO_DATE.test(askedDate) ? askedDate : null;
+  const day = useQuery(todayQuery(api, pinned));
   const brief = useQuery(latestBriefQuery(api));
   // What waits for approval right now, read live: a first day has no brief yet, and the brief lists at most five. A failed read
   // adds nothing (the brief's own items still show) rather than hiding the page.
@@ -88,13 +92,15 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
   const aiOn = me.data ? me.data.capabilities.includes(EVIDENCE_TASK) : true; // not known yet: say nothing is off
   const paused = me.data?.brief.frequency === "paused";
 
+  const dateSuffix = pinned === null ? "" : `&date=${pinned}`;
+
   function go(next: View) {
-    router.push(`/app/today?view=${next}`, { scroll: false });
+    router.push(`/app/today?view=${next}${dateSuffix}`, { scroll: false });
   }
 
   function sortBy(next: MatchSort) {
     setSort(next);
-    router.replace(next === "fit" ? "/app/today?view=matches&sort=fit" : "/app/today?view=matches", { scroll: false });
+    router.replace(`/app/today?view=matches${next === "fit" ? "&sort=fit" : ""}${dateSuffix}`, { scroll: false });
   }
 
   // The Matches and Why not views have headings of their own (designs 02 and 03); Decisions keeps the brief's header.

@@ -5,7 +5,7 @@ import { FootLine } from "@/components/shell/FootLine";
 import { meQuery } from "@/features/auth/queries";
 import { pendingApprovalsQuery } from "@/features/campaigns/queries";
 import { GetStarted } from "@/features/local/GetStarted";
-import { latestBriefQuery, todayQuery, whyNotQuery } from "@/features/matches/queries";
+import { decisionCountsQuery, latestBriefQuery, todayQuery, whyNotQuery } from "@/features/matches/queries";
 import { TodayView } from "@/features/matches/TodayView";
 import { ISO_DATE } from "@/features/today/home";
 import { HomeView } from "@/features/today/HomeView";
@@ -65,9 +65,21 @@ export default async function TodayRoute({ searchParams }: Props) {
     );
   }
 
-  await Promise.all([queryClient.prefetchQuery(todayQuery(api)), queryClient.prefetchQuery(latestBriefQuery(api))]);
-  const date = queryClient.getQueryData(todayQuery(api).queryKey)?.local_date;
-  if (one(asked.view) === "why-not" && date !== undefined) await queryClient.prefetchQuery(whyNotQuery(api, date));
+  const asDate = one(asked.date);
+  const pinned = asDate !== undefined && ISO_DATE.test(asDate) ? asDate : null;
+  await Promise.all([
+    queryClient.prefetchQuery(todayQuery(api, pinned)),
+    queryClient.prefetchQuery(latestBriefQuery(api)),
+    queryClient.prefetchQuery(pendingApprovalsQuery(api)),
+  ]);
+  const date = queryClient.getQueryData(todayQuery(api, pinned).queryKey)?.local_date;
+  // The views' headings and tab counts read the day's screened-out counts, so the first paint has them too.
+  if (date !== undefined) {
+    await Promise.all([
+      queryClient.prefetchQuery(decisionCountsQuery(api, date)),
+      one(asked.view) === "why-not" ? queryClient.prefetchQuery(whyNotQuery(api, date)) : undefined,
+    ]);
+  }
 
   return (
     <>
