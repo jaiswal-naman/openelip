@@ -80,6 +80,14 @@
   gap: 10px 16px;
 }
 
+.stripOrg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .strip p {
   margin: 0;
   color: var(--muted);
@@ -230,6 +238,13 @@
   text-align: right;
 }
 
+/* On a phone the strip wraps: both ends read from the left */
+@media (max-width: 39.99rem) {
+  .endsR {
+    text-align: left;
+  }
+}
+
 .bdays {
   display: flex;
   flex: 1 1 220px;
@@ -342,10 +357,16 @@
 /* ---- filled pages ---- */
 
 .cellTitle {
+  min-width: 8.5rem;
   color: var(--text);
   font-weight: 500;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-decoration: none;
+}
+
+/* A link inside a cell is inline, so the cell holds the minimum width */
+td:has(> .cellTitle) {
+  min-width: 8.5rem;
 }
 
 .cellTitle:hover {
@@ -369,6 +390,25 @@ th.num {
 
 .nowrap {
   white-space: nowrap;
+}
+
+/* A role picker inside a table row: its label is read by screen readers, the column header says it on screen */
+.roleCell {
+  min-width: 8.5rem;
+}
+
+.roleCell label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.roleCell select {
+  min-height: 2rem;
+  border-radius: var(--r-pill);
 }
 
 .answerBtns {
