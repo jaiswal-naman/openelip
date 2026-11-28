@@ -50,7 +50,7 @@
     "/v1/jobs": {
       "get": {
         "summary": "Search Jobs",
-        "description": "Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.\n\nmeta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.\nWith apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;\nit needs a session (401 otherwise) and the person is always the session's, never a parameter.",
+        "description": "Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.\n\nmeta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.\nmeta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters\nallow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are\napplied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always\nthe session's, never a parameter.",
         "operationId": "search_jobs_v1_jobs_get",
         "parameters": [
           {
@@ -156,6 +156,25 @@
               "default": "hybrid",
               "title": "Mode"
             }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boards to keep, a comma list of: greenhouse, lever, ashby, direct.",
+              "title": "Source"
+            },
+            "description": "Boards to keep, a comma list of: greenhouse, lever, ashby, direct."
           },
           {
             "name": "apply_constraints",
@@ -1999,7 +2018,7 @@
     "/v1/matches/{decision_id}/feedback": {
       "post": {
         "summary": "Give Feedback",
-        "description": "Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the\nperson confirms it through /v1/me/events.",
+        "description": "Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing\nuntil the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not\ndismissed): the match is then neither dismissed nor saved.",
         "operationId": "give_feedback_v1_matches__decision_id__feedback_post",
         "parameters": [
           {
@@ -2192,6 +2211,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Envelope_list_DecisionView__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/decisions/counts": {
+      "get": {
+        "summary": "Decision Counts",
+        "description": "How many of the caller's decisions read as each outcome and carry each reason, for one run (run_id, such as\nrun.id of GET /v1/matches) or for every run of a local date (default: the caller's today). Read as the list reads\nthem, so a count equals the length of the list with the same filters. A run that is not the caller's is a 404.",
+        "operationId": "decision_counts_v1_decisions_counts_get",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DecisionCounts_"
                 }
               }
             }
@@ -3877,6 +3961,75 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Envelope_Scoreboard_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/control/evals/suites/{suite}/history": {
+      "get": {
+        "summary": "Suite History",
+        "description": "Every finished run of one suite, newest first, each as the scoreboard shows its latest one: a score over time.\nA replay run is a wiring check (mode \"replay\"), so a chart must say so; nothing here is computed. 404 for a suite\nthe scoreboard does not show (unknown, the wind tunnel, the harness checks).",
+        "operationId": "suite_history_v1_control_evals_suites__suite__history_get",
+        "parameters": [
+          {
+            "name": "suite",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Suite"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SuiteHistory_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -6178,6 +6331,29 @@
         ],
         "title": "ApproveIn"
       },
+      "AskThem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-untrusted-text": true
+          },
+          "claim_indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Claim Indexes",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AskThem",
+        "description": "A question for the candidate to ask the company, tied to claims of the dossier."
+      },
       "Attempt": {
         "properties": {
           "scenario_key": {
@@ -7261,15 +7437,12 @@
           "prep": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/InterviewPrep"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Prep",
-            "x-untrusted-text": true
+            ]
           },
           "follow_ups": {
             "items": {
@@ -8219,6 +8392,51 @@
           "label"
         ],
         "title": "Costs"
+      },
+      "DecisionCounts": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "outcomes": {
+            "$ref": "#/components/schemas/OutcomeCounts"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonCount"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "local_date",
+          "run_id",
+          "total",
+          "outcomes",
+          "reasons"
+        ],
+        "title": "DecisionCounts",
+        "description": "The ledger counted, as GET /v1/decisions reads it now. A decision with several reasons counts under each."
       },
       "DecisionDetail": {
         "properties": {
@@ -9363,6 +9581,47 @@
           "meta"
         ],
         "title": "Envelope[Costs]"
+      },
+      "Envelope_DecisionCounts_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[DecisionCounts]"
       },
       "Envelope_DecisionDetail_": {
         "properties": {
@@ -10594,6 +10853,47 @@
         ],
         "title": "Envelope[Subprocessors]"
       },
+      "Envelope_SuiteHistory_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuiteHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[SuiteHistory]"
+      },
       "Envelope_TailoredView_": {
         "properties": {
           "success": {
@@ -11789,7 +12089,8 @@
             "enum": [
               "save",
               "unsave",
-              "dismiss"
+              "dismiss",
+              "undismiss"
             ],
             "title": "Kind"
           },
@@ -12067,6 +12368,37 @@
           "label"
         ],
         "title": "HumanMinutes"
+      },
+      "InterviewPrep": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PrepQuestion"
+            },
+            "type": "array",
+            "title": "Questions",
+            "default": []
+          },
+          "ask_them": {
+            "items": {
+              "$ref": "#/components/schemas/AskThem"
+            },
+            "type": "array",
+            "title": "Ask Them",
+            "default": []
+          },
+          "removed_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Removed By Reason",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "InterviewPrep",
+        "description": "The Coach's output, as stored on the interview_prep step. Only what passed the checks in code is here."
       },
       "IntroductionAccepted": {
         "properties": {
@@ -13862,6 +14194,34 @@
         "title": "OrganizationMembership",
         "description": "An employer organization the person is an active member of, with their role in it (HIR-01)."
       },
+      "OutcomeCounts": {
+        "properties": {
+          "shown": {
+            "type": "integer",
+            "title": "Shown"
+          },
+          "introduced": {
+            "type": "integer",
+            "title": "Introduced"
+          },
+          "withheld": {
+            "type": "integer",
+            "title": "Withheld"
+          },
+          "filtered": {
+            "type": "integer",
+            "title": "Filtered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shown",
+          "introduced",
+          "withheld",
+          "filtered"
+        ],
+        "title": "OutcomeCounts"
+      },
       "Packet": {
         "properties": {
           "id": {
@@ -14252,6 +14612,51 @@
           "record_version"
         ],
         "title": "PreferenceWritten"
+      },
+      "PrepQuestion": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-untrusted-text": true
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fact Ids",
+            "default": []
+          },
+          "gap": {
+            "type": "boolean",
+            "title": "Gap",
+            "default": false
+          },
+          "framing": {
+            "type": "string",
+            "title": "Framing",
+            "default": "",
+            "x-untrusted-text": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PrepQuestion",
+        "description": "A likely interview question the Coach tied to one requirement of the job (AI_SYSTEM 6.9)."
       },
       "Preview": {
         "properties": {
@@ -14682,6 +15087,51 @@
         ],
         "title": "ProviderTerms",
         "description": "What one model provider receives and says it keeps, as the AI processing wording shows it (TRU-05)."
+      },
+      "ReasonCount": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "introduced",
+              "withheld",
+              "filtered"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "top_ranked",
+              "material_change",
+              "selected_for_role",
+              "weak_fit",
+              "required_not_met",
+              "below_daily_cap",
+              "citation_unresolved",
+              "already_shown",
+              "job_closed",
+              "liveness_unverified",
+              "not_scored",
+              "not_retrieved",
+              "hard_constraint",
+              "injection_suspected"
+            ],
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "reason",
+          "count"
+        ],
+        "title": "ReasonCount"
       },
       "RecordCitation": {
         "properties": {
@@ -16406,6 +16856,10 @@
             "type": "integer",
             "title": "Blocked"
           },
+          "waiting_for_approval": {
+            "type": "boolean",
+            "title": "Waiting For Approval"
+          },
           "cost_usd": {
             "anyOf": [
               {
@@ -16465,6 +16919,7 @@
           "agent_role",
           "status",
           "blocked",
+          "waiting_for_approval",
           "cost_usd",
           "trigger",
           "started_at",
@@ -17085,6 +17540,39 @@
           "result"
         ],
         "title": "Suite"
+      },
+      "SuiteHistory": {
+        "properties": {
+          "suite": {
+            "type": "string",
+            "title": "Suite"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SuiteResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suite",
+          "results",
+          "next_cursor"
+        ],
+        "title": "SuiteHistory"
       },
       "SuiteResult": {
         "properties": {

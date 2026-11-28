@@ -30,6 +30,7 @@ from sqlalchemy import Connection, Row, text
 from app.platform.errors import ApiError
 from app.profile import api as profile
 
+from .models import MATCH_OUTCOMES
 from .queries import CURRENT_CONSTRAINTS, NOT_A_ROLE_RUN, STILL_ALLOWED, UNVERIFIED_NOW
 
 CHECKER_DISAGREED = "checker_disagreement"  # match_runs.error_code of a run whose two constraint checks differed
@@ -422,6 +423,53 @@ def decisions_page(
         last = kept[-1]
         next_cursor = encode_cursor(last.local_date.isoformat(), last.created_at.isoformat(), str(last.decision_id))
     return _decisions(conn, user_id, kept), next_cursor
+
+
+# The ledger counted as decisions_page reads it: OUTCOME_NOW, and the reasons a held match reads with (hard_constraint).
+# A decision with several reasons counts once under each, so a reason's count is never more than its outcome's. Every
+# reason that occurs is returned, never a fixed set (DECISIONS 5).
+COUNTS = f"""{CURRENT_CONSTRAINTS},
+       x AS (SELECT d.id, ({OUTCOME_NOW}) AS outcome,
+                    CASE WHEN {HELD_NOW} THEN ARRAY['hard_constraint']
+                         ELSE CAST(d.reason_codes AS text[]) END AS reasons
+               FROM match_decisions d JOIN jobs j ON j.id = d.job_id CROSS JOIN c
+              WHERE d.user_id = :u AND {NOT_A_ROLE_RUN} AND {{scope}})
+     SELECT x.outcome, r.reason, GROUPING(r.reason) AS whole, count(DISTINCT x.id) AS n
+       FROM x LEFT JOIN LATERAL unnest(x.reasons) AS r(reason) ON true
+      GROUP BY GROUPING SETS ((x.outcome), (x.outcome, r.reason))"""
+
+
+def decision_counts(conn: Connection, user_id: UUID, *, day: date, run_id: UUID | None = None) -> dict[str, Any] | None:
+    """How many of the person's stored decisions read as each outcome now, and how many carry each reason, for one run
+    (`run_id`) or for every run of a local date. The same reading as decisions_page, so a count is the length of the
+    list its filters give (`?outcome=&reason=&from=D&to=D` for a date). None when `run_id` is not one of the person's
+    candidate runs. Only stored decisions are counted: a run stores a sample of the jobs its constraints removed, so its
+    own `filtered` (run_summary) can be larger than the filtered count here."""
+    if run_id is not None:
+        found = conn.execute(
+            text("SELECT local_date FROM match_runs WHERE id = :r AND user_id = :u AND trigger <> 'role'"),
+            {"r": run_id, "u": user_id},
+        ).one_or_none()
+        if found is None:
+            return None
+        day = found.local_date
+    scope = "d.match_run_id = :run" if run_id is not None else "d.local_date = :day"
+    rows = conn.execute(text(COUNTS.replace("{scope}", scope)), {"u": user_id, "run": run_id, "day": day}).all()
+    outcomes = dict.fromkeys(MATCH_OUTCOMES, 0)
+    reasons = []
+    for row in rows:
+        if row.whole:
+            outcomes[row.outcome] = row.n
+        elif row.reason is not None:
+            reasons.append({"outcome": row.outcome, "reason": row.reason, "count": row.n})
+    reasons.sort(key=lambda r: (-r["count"], MATCH_OUTCOMES.index(r["outcome"]), r["reason"]))
+    return {
+        "local_date": day,
+        "run_id": run_id,
+        "total": sum(outcomes.values()),
+        "outcomes": outcomes,
+        "reasons": reasons,
+    }
 
 
 def decision_by_id(conn: Connection, user_id: UUID, decision_id: UUID) -> dict[str, Any] | None:

@@ -1,8 +1,10 @@
-"""Save, unsave and dismiss a match, and what a dismissal may propose (plan 04-04; MAT-08).
+"""Save, unsave, dismiss and undismiss a match, and what a dismissal may propose (plan 04-04; MAT-08).
 
-A click is one append-only feedback_events row. A dismissal reason may also make ONE proposal to change the Career
-Record (INDEX decision 10) through app.profile.api.propose_change. A proposal changes nothing: only the person's own
-confirmation does (CHT-03), so a click can never edit the record. No model is called; the reason-to-proposal mapping is
+A click is one append-only feedback_events row. Undismiss takes a dismissal back (the redesign's Undo): one more row,
+allowed only while the job is dismissed, after which the job is neither dismissed nor saved. A dismissal reason may
+also make ONE proposal to change the Career Record (INDEX decision 10) through app.profile.api.propose_change. A
+proposal changes nothing: only the person's own confirmation does (CHT-03), so a click can never edit the record. No
+model is called; the reason-to-proposal mapping is
 the table PROPOSAL_FOR_REASON, and every reason not in it proposes nothing.
 
 Everything runs on the caller's connection, in the request's transaction: the feedback row and its proposal commit
@@ -160,9 +162,13 @@ def _propose(conn: Connection, user_id: UUID, event_id: UUID, job: Job, reason: 
 def record_feedback(
     conn: Connection, user_id: UUID, decision_id: UUID, kind: str, reason: str | None, comment: str | None
 ) -> FeedbackResult:
-    """Record a save, an unsave or a dismissal of a shown match, and for a dismissal make the proposal its reason maps
-    to. Raises 404 when the decision is not a match shown to this person."""
+    """Record a save, an unsave, a dismissal or an undismissal of a shown match, and for a dismissal make the proposal
+    its reason maps to. Raises 404 when the decision is not a match shown to this person, and 409 for an undismissal of
+    a job that is not dismissed. Taking a dismissal back leaves its proposal, if any, waiting: it changes nothing until
+    the person confirms it, and POST /v1/me/events/{id}/decline turns it down."""
     job = _shown_job(conn, user_id, decision_id)
+    if kind == "undismiss" and not ledger.feedback_state(conn, user_id, [job.id]).get(job.id, (False, False))[1]:
+        raise ApiError(409, "conflict", "This match is not dismissed.", {"state": "not_dismissed"})
     event_id: UUID = conn.execute(
         insert(feedback_events)
         .values(

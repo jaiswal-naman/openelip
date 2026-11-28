@@ -1,4 +1,4 @@
-"""The scoreboard and one run's detail (API 2.19, EVL-04, EVL-05).
+"""The scoreboard, one suite's results over time and one run's detail (API 2.19, EVL-04, EVL-05).
 
 Every account may read it, so it holds nothing personal: the rows come from the reference tables of the wind tunnel and
 from `eval_runs`, whose `config` is cut down to a list of keys and whose `metrics` are aggregates. No `eval_items` is
@@ -9,11 +9,14 @@ check, so every value carries its `mode`.
 The handlers are plain `def` on the API login under the caller's id.
 """
 
+import base64
+import binascii
+import json
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import Connection, text
 
@@ -42,6 +45,8 @@ CONFIG_KEYS = (
 )
 FINISHED = "('passed', 'failed')"  # a run still running, or one that ended in error, has no result to show
 PROXY = "a proxy"
+HISTORY_LIMIT = 50  # assumption: a year of weekly runs fits on two pages
+HISTORY_MAX = 200
 
 
 class SuiteResult(BaseModel):
@@ -60,6 +65,12 @@ class SuiteResult(BaseModel):
 class Suite(BaseModel):
     suite: str
     result: SuiteResult | None
+
+
+class SuiteHistory(BaseModel):
+    suite: str
+    results: list[SuiteResult]  # finished runs, newest first: a chart over time reads them in reverse
+    next_cursor: str | None
 
 
 class ScenarioResult(BaseModel):
@@ -143,12 +154,33 @@ def _mode(config: dict[str, Any]) -> str:
     return str(config.get("mode") or "replay")
 
 
-def _suite_results(conn: Connection) -> list[Suite]:
-    names = [
+def _suite_names(conn: Connection) -> list[str]:
+    """The suites the scoreboard shows: every eval_suite but the wind tunnel (its own table) and the harness checks."""
+    return [
         n
         for n in conn.execute(text("SELECT unnest(enum_range(NULL::eval_suite))::text")).scalars()
         if n != "wind_tunnel" and n not in HARNESS_ONLY
     ]
+
+
+def _result(row: Any) -> SuiteResult:
+    metrics = row.metrics or {}
+    return SuiteResult(
+        run_id=row.id,
+        status=row.status,
+        mode=_mode(row.config),
+        n=metrics.get("n"),
+        passed=metrics.get("passed"),
+        score=metrics.get("score"),
+        git_sha=row.git_sha,
+        finished_at=row.finished_at,
+        model=row.config.get("model"),
+        labels=row.config.get("labels"),
+    )
+
+
+def _suite_results(conn: Connection) -> list[Suite]:
+    names = _suite_names(conn)
     latest = {
         r.suite: r
         for r in conn.execute(
@@ -161,26 +193,7 @@ def _suite_results(conn: Connection) -> list[Suite]:
             {"names": names},
         )
     }
-    suites = []
-    for name in names:
-        row = latest.get(name)
-        result = None
-        if row is not None:
-            metrics = row.metrics or {}
-            result = SuiteResult(
-                run_id=row.id,
-                status=row.status,
-                mode=_mode(row.config),
-                n=metrics.get("n"),
-                passed=metrics.get("passed"),
-                score=metrics.get("score"),
-                git_sha=row.git_sha,
-                finished_at=row.finished_at,
-                model=row.config.get("model"),
-                labels=row.config.get("labels"),
-            )
-        suites.append(Suite(suite=name, result=result))
-    return suites
+    return [Suite(suite=name, result=_result(latest[name]) if name in latest else None) for name in names]
 
 
 def _wind_tunnel(conn: Connection) -> WindTunnel:
@@ -264,6 +277,52 @@ def _wind_tunnel(conn: Connection) -> WindTunnel:
 def scoreboard(principal: Signed) -> dict[str, Any]:
     with db.transaction(user_id=principal.user_id) as conn:
         return envelope(Scoreboard(suites=_suite_results(conn), wind_tunnel=_wind_tunnel(conn)))
+
+
+def _encode(row: Any) -> str:
+    raw = json.dumps([row.finished_at.isoformat(), str(row.id)])
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode(cursor: str) -> tuple[datetime, UUID]:
+    """The (finished_at, id) a page starts after; a cursor this API did not issue is a 400."""
+    try:
+        at, ident = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+        when = datetime.fromisoformat(at)
+        if when.tzinfo is None:
+            raise ValueError(at)
+        return when, UUID(ident)
+    except (ValueError, TypeError, binascii.Error):
+        raise ApiError(400, "invalid_request", "That cursor is not valid.") from None
+
+
+@router.get("/suites/{suite}/history", response_model=Envelope[SuiteHistory])
+def suite_history(
+    suite: str,
+    principal: Signed,
+    cursor: Annotated[str | None, Query(max_length=300)] = None,
+    limit: Annotated[int, Query(ge=1, le=HISTORY_MAX)] = HISTORY_LIMIT,
+) -> dict[str, Any]:
+    """Every finished run of one suite, newest first, each as the scoreboard shows its latest one: a score over time.
+    A replay run is a wiring check (mode "replay"), so a chart must say so; nothing here is computed. 404 for a suite
+    the scoreboard does not show (unknown, the wind tunnel, the harness checks)."""
+    before = None if cursor is None else _decode(cursor)
+    with db.transaction(user_id=principal.user_id) as conn:
+        if suite not in _suite_names(conn):
+            raise ApiError(404, "not_found", "No such resource.")
+        keyset = "AND (finished_at, id) < (:at, :id)" if before else ""
+        rows = conn.execute(
+            text(
+                f"""SELECT id, status::text AS status, config, metrics, git_sha, finished_at FROM eval_runs
+                    WHERE suite = CAST(:suite AS eval_suite) AND status IN {FINISHED} {keyset}
+                    ORDER BY finished_at DESC, id DESC LIMIT :n"""
+            ),
+            {"suite": suite, "n": limit + 1, "at": before and before[0], "id": before and before[1]},
+        ).all()
+    page = rows[:limit]
+    next_cursor = _encode(page[-1]) if len(rows) > limit else None
+    data = SuiteHistory(suite=suite, results=[_result(r) for r in page], next_cursor=next_cursor)
+    return envelope(data, next_cursor=next_cursor, limit=limit)
 
 
 @router.get("/runs/{eval_run_id}", response_model=Envelope[EvalRun])

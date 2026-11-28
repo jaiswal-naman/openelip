@@ -92,7 +92,8 @@ def test_a_listed_job_keeps_the_old_keys_and_carries_its_source_and_when_it_was_
     body = get_ok(api_client, "/v1/jobs")
 
     assert body["success"] is True and body["error"] is None
-    assert set(body["meta"]) == {"request_id", "count", "limit", "mode", "next_cursor"}
+    assert set(body["meta"]) == {"request_id", "count", "limit", "mode", "next_cursor", "sources"}
+    assert body["meta"]["sources"] == [{"ats": "greenhouse", "count": 5}]
     assert (body["meta"]["count"], body["meta"]["limit"], body["meta"]["next_cursor"]) == (5, 20, None)
     for job in body["data"]:
         assert set(job) == JOB_KEYS and OLD_JOB_KEYS <= set(job)
@@ -136,6 +137,36 @@ def test_the_filters_and_the_limit_reach_the_search(api_client, engine, five):
     assert found(country="IN", remote="false") == {five[1]}
     body = get_ok(api_client, "/v1/jobs", limit=2)
     assert (body["meta"]["count"], body["meta"]["limit"]) == (2, 2) and body["meta"]["next_cursor"] is not None
+
+
+def test_the_source_filter_keeps_those_boards_and_the_counts_list_every_board_the_other_filters_allow(
+    api_client, engine, five
+):
+    with engine.begin() as c:
+        lever = add_source(c, "lever", "contoso")
+        ashby = add_source(c, "ashby", "fabrikam")
+        on_lever = [add_job(c, lever, n, posted_at=NOW - timedelta(days=n)) for n in (6, 7)]
+        on_ashby = add_job(c, ashby, 8, posted_at=NOW - timedelta(days=8), country="IN")
+
+    def found(**params):
+        body = get_ok(api_client, "/v1/jobs", **params)
+        return {job["id"] for job in body["data"]}, body["meta"]["sources"]
+
+    every = [{"ats": "greenhouse", "count": 5}, {"ats": "lever", "count": 2}, {"ats": "ashby", "count": 1}]
+    assert found(source="lever") == (set(on_lever), every)  # the counts do not shrink to the board picked
+    assert found(source="lever,ashby")[0] == {*on_lever, on_ashby}
+    assert found(source=" ashby , ashby ")[0] == {on_ashby}
+    assert found(q="alpha", source="greenhouse")[0] == set(five)
+    assert found(country="IN") == ({on_ashby}, [{"ats": "ashby", "count": 1}])  # the other filters do narrow them
+
+    page = get_ok(api_client, "/v1/jobs", source="greenhouse", limit=2)
+    rest = get_ok(api_client, "/v1/jobs", source="greenhouse", limit=10, cursor=page["meta"]["next_cursor"])
+    assert [j["id"] for j in page["data"] + rest["data"]] == five
+    refused = api_client.get("/v1/jobs", params={"cursor": page["meta"]["next_cursor"]})  # the cursor names its boards
+    assert refused.status_code == 400 and refused.json()["error"]["code"] == "invalid_request"
+    for bad in ("workday", "lever,"):
+        response = api_client.get("/v1/jobs", params={"source": bad})
+        assert (response.status_code == 400) == (bad == "workday"), response.text
 
 
 @pytest.mark.parametrize(
@@ -285,7 +316,9 @@ def test_the_schema_names_the_modes_and_the_job_shape_exactly(api_client):
     parameters = {p["name"]: p for p in document["paths"]["/v1/jobs"]["get"]["parameters"]}
 
     # apply_constraints is plan 05-03's (CHT-02); test_search_constrained.py tests it
-    assert set(parameters) == {"q", "country", "city", "remote", "limit", "cursor", "mode", "apply_constraints"}
+    assert set(parameters) == {
+        "q", "country", "city", "remote", "limit", "cursor", "mode", "source", "apply_constraints",
+    }  # fmt: skip
     assert parameters["mode"]["schema"]["enum"] == ["hybrid", "keyword"]
     assert set(document["components"]["schemas"]["Job"]["properties"]) == JOB_KEYS
     assert "/v1/jobs/{job_id}" in document["paths"]

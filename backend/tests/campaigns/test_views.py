@@ -320,17 +320,17 @@ def full_campaign(engine, *, introduction=False):
         "waiting",
         output={"action_id": packet_action, "approval_id": str(packet_approval)},
     )
-    prep = {
+    prep = {  # as coach.to_output stores it: requirement ids, fact ids, dossier claim positions
         "questions": [
             {
                 "text": "Tell us about pipelines.",
-                "requirement_id": "r1",
-                "fact_ids": ["f1"],
+                "requirement_id": 41,
+                "fact_ids": ["6f1c2b9e-0d4a-4c1e-9b7a-2a3b4c5d6e7f"],
                 "gap": False,
                 "framing": "Use your Python work.",
             }
         ],
-        "ask_them": [],
+        "ask_them": [{"text": "How is the platform team split?", "claim_indexes": [0]}],
         "removed_by_reason": {"uncited": 1},
     }
     step(engine, campaign, "interview_prep", "coach", "pending", output=prep)
@@ -375,6 +375,29 @@ def test_the_detail_carries_steps_dossier_fit_packet_and_prep(engine, clean):
     assert detail["pending_approvals"] == [{"id": made["packet_approval"], "kind": "submit_application"}]
     assert detail["pause_reason"] is None and detail["pause_text"] is None and detail["scam_signals"] == []
     assert abs((detail["server_time"] - datetime.now(timezone.utc)).total_seconds()) < 60
+
+
+def test_a_prep_step_without_questions_is_null_and_an_older_pack_reads_with_defaults(engine, clean):
+    ada, campaign, _ = full_campaign(engine)
+    with engine.begin() as c:  # a pack stored before every field existed, with a value of the wrong type
+        c.execute(
+            text(
+                """UPDATE campaign_steps SET output = CAST(:o AS jsonb)
+                   WHERE campaign_id = :c AND step_key = 'interview_prep'"""
+            ),
+            {"c": campaign, "o": '{"questions": [{"text": "Why us?", "requirement_id": "r1"}, {"gap": true}]}'},
+        )
+    assert ada.read(api.detail, campaign)["prep"] == {
+        "questions": [{"text": "Why us?", "requirement_id": None, "fact_ids": [], "gap": False, "framing": ""}],
+        "ask_them": [],
+        "removed_by_reason": {},
+    }
+    with engine.begin() as c:  # a failed step keeps only what it had: no questions, so no prep
+        c.execute(
+            text("UPDATE campaign_steps SET output = '{}' WHERE campaign_id = :c AND step_key = 'interview_prep'"),
+            {"c": campaign},
+        )
+    assert ada.read(api.detail, campaign)["prep"] is None
 
 
 def test_the_detail_shape_has_exactly_the_index_fields(engine, clean):

@@ -225,8 +225,8 @@ def entry(conn: Connection, user_id: UUID, entry_id: int) -> dict[str, Any] | No
 
 
 class RunRow(NamedTuple):
-    """One agent run of a person for the runs list (API 2.19): the blocked actions of the run and what its model calls
-    cost, in micro-dollars."""
+    """One agent run of a person for the runs list (API 2.19): the blocked actions of the run, what its model calls
+    cost, in micro-dollars, and whether an outside action it proposed is waiting for the person's approval."""
 
     id: UUID
     campaign_id: UUID | None
@@ -236,6 +236,7 @@ class RunRow(NamedTuple):
     cost_microusd: int
     started_at: datetime
     finished_at: datetime | None
+    waiting_for_approval: bool = False
 
 
 def list_runs(
@@ -272,7 +273,10 @@ def list_runs(
                          WHERE x.agent_run_id = r.id AND x.status = 'blocked') AS blocked,
                        COALESCE((SELECT sum(l.cost_microusd) FROM llm_calls l WHERE l.agent_run_id = r.id), 0)
                            AS cost_microusd,
-                       r.started_at, r.finished_at
+                       r.started_at, r.finished_at,
+                       EXISTS (SELECT 1 FROM agent_actions x JOIN approvals p ON p.agent_action_id = x.id
+                                WHERE x.agent_run_id = r.id AND p.status = 'pending' AND p.expires_at > now())
+                           AS waiting_for_approval
                 FROM agent_runs r WHERE {" AND ".join(where)}
                 ORDER BY r.started_at DESC, r.id DESC LIMIT :limit"""
         ),
@@ -280,7 +284,15 @@ def list_runs(
     ).all()
     return [
         RunRow(
-            r.id, r.campaign_id, r.agent_role, r.status, r.blocked, int(r.cost_microusd), r.started_at, r.finished_at
+            r.id,
+            r.campaign_id,
+            r.agent_role,
+            r.status,
+            r.blocked,
+            int(r.cost_microusd),
+            r.started_at,
+            r.finished_at,
+            r.waiting_for_approval,
         )
         for r in rows
     ]

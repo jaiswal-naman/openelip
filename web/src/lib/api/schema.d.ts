@@ -50,8 +50,10 @@ export interface paths {
          * @description Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.
          *
          *     meta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.
-         *     With apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;
-         *     it needs a session (401 otherwise) and the person is always the session's, never a parameter.
+         *     meta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters
+         *     allow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are
+         *     applied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always
+         *     the session's, never a parameter.
          */
         get: operations["search_jobs_v1_jobs_get"];
         put?: never;
@@ -655,8 +657,9 @@ export interface paths {
         put?: never;
         /**
          * Give Feedback
-         * @description Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the
-         *     person confirms it through /v1/me/events.
+         * @description Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing
+         *     until the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not
+         *     dismissed): the match is then neither dismissed nor saved.
          */
         post: operations["give_feedback_v1_matches__decision_id__feedback_post"];
         delete?: never;
@@ -679,6 +682,28 @@ export interface paths {
          *     shown match whose job the caller's hard constraints now exclude is reported as filtered, by the filters too.
          */
         get: operations["decision_ledger_v1_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/decisions/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision Counts
+         * @description How many of the caller's decisions read as each outcome and carry each reason, for one run (run_id, such as
+         *     run.id of GET /v1/matches) or for every run of a local date (default: the caller's today). Read as the list reads
+         *     them, so a count equals the length of the list with the same filters. A run that is not the caller's is a 404.
+         */
+        get: operations["decision_counts_v1_decisions_counts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1188,6 +1213,28 @@ export interface paths {
         };
         /** Scoreboard */
         get: operations["scoreboard_v1_control_evals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/control/evals/suites/{suite}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suite History
+         * @description Every finished run of one suite, newest first, each as the scoreboard shows its latest one: a score over time.
+         *     A replay run is a wiring check (mode "replay"), so a chart must say so; nothing here is computed. 404 for a suite
+         *     the scoreboard does not show (unknown, the wind tunnel, the harness checks).
+         */
+        get: operations["suite_history_v1_control_evals_suites__suite__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1885,6 +1932,19 @@ export interface components {
             /** Reply */
             reply?: unknown;
         };
+        /**
+         * AskThem
+         * @description A question for the candidate to ask the company, tied to claims of the dossier.
+         */
+        AskThem: {
+            /** Text */
+            text: string;
+            /**
+             * Claim Indexes
+             * @default []
+             */
+            claim_indexes: number[];
+        };
         /** Attempt */
         Attempt: {
             /** Scenario Key */
@@ -2284,10 +2344,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             packet: components["schemas"]["Packet"] | null;
-            /** Prep */
-            prep: {
-                [key: string]: unknown;
-            } | null;
+            prep: components["schemas"]["InterviewPrep"] | null;
             /** Follow Ups */
             follow_ups: components["schemas"]["FollowUp"][];
             /** Pending Approvals */
@@ -2548,6 +2605,24 @@ export interface components {
             rows: components["schemas"]["CostRow"][];
             /** Label */
             label: string;
+        };
+        /**
+         * DecisionCounts
+         * @description The ledger counted, as GET /v1/decisions reads it now. A decision with several reasons counts under each.
+         */
+        DecisionCounts: {
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Total */
+            total: number;
+            outcomes: components["schemas"]["OutcomeCounts"];
+            /** Reasons */
+            reasons: components["schemas"]["ReasonCount"][];
         };
         /** DecisionDetail */
         DecisionDetail: {
@@ -2881,6 +2956,17 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Envelope[DecisionCounts] */
+        Envelope_DecisionCounts_: {
+            /** Success */
+            success: boolean;
+            data: components["schemas"]["DecisionCounts"] | null;
+            error: components["schemas"]["ErrorBody"] | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         /** Envelope[DecisionDetail] */
         Envelope_DecisionDetail_: {
             /** Success */
@@ -3205,6 +3291,17 @@ export interface components {
             /** Success */
             success: boolean;
             data: components["schemas"]["Subprocessors"] | null;
+            error: components["schemas"]["ErrorBody"] | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[SuiteHistory] */
+        Envelope_SuiteHistory_: {
+            /** Success */
+            success: boolean;
+            data: components["schemas"]["SuiteHistory"] | null;
             error: components["schemas"]["ErrorBody"] | null;
             /** Meta */
             meta: {
@@ -3586,7 +3683,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "save" | "unsave" | "dismiss";
+            kind: "save" | "unsave" | "dismiss" | "undismiss";
             /** Reason */
             reason?: ("not_interested_role" | "not_interested_company" | "seniority_mismatch" | "compensation" | "location" | "skills_mismatch" | "already_applied" | "explanation_wrong" | "duplicate" | "job_closed" | "other") | null;
             /** Comment */
@@ -3657,6 +3754,29 @@ export interface components {
             run_id: string;
             /** Label */
             label: string;
+        };
+        /**
+         * InterviewPrep
+         * @description The Coach's output, as stored on the interview_prep step. Only what passed the checks in code is here.
+         */
+        InterviewPrep: {
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["PrepQuestion"][];
+            /**
+             * Ask Them
+             * @default []
+             */
+            ask_them: components["schemas"]["AskThem"][];
+            /**
+             * Removed By Reason
+             * @default {}
+             */
+            removed_by_reason: {
+                [key: string]: number;
+            };
         };
         /** IntroductionAccepted */
         IntroductionAccepted: {
@@ -4239,6 +4359,17 @@ export interface components {
             /** Is Synthetic */
             is_synthetic: boolean;
         };
+        /** OutcomeCounts */
+        OutcomeCounts: {
+            /** Shown */
+            shown: number;
+            /** Introduced */
+            introduced: number;
+            /** Withheld */
+            withheld: number;
+            /** Filtered */
+            filtered: number;
+        };
         /** Packet */
         Packet: {
             /**
@@ -4355,6 +4486,31 @@ export interface components {
             preference: components["schemas"]["RecordPreference"];
             /** Record Version */
             record_version: number;
+        };
+        /**
+         * PrepQuestion
+         * @description A likely interview question the Coach tied to one requirement of the job (AI_SYSTEM 6.9).
+         */
+        PrepQuestion: {
+            /** Text */
+            text: string;
+            /** Requirement Id */
+            requirement_id?: number | null;
+            /**
+             * Fact Ids
+             * @default []
+             */
+            fact_ids: string[];
+            /**
+             * Gap
+             * @default false
+             */
+            gap: boolean;
+            /**
+             * Framing
+             * @default
+             */
+            framing: string;
         };
         /**
          * Preview
@@ -4528,6 +4684,21 @@ export interface components {
             data_classes: string[];
             /** Retention Note */
             retention_note: string;
+        };
+        /** ReasonCount */
+        ReasonCount: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "shown" | "introduced" | "withheld" | "filtered";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "top_ranked" | "material_change" | "selected_for_role" | "weak_fit" | "required_not_met" | "below_daily_cap" | "citation_unresolved" | "already_shown" | "job_closed" | "liveness_unverified" | "not_scored" | "not_retrieved" | "hard_constraint" | "injection_suspected";
+            /** Count */
+            count: number;
         };
         /**
          * RecordCitation
@@ -5083,6 +5254,8 @@ export interface components {
             status: "running" | "succeeded" | "failed" | "cancelled";
             /** Blocked */
             blocked: number;
+            /** Waiting For Approval */
+            waiting_for_approval: boolean;
             /** Cost Usd */
             cost_usd: string | null;
             /** Trigger */
@@ -5326,6 +5499,15 @@ export interface components {
             suite: string;
             result: components["schemas"]["SuiteResult"] | null;
         };
+        /** SuiteHistory */
+        SuiteHistory: {
+            /** Suite */
+            suite: string;
+            /** Results */
+            results: components["schemas"]["SuiteResult"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** SuiteResult */
         SuiteResult: {
             /**
@@ -5523,6 +5705,8 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 mode?: "hybrid" | "keyword";
+                /** @description Boards to keep, a comma list of: greenhouse, lever, ashby, direct. */
+                source?: string | null;
                 /** @description Signed in only: leave out jobs that break your hard constraints. */
                 apply_constraints?: boolean;
             };
@@ -6778,6 +6962,38 @@ export interface operations {
             };
         };
     };
+    decision_counts_v1_decisions_counts_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                run_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DecisionCounts_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     one_decision_v1_decisions__decision_id__get: {
         parameters: {
             query?: never;
@@ -7810,6 +8026,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Scoreboard_"];
+                };
+            };
+        };
+    };
+    suite_history_v1_control_evals_suites__suite__history_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                suite: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SuiteHistory_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

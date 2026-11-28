@@ -129,6 +129,34 @@ def test_a_dismissal_is_the_latest_state_and_a_save_after_it_takes_it_back(conn)
     assert conn.execute(text("SELECT comment FROM feedback_events WHERE kind = 'dismiss'")).scalar_one() == "Not for me"
 
 
+def test_an_undismissal_takes_a_dismissal_back_and_is_refused_when_nothing_is_dismissed(conn):
+    m = match(conn)
+    with pytest.raises(ApiError) as nothing:
+        feedback.record_feedback(conn, m.user, m.decision, "undismiss", None, None)
+    assert (nothing.value.status, nothing.value.code, nothing.value.details) == (
+        409,
+        "conflict",
+        {"state": "not_dismissed"},
+    )
+    feedback.record_feedback(conn, m.user, m.decision, "save", None, None)
+    feedback.record_feedback(conn, m.user, m.decision, "dismiss", "other", None)
+    assert feedback.record_feedback(conn, m.user, m.decision, "undismiss", None, None) == feedback.FeedbackResult(
+        False, False, None
+    )  # the dismissal had replaced the save, and taking it back does not bring the save back
+    assert events(conn, m.user) == [("save", None), ("dismiss", "other"), ("undismiss", None)]
+    with pytest.raises(ApiError):  # once is enough: it is no longer dismissed
+        feedback.record_feedback(conn, m.user, m.decision, "undismiss", None, None)
+
+
+def test_taking_back_a_dismissal_that_proposed_a_change_leaves_the_proposal_waiting_for_the_person(conn):
+    m = match(conn)
+    proposed = feedback.record_feedback(conn, m.user, m.decision, "dismiss", "not_interested_company", None)
+    assert proposed.proposal_event_id is not None
+    undone = feedback.record_feedback(conn, m.user, m.decision, "undismiss", None, None)
+    assert undone == feedback.FeedbackResult(False, False, None)
+    assert proposal(conn, proposed.proposal_event_id)["event_type"] == "proposed"  # still the person's to answer
+
+
 def test_feedback_on_a_job_with_no_events_is_neither_saved_nor_dismissed(conn):
     m = match(conn)
     assert ledger.feedback_state(conn, m.user, [m.job.id]) == {}
@@ -338,6 +366,7 @@ def test_a_repeat_with_the_same_key_returns_the_first_response_and_inserts_nothi
     [
         {"kind": "dismiss"},  # a dismissal needs its reason
         {"kind": "save", "reason": "other"},  # and nothing else has one
+        {"kind": "undismiss", "reason": "other"},
         {"kind": "dismiss", "reason": "bored"},
         {"kind": "dismiss", "reason": None},
         {"kind": "star"},
@@ -349,6 +378,16 @@ def test_a_repeat_with_the_same_key_returns_the_first_response_and_inserts_nothi
 def test_a_body_that_does_not_fit_is_422_and_stores_nothing(world, engine, body):
     refused(send(world.client, world.decision, body), 422, "validation_failed")
     assert stored(engine, world.user) == []
+
+
+def test_dismiss_then_undismiss_through_the_route_shows_the_match_again(world, engine):
+    refused(send(world.client, world.decision, {"kind": "undismiss"}), 409, "conflict")
+    assert ok(send(world.client, world.decision, {"kind": "dismiss", "reason": "other"}), 201)["is_dismissed"] is True
+    undone = ok(send(world.client, world.decision, {"kind": "undismiss"}), 201)
+    assert undone == {"is_saved": False, "is_dismissed": False, "proposal_event_id": None}
+    assert stored(engine, world.user) == [("dismiss", "other"), ("undismiss", None)]
+    data = ok(world.client.get("/v1/matches", params={"date": LOCAL_DATE.isoformat()}))
+    assert [m["feedback"] for m in data["matches"]] == [{"is_saved": False, "is_dismissed": False}]
 
 
 def test_a_comment_of_exactly_500_characters_is_kept(world, engine):

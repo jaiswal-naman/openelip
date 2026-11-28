@@ -2,8 +2,10 @@
 
     GET  /v1/matches                          the matches shown on a date (default: the caller's local today)
     GET  /v1/matches/{decision_id}            one match with the posting text and its constraint checks
-    POST /v1/matches/{decision_id}/feedback   save, unsave or dismiss with a reason (a reason may propose a change)
+    POST /v1/matches/{decision_id}/feedback   save, unsave, dismiss with a reason (a reason may propose a change), or
+                                              undismiss: take a dismissal back
     GET  /v1/decisions                        the ledger: withheld and filtered jobs with their reasons ("why not")
+    GET  /v1/decisions/counts                 how many decisions of a run or a date read as each outcome and reason
     GET  /v1/decisions/{decision_id}          one decision with its evidence, its constraint or its gaps
 
 The models are the contract: the web types are generated from them. A route translates HTTP to one call into the ledger
@@ -223,6 +225,29 @@ class DecisionDetail(DecisionView):
     evidence: list[EvidenceItem]
 
 
+class OutcomeCounts(BaseModel):
+    shown: int
+    introduced: int
+    withheld: int
+    filtered: int
+
+
+class ReasonCount(BaseModel):
+    outcome: MatchOutcome
+    reason: MatchReason
+    count: int
+
+
+class DecisionCounts(BaseModel):
+    """The ledger counted, as GET /v1/decisions reads it now. A decision with several reasons counts under each."""
+
+    local_date: date
+    run_id: UUID | None  # the run counted; null when every run of local_date was
+    total: int
+    outcomes: OutcomeCounts
+    reasons: list[ReasonCount]  # every outcome and reason pair that occurs, the most frequent first
+
+
 # ---- what the API takes --------------------------------------------------------------------------------------------
 
 
@@ -296,8 +321,9 @@ def one_match(decision_id: UUID, principal: Signed) -> dict[str, Any]:
 
 @router.post("/v1/matches/{decision_id}/feedback", status_code=201, response_model=Envelope[FeedbackRecorded])
 def give_feedback(decision_id: UUID, body: FeedbackBody, write: Idempotent) -> Response:
-    """Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the
-    person confirms it through /v1/me/events."""
+    """Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing
+    until the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not
+    dismissed): the match is then neither dismissed nor saved."""
 
     def effect(conn: Connection) -> dict[str, Any]:
         result = feedback.record_feedback(conn, write.user_id, decision_id, body.kind, body.reason, body.comment)
@@ -344,6 +370,23 @@ def decision_ledger(
             cursor=cursor,
         )
     return envelope(rows, limit=limit, next_cursor=next_cursor)
+
+
+@router.get("/v1/decisions/counts", response_model=Envelope[DecisionCounts])
+def decision_counts(
+    principal: Signed,
+    day: Annotated[date | None, Query(alias="date")] = None,
+    run_id: UUID | None = None,
+) -> dict[str, Any]:
+    """How many of the caller's decisions read as each outcome and carry each reason, for one run (run_id, such as
+    run.id of GET /v1/matches) or for every run of a local date (default: the caller's today). Read as the list reads
+    them, so a count equals the length of the list with the same filters. A run that is not the caller's is a 404."""
+    with db.transaction(principal.user_id) as conn:
+        local_date = day or ledger.today_in(ledger.timezone_of(conn, principal.user_id))
+        found = ledger.decision_counts(conn, principal.user_id, day=local_date, run_id=run_id)
+    if found is None:
+        raise ledger.not_found()
+    return envelope(found)
 
 
 @router.get("/v1/decisions/{decision_id}", response_model=Envelope[DecisionDetail])
