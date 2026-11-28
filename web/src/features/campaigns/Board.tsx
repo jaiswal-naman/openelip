@@ -186,7 +186,7 @@ function CampaignList({ columns }: { columns: BoardColumn[] }) {
               <tr key={card.id}>
                 <td>
                   <span className={styles.co}>
-                    <CompanyBadge name={company} />
+                    <CompanyBadge name={company} logoUrl={card.company_logo_url ?? undefined} />
                     <span>
                       <Link className={styles.roleLink} href={`/app/campaigns/${card.id}`}>
                         {card.title}

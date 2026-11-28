@@ -124,7 +124,7 @@ export function CampaignView({ id }: { id: string }) {
           <PacketTab campaign={data} applicationId={applicationId} onApproved={approvedNow} onTimeline={() => select("timeline")} />
         </TabPanel>
         <TabPanel id="dossier" className={head.panel}>
-          <DossierTab dossier={data.dossier} />
+          <DossierTab dossier={data.dossier} company={data.job.company_name || undefined} logoUrl={data.job.company_logo_url ?? undefined} />
         </TabPanel>
         <TabPanel id="crew" className={head.panel}>
           <CrewTab steps={data.steps} waiting={waiting} dossierEmpty={data.dossier !== null && data.dossier.claims.length === 0} />

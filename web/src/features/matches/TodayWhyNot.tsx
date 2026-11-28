@@ -225,7 +225,7 @@ function Row({ row, reason, showGroup }: { row: DecisionView; reason: ReasonCode
   return (
     <Link href={href} className={styles.row} data-wide={reason === "not_scored" ? "" : undefined} title={row.job.title}>
       <span className={styles.rowBadge} style={{ ["--c" as string]: toneColor(reasonTone(reason)) }}>
-        <CompanyBadge name={company} />
+        <CompanyBadge name={company} logoUrl={row.job.company_logo_url ?? undefined} />
         <i aria-hidden="true" />
       </span>
       <span className={styles.rowTitle}>

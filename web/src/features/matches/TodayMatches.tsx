@@ -102,7 +102,7 @@ export function FitCard({ match }: { match: MatchView }) {
   return (
     <article className={styles.card} aria-labelledby={headingId} data-dismissed={act.isDismissed || undefined}>
       <div className={styles.top}>
-        <CompanyBadge name={company} />
+        <CompanyBadge name={company} logoUrl={job.company_logo_url ?? undefined} />
         <div className={styles.body}>
           <h2 id={headingId} className={styles.title}>
             <Link href={href}>{job.title}</Link>

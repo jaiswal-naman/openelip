@@ -93,7 +93,7 @@ export function MatchPage({ match }: { match: MatchData }) {
         <p className={`t-eyebrow muted ${styles.eyebrow}`}>Match · Required items checked against your record</p>
         <h1 className={styles.h1}>{job.title}</h1>
         <div className={styles.who}>
-          <CompanyBadge name={company} />
+          <CompanyBadge name={company} logoUrl={job.company_logo_url ?? undefined} />
           <b>{company}</b>
           {place !== LOCATION_UNKNOWN && <span>{place}</span>}
           <div className={styles.acts}>

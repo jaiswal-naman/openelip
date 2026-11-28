@@ -21,7 +21,7 @@ export function JobCard({ job }: { job: Job }) {
   return (
     <li className={styles.jc}>
       <div className={styles.jtop}>
-        <CompanyBadge name={company} />
+        <CompanyBadge name={company} logoUrl={job.company_logo_url ?? undefined} />
         <div className={styles.jm}>
           <h2 className={styles.jt}>
             <Link href={`/jobs/${job.id}`}>{job.title}</Link>

@@ -49,7 +49,7 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
   const approvals = (pending.data ?? []).filter((approval) => approval.status === "pending");
   const queue = matchDecisions(brief.data?.decisions ?? []).length; // match and record decisions, reviewed on the Decisions view
   const waiting = approvals.length + queue;
-  const companies = new Map((named.data?.columns ?? []).flatMap((column) => column.campaigns.map((card) => [card.id, card.company_name] as const)));
+  const companies = new Map((named.data?.columns ?? []).flatMap((column) => column.campaigns.map((card) => [card.id, card] as const)));
   const dated = (view: string) => `/app/today?view=${view}${date === null ? "" : `&date=${date}`}`;
   const isToday = date === null;
 
@@ -167,11 +167,12 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
             {approvals.length > 0 && (
               <ul className={styles.dgrid}>
                 {approvals.map((approval) => {
-                  const company = approval.campaign_id === null ? undefined : companies.get(approval.campaign_id);
+                  const card = approval.campaign_id === null ? undefined : companies.get(approval.campaign_id);
+                  const company = card?.company_name;
                   const href = approvalHref(approval);
                   return (
                     <li key={approval.id} className={styles.dcard}>
-                      <CompanyBadge name={company ?? "?"} />
+                      <CompanyBadge name={company ?? "?"} logoUrl={card?.company_logo_url ?? undefined} />
                       <div className={styles.dmid}>
                         <b>{company ?? "An application"}</b>
                         <small>{approvalLine(approval)}</small>
@@ -215,7 +216,7 @@ function FitRow({ match, widest }: { match: MatchView; widest: number }) {
   return (
     <li>
       <Link href={`/app/matches/${match.decision_id}`} className={styles.frow}>
-        <CompanyBadge name={match.job.company_name} />
+        <CompanyBadge name={match.job.company_name} logoUrl={match.job.company_logo_url ?? undefined} />
         <span className={styles.ft}>
           <b>{match.job.company_name}</b>
           <small>{match.job.title}</small>

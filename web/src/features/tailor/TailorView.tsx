@@ -21,7 +21,7 @@ import styles from "./tailor.module.css";
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 export const EDITS_SHOWN = 4; // two rows of edit cards; the rest are behind "Show more", so the page stays one screen tall
 
-type Header = { title: string; company: string; matchHref: string };
+type Header = { title: string; company: string; logoUrl?: string; matchHref: string };
 
 function tally(view: TailoredView) {
   const approved = view.edits.filter((edit) => edit.decision === "approved").length;
@@ -58,7 +58,7 @@ export function TailorView({ jobId, header }: { jobId: number; header?: Header }
             <p className={`t-eyebrow muted ${shared.eyebrow}`}>Tailor your resume</p>
             <h1 className={shared.h1}>{header.title}</h1>
             <div className={shared.who}>
-              <CompanyBadge name={header.company} />
+              <CompanyBadge name={header.company} logoUrl={header.logoUrl} />
               <b>{header.company.trim() === "" ? "Company not stated" : header.company}</b>
             </div>
           </div>

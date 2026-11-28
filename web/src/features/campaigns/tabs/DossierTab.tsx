@@ -115,7 +115,7 @@ function mainSource(claims: DossierClaim[]): { host: string; fetched: string } |
  * footer naming the source, the Researcher and how many claims were cited. Text only: nothing from a page is rendered as HTML.
  * `company` puts the company's badge beside the source.
  */
-export function DossierTab({ dossier, company }: { dossier: CampaignDetail["dossier"]; company?: string }) {
+export function DossierTab({ dossier, company, logoUrl }: { dossier: CampaignDetail["dossier"]; company?: string; logoUrl?: string }) {
   const [topic, setTopic] = useState<string>("all");
   const [shown, setShown] = useState(DOSSIER_PAGE);
   const panel = (children: ReactNode) => (
@@ -204,7 +204,7 @@ export function DossierTab({ dossier, company }: { dossier: CampaignDetail["doss
       <div className={styles.foot}>
         {source !== null && (
           <div className={styles.footItem}>
-            {company !== undefined ? <CompanyBadge name={company} /> : <span className={styles.footIcon}><LinkGlyph /></span>}
+            {company !== undefined ? <CompanyBadge name={company} logoUrl={logoUrl} /> : <span className={styles.footIcon}><LinkGlyph /></span>}
             <span>
               <span className={`${styles.strong} ${styles.mono}`}>{source.host}</span>
               <small>

@@ -160,7 +160,7 @@ export function JobDetail({ job }: { job: JobDetailData }) {
       </p>
       <h1 className={`t-page ${styles.title}`}>{job.title}</h1>
       <div className={styles.who}>
-        <CompanyBadge name={company} />
+        <CompanyBadge name={company} logoUrl={job.company_logo_url ?? undefined} />
         <b>{company}</b>
         <span>{locationText(job)}</span>
         <div className={styles.acts}>

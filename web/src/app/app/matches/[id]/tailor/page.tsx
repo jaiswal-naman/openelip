@@ -26,7 +26,7 @@ export default async function TailorRoute({ params }: Props) {
   return (
     <div className="container page">
       <ChatContext jobId={job.id} company={job.company_name} />
-      <TailorView jobId={job.id} header={{ title: job.title, company: job.company_name, matchHref: `/app/matches/${id}` }} />
+      <TailorView jobId={job.id} header={{ title: job.title, company: job.company_name, logoUrl: job.company_logo_url ?? undefined, matchHref: `/app/matches/${id}` }} />
     </div>
   );
 }

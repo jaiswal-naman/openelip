@@ -170,7 +170,7 @@ export function CampaignHeader({ campaign, applicationId, onReview }: { campaign
         <div className={head.id}>
           <span className={head.badge}>
             {/* TODO(logo lane): pass the company's own logo once the campaign detail carries its same-origin URL */}
-            <CompanyBadge name={company} />
+            <CompanyBadge name={company} logoUrl={campaign.job.company_logo_url ?? undefined} />
           </span>
           <div>
             <p className={`t-eyebrow ${head.eyebrow}`}>{company}</p>

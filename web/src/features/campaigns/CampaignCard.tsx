@@ -20,7 +20,7 @@ export function CampaignCard({ card, stage }: { card: BoardCard; stage: Stage })
   return (
     <article className={styles.card} aria-label={`${card.title} at ${company}`}>
       <span className={styles.cardTop}>
-        <CompanyBadge name={company} />
+        <CompanyBadge name={company} logoUrl={card.company_logo_url ?? undefined} />
         <b>{company}</b>
         {flags && (
           <span className={styles.tags}>
