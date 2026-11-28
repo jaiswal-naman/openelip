@@ -1,167 +1,112 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="OpenElip: your own AI agent that finds your next job" width="100%" />
-</p>
-
-<h3 align="center">Your own AI agent that finds your next job.</h3>
-
-<p align="center">
-  It reads every new job, keeps the few that truly fit you, researches the company<br/>
-  and drafts your application. Then it waits for your yes.
+  <img src="docs/assets/banner.svg" alt="OpenElip. An AI agent that finds jobs for you." width="100%" />
 </p>
 
 <p align="center">
-  <a href="#-get-it-running-in-one-command"><b>Install in one command</b></a> ·
-  <a href="#-meet-your-crew"><b>Meet the crew</b></a> ·
-  <a href="#-why-you-can-trust-it"><b>Why you can trust it</b></a> ·
-  <a href="docs/OVERVIEW.md"><b>Docs</b></a>
+  An AI agent that finds jobs for you. It runs on your computer and asks before it does anything.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6D5DFC?style=flat-square" alt="MIT licence" /></a>
-  <a href="https://github.com/jaiswal-naman/openelip/actions/workflows/ci.yml"><img src="https://github.com/jaiswal-naman/openelip/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/jaiswal-naman/openelip/pkgs/container/openelip-backend"><img src="https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker images on ghcr.io" /></a>
-  <img src="https://img.shields.io/badge/AI%20agents-LangGraph-1C3C3C?style=flat-square" alt="Agents on LangGraph" />
-  <img src="https://img.shields.io/badge/Search-pgvector%20%2B%20full%20text-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="Hybrid search on PostgreSQL" />
+  <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#privacy-and-control">Privacy</a> ·
+  <a href="docs/OVERVIEW.md">Docs</a>
 </p>
-
-<br/>
-
-## 🤖 A job agent that works for you
-
-Job hunting is a second job. You scroll the same boards every day, read long postings to find the one line that rules you out, research each company, and rewrite the same answers again and again.
-
-**OpenElip does that work for you.** It is an AI agent that runs on your own computer and works through the night:
-
-- **It searches.** It reads every new posting from real company job boards and throws out anything that breaks your rules.
-- **It judges.** It checks each remaining job against your record, requirement by requirement, and shows you only the few that truly fit, with the exact sentence that proves each point.
-- **It prepares.** For a job you choose, a crew of agents researches the company, tailors your resume, drafts your application, writes follow-ups and preps you for the interview.
-- **You decide.** Nothing leaves your computer without your approval. You always submit.
-
-> **Done for you, owned by you.** OpenElip is software, not a service. There is no recruiter in the middle, no placement fee and no subscription. It runs on your machine with your own AI key, and your resume never sits on someone else's server.
-
-<p align="center">
-  <img src="docs/assets/how-it-works.svg" alt="How it works: tell it about you, it reads every job, it works the best ones, you say yes" width="100%" />
-</p>
-
-## 🌙 A night with your agent
-
-This is what your agent does while you sleep. You wake up to a short list and a few decisions, not a feed to scroll.
-
-```text
-03:00  Scout       Read 412 new jobs posted overnight
-03:01  Scout       Your rules removed 371: wrong city, pay below your floor, a company you excluded
-03:02  Scout       Searched the rest by skills and meaning; the AI read the closest 40
-03:02  Scout       5 fit you. Northwind Labs: 4 of 5 must-haves met, each with the quote that proves it
-03:02  Scout       35 held back, each with its reason, in "Why not"
-06:30  Brief       Your morning brief is ready: 5 matches, 1 decision waiting
-
-You    Start campaign: Northwind Labs, Backend Engineer
-09:14  Analyst     Laid out what you meet, what is partial and what is missing
-09:14  Researcher  Read Northwind's own careers and about pages: 8 facts, each with its source
-09:15  Writer      Drafted your application packet from your confirmed facts only
-09:15  Guardian    Checked the posting: no fee asked, no request to move off-platform
-09:15  You         Approve the packet?                                [ Approve ]  [ Not now ]
-```
-
-<sub>An example. The steps are the ones the app runs; the numbers and the company are made up.</sub>
-
-## 👥 Meet your crew
-
-One agent runtime, several specialists. Each one has a narrow job, and none of them can act on the outside world without passing the Guardian and you.
-
-| | Role | What it does for you |
-| --- | --- | --- |
-| 🔭 | **Scout** | Every night, reads the job index against your record and rules, checks each must-have with quotes, and picks at most five jobs worth your time. |
-| 🧮 | **Analyst** | For the job you chose, lays out which must-haves you meet, which are partial and which are missing, each with its evidence. Says "No evidence" instead of guessing. |
-| 🔬 | **Researcher** | Reads the company's own public pages and keeps a fact only when it can quote the exact words and the page they came from. |
-| ✍️ | **Writer** | Drafts your application packet: answers to common questions and a short note, built only from facts you confirmed. Your tailored resume follows the same rule, so neither can invent experience. |
-| 📨 | **Chaser** | Drafts polite follow-ups at the right time, at most two per application, each one held for your approval with an undo window. |
-| 🎯 | **Coach** | Prepares the interview questions this job is likely to ask, tied to its requirements and your confirmed experience. |
-| 🛡️ | **Guardian** | Checks every outward action twice, blocks anything you did not allow, and pauses a campaign when a posting looks like a scam. |
-| 💬 | **Your agent, in chat** | Ask anything about your matches, applications or record. It answers with sources, and it can only propose changes for you to confirm. |
-
-<sub>Coming next: the <b>Twin</b>, which answers an employer's screening questions from your confirmed record, inside limits you set.</sub>
-
-## 🔐 Why you can trust it
-
-An agent that acts for you has to earn it. OpenElip is built so you can check everything it does.
-
-| | |
-| --- | --- |
-| **Every claim has a source** | Each match is a table of the job's requirements, each pointing at the exact sentence in the posting and the exact line of your resume. |
-| **Your dealbreakers are hard rules** | A job that breaks a rule you set is removed by the database before any AI sees it. It shows up under "Why not" with the reason. |
-| **Nothing goes out without your yes** | Agents research and draft. Every outward step waits for your approval, follow-up emails have an undo window, and OpenElip never submits an application for you. |
-| **You can replay every step** | The flight recorder keeps each agent step, including blocked ones, with its inputs, sources and cost. |
-| **Private by design** | The database, your record and your history live on your machine. Model calls use your own key or a model server you run, and the Trust page lists everything that leaves. |
-| **Honest numbers only** | Every number on this page comes from a recorded run, and what is not measured yet is said plainly below. |
-
-## ⚡ Get it running in one command
-
-> **Requires:** [Docker](https://docs.docker.com/get-docker/) with Docker Compose v2.
 
 ```bash
-# macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.sh | sh
-
-# Windows (PowerShell)
-irm https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.ps1 | iex
 ```
 
-Then open **http://localhost:8080**, paste an OpenAI or Anthropic key (or point it at a local model), and upload your resume. Your agent starts on its first search right away. More install options are [below](#-quick-start).
+Then open http://localhost:8080, add an OpenAI or Anthropic key (or a local model), and upload your resume.
 
-<br/>
+## What it does
 
----
+- Reads new postings from company job boards (Greenhouse, Lever, Ashby).
+- Removes every job that breaks your rules: city, pay, remote, companies you exclude.
+- Shows you at most five jobs a day that fit, each with the line in the posting and the line in your resume that prove it.
+- For a job you choose, researches the company, drafts your application and follow-ups, and prepares you for the interview.
+- Waits for your approval before anything goes out. You always submit the application yourself.
 
-## ✨ Everything it does
+It is software you run, not a service. There is no recruiter in the middle and no fee.
 
-> **Status: first public release.** Most of the app is built and tested against recorded and invented data. A real model has been run through one scripted scenario ([docs/TESTING.md](docs/TESTING.md#real-model-scenario-run)); **no model's accuracy has been measured**, and this page makes no accuracy claim. What is not built yet is said under [Everything it does](#-everything-it-does).
+## How it works
 
-### 🧑‍💼 For job seekers
+1. **You set it up once.** Upload your resume. The agent reads it and asks you to confirm each fact. Add your rules.
+2. **It searches every night.** Your rules remove the jobs that do not fit. Search finds the closest of the rest by skills and meaning. An AI model checks the best 40 against your must-haves, one requirement at a time, and quotes its evidence.
+3. **You get a short list.** At most five matches, plus a "Why not" list that gives the reason for everything it held back.
+4. **It works on the jobs you pick.** Start a campaign and the agents research the company from its own pages, draft your application packet, write follow-ups and list likely interview questions.
+5. **You approve.** Every outgoing step waits for you. Every step the agents took is recorded with its sources and cost.
+
+## The agents
+
+| Agent | Job |
+| --- | --- |
+| Scout | Runs the nightly search and picks at most five jobs. |
+| Analyst | Shows which must-haves you meet, partly meet or miss, with evidence. |
+| Researcher | Reads the company's own pages and keeps a fact only with its exact quote and source. |
+| Writer | Drafts your application packet from facts you confirmed. It cannot add experience you do not have. |
+| Chaser | Drafts at most two follow-ups per application, each held for your approval with an undo window. |
+| Coach | Lists the interview questions the job is likely to ask, tied to your experience. |
+| Guardian | Checks every outgoing step twice and pauses a campaign when a posting shows scam signs. |
+| Chat | Answers questions about your matches, applications and record, with sources. It can only propose changes. |
+
+## Privacy and control
+
+- Your database, resume and history stay on your computer.
+- Model calls use your own key or a model server you run. The Trust page lists everything that leaves the machine.
+- Your rules are enforced by the database before any model sees a job.
+- Nothing is sent without your approval, and approved follow-ups can be undone for ten minutes.
+- You can export everything or delete your account.
+
+## Features
+
+> **Status: first public release.** Most of the app is built and tested against recorded and invented data. A real model has been run through one scripted scenario ([docs/TESTING.md](docs/TESTING.md#real-model-scenario-run)); **no model's accuracy has been measured**, and this page makes no accuracy claim. What is not built yet is said under [Features](#features).
+
+### For job seekers
 
 | Feature | What it does |
 | --- | --- |
-| 🔎 **Real jobs only** | Postings come from employers' public Greenhouse, Lever and Ashby boards, refreshed every 6 hours. A job that leaves its board is closed. Same-company duplicates fold into one. |
-| 🧠 **Search by meaning** | A plain-English query fuses keyword and vector ranking, with country and remote filters, using a local embedding model: no key needed. Each result shows its board and when it was last seen open. |
-| 📋 **Requirements, cited** | Each open job's requirements are listed as required or preferred, with the exact words marked in the posting (needs a model key). |
-| 🗂️ **Career record** | Upload a resume (PDF or Word). Every fact read from it is tied to the resume line it came from, and only facts you confirm are used. Add facts, hard constraints and preferences yourself. Every change is in a log. Export your data or delete your account. |
-| 🎯 **Matches and "Why not"** | At most five matches a day, each a requirement-by-requirement table with citations on both sides. Everything held back is listed with its reason. Save or dismiss with a reason. |
-| ☀️ **Today and morning brief** | Today shows the decisions waiting for you, then what was done since last time. The brief arrives daily or weekly (or is paused), in your time zone, with a one-click unsubscribe. In local mode you read it in the app; email needs server mode. |
-| ✍️ **Tailored resumes** | The model proposes edits; each must cite your confirmed facts and pass a code check and an entailment check. Edits that fail are removed and counted, so a tailored resume cannot add experience your record does not have. Export as DOCX or PDF. |
-| 📦 **Application packets and tracker** | Drafted answers to common questions plus a short note, built only from your confirmed facts and the job's requirements. Pay, notice period, start date and work authorisation are never drafted. You submit; OpenElip records where each application stands. |
+| **Real jobs only** | Postings come from employers' public Greenhouse, Lever and Ashby boards, refreshed every 6 hours. A job that leaves its board is closed. Same-company duplicates fold into one. |
+| **Search by meaning** | A plain-English query fuses keyword and vector ranking, with country and remote filters, using a local embedding model: no key needed. Each result shows its board and when it was last seen open. |
+| **Requirements, cited** | Each open job's requirements are listed as required or preferred, with the exact words marked in the posting (needs a model key). |
+| **Career record** | Upload a resume (PDF or Word). Every fact read from it is tied to the resume line it came from, and only facts you confirm are used. Add facts, hard constraints and preferences yourself. Every change is in a log. Export your data or delete your account. |
+| **Matches and "Why not"** | At most five matches a day, each a requirement-by-requirement table with citations on both sides. Everything held back is listed with its reason. Save or dismiss with a reason. |
+| **Today and morning brief** | Today shows the decisions waiting for you, then what was done since last time. The brief arrives daily or weekly (or is paused), in your time zone, with a one-click unsubscribe. In local mode you read it in the app; email needs server mode. |
+| **Tailored resumes** | The model proposes edits; each must cite your confirmed facts and pass a code check and an entailment check. Edits that fail are removed and counted, so a tailored resume cannot add experience your record does not have. Export as DOCX or PDF. |
+| **Application packets and tracker** | Drafted answers to common questions plus a short note, built only from your confirmed facts and the job's requirements. Pay, notice period, start date and work authorisation are never drafted. You submit; OpenElip records where each application stands. |
 
-### 🏢 For hiring
+### For hiring
 
 | Feature | What it does |
 | --- | --- |
-| 📝 **Roles** | Paste a role description; its requirements are read out with the exact words marked, and you edit and confirm them before the role can be published (needs a model key). |
-| 🕶️ **Anonymous preview** | See how many candidates fit a role before anyone is asked. |
-| 🤝 **Consent-first introductions** | A candidate is asked privately and sees exactly what would be shared before accepting. Nothing about a candidate reaches an employer without that action. |
-| ✅ **Said-yes shortlist** | Candidates who accepted, each with the evidence for the role's requirements. |
-| ⏱️ **Answer clock** | The employer answers each accepted introduction yes or no, always with a reason, on a visible clock; an overdue answer holds back further asks until it is given. Team members can be invited. |
+| **Roles** | Paste a role description; its requirements are read out with the exact words marked, and you edit and confirm them before the role can be published (needs a model key). |
+| **Anonymous preview** | See how many candidates fit a role before anyone is asked. |
+| **Consent-first introductions** | A candidate is asked privately and sees exactly what would be shared before accepting. Nothing about a candidate reaches an employer without that action. |
+| **Said-yes shortlist** | Candidates who accepted, each with the evidence for the role's requirements. |
+| **Answer clock** | The employer answers each accepted introduction yes or no, always with a reason, on a visible clock; an overdue answer holds back further asks until it is given. Team members can be invited. |
 
 One install has one owner, who can use both sides.
 
-### 🤖 The agent and the crew
+### The agent and the crew
 
 | Feature | What it does |
 | --- | --- |
-| 💬 **Agent page** | A chat agent that reads your record, matches, applications, campaigns and the job index, and cites what it used. Answers stream, with its tool steps visible. It can only **propose** a change to your record; nothing changes until you confirm. |
-| 🔬 **Researcher** | Reads the company's own public pages and keeps a claim only when its quote is an exact substring of the page it fetched. The result is a dossier: each claim with its source and time. |
-| ✉️ **Writer, Chaser, Coach** | The Writer drafts the packet; the Chaser drafts at most two follow-ups per campaign; the Coach prepares likely interview questions tied to the job's requirements and your facts. Every sentence is checked against its cited sources before you see it. |
-| 🚀 **Campaigns** | A board of campaigns and a per-campaign timeline: dossier, packet, prep, follow-ups, crew. Durable: a campaign survives a restart and picks up where it stopped. |
+| **Agent page** | A chat agent that reads your record, matches, applications, campaigns and the job index, and cites what it used. Answers stream, with its tool steps visible. It can only **propose** a change to your record; nothing changes until you confirm. |
+| **Researcher** | Reads the company's own public pages and keeps a claim only when its quote is an exact substring of the page it fetched. The result is a dossier: each claim with its source and time. |
+| **Writer, Chaser, Coach** | The Writer drafts the packet; the Chaser drafts at most two follow-ups per campaign; the Coach prepares likely interview questions tied to the job's requirements and your facts. Every sentence is checked against its cited sources before you see it. |
+| **Campaigns** | A board of campaigns and a per-campaign timeline: dossier, packet, prep, follow-ups, crew. Durable: a campaign survives a restart and picks up where it stopped. |
 
-### 🛡️ Control and trust
+### Control and trust
 
 | Feature | What it does |
 | --- | --- |
-| 🧱 **The Guardian** | Policy and checks that every outward action must pass, once when it is cleared and again when it runs. Blocked attempts are logged too. A posting with scam signals (a fee, documents before an interview, moving off-platform) pauses the campaign. |
-| ✅ **Approvals and undo** | Approve or reject each action. An approved follow-up waits in the outbox through an undo window (ten minutes by default, 1 to 60 in settings). |
-| 🎚️ **Autonomy settings** | Set what each kind of outward action may do. Application packets are always "ask first"; follow-up emails are "ask first" or "never". No setting lets either go out without your approval. The undo window is set here too. |
-| 🎞️ **Flight recorder** | Every agent step, including blocked ones, is recorded and can be stepped through. |
-| 💰 **Costs and budgets** | Every model call is a priced row on the Costs page. A campaign is metered against a budget (USD 0.75 by default, USD 5 per person per month) and pauses with a reason when it reaches it. |
-| 🔐 **Trust page** | `/trust` lists what this server sends data to. An AI-processing consent names the provider before anything identified is sent. |
-| 📦 **Your data is yours** | Export everything, or delete the account and everything the system stores for you. |
+| **The Guardian** | Policy and checks that every outward action must pass, once when it is cleared and again when it runs. Blocked attempts are logged too. A posting with scam signals (a fee, documents before an interview, moving off-platform) pauses the campaign. |
+| **Approvals and undo** | Approve or reject each action. An approved follow-up waits in the outbox through an undo window (ten minutes by default, 1 to 60 in settings). |
+| **Autonomy settings** | Set what each kind of outward action may do. Application packets are always "ask first"; follow-up emails are "ask first" or "never". No setting lets either go out without your approval. The undo window is set here too. |
+| **Flight recorder** | Every agent step, including blocked ones, is recorded and can be stepped through. |
+| **Costs and budgets** | Every model call is a priced row on the Costs page. A campaign is metered against a budget (USD 0.75 by default, USD 5 per person per month) and pauses with a reason when it reaches it. |
+| **Trust page** | `/trust` lists what this server sends data to. An AI-processing consent names the provider before anything identified is sent. |
+| **Your data is yours** | Export everything, or delete the account and everything the system stores for you. |
 
 <details>
 <summary><b>What is not built yet, and what is not measured</b></summary>
@@ -189,11 +134,7 @@ One install has one owner, who can use both sides.
 
 </details>
 
-<br/>
-
----
-
-## 🚀 Quick Start
+## Install
 
 > **Requires:** [Docker](https://docs.docker.com/get-docker/) with Docker Compose v2. Nothing else for Options A and B.
 
@@ -256,14 +197,14 @@ The first start builds two images, so it takes a few minutes.
 | **migrate** | none | Runs once: brings the schema up to date, then exits |
 | **db** (PostgreSQL 17 + pgvector) | `127.0.0.1:5433` | The system of record, the queue and the vector index |
 | **mail** (Mailpit) | `127.0.0.1:8025` | Local mail catcher, started by the `dev` profile that `.env.example` enables |
-| **llm** (Ollama) | internal `11434` | Only with the `local-llm` profile, see [Model providers](#-model-providers) |
+| **llm** (Ollama) | internal `11434` | Only with the `local-llm` profile, see [Model providers](#model-providers) |
 
 Change a port in `.env` (`APP_HTTP_PORT`, `APP_DB_PORT`, `APP_MAIL_PORT`) if one is taken. `docker compose stop` pauses everything and `docker compose down` removes the containers; both keep your data in the `pgdata` volume. `docker compose down -v` deletes it.
 
-### 🧭 First run
+### First run
 
 1. **Open http://localhost:8080.** In local mode (the default) opening the app signs you in as its owner: no account, no password, no sign-in page. It answers only to `localhost`, `127.0.0.1` and `[::1]`.
-2. **Set up your model.** Choose Anthropic or OpenAI and paste your key (it is sealed in the local database; only its last four characters are shown again), or use a local model ([below](#-model-providers)). You can skip this: job search works with no key, and anything that needs a model says so until you add one.
+2. **Set up your model.** Choose Anthropic or OpenAI and paste your key (it is sealed in the local database; only its last four characters are shown again), or use a local model ([below](#model-providers)). You can skip this: job search works with no key, and anything that needs a model says so until you add one.
 3. **Agree to AI processing.** The consent names the provider and what is sent to it before anything is.
 4. **Upload a resume** (PDF or Word) and check what was read. Each fact comes with the line it came from; confirm, edit or discard.
 5. **Set your rules.** Hard constraints (dealbreakers) and softer preferences, then your time zone. The first matches appear.
@@ -295,7 +236,7 @@ Only public, documented job-board endpoints are read, at a low request rate. Ope
 
 </details>
 
-### 🔌 Model providers
+### Model providers
 
 OpenElip talks to models only through its own gateway: schema-checked answers, one priced row per call, and `503 ai_disabled` when no provider is configured. **Which task uses which model, and at what price, is in [`backend/config/models.toml`](backend/config/models.toml)**; the gateway re-reads it on every call. The cost is whatever your own key is billed.
 
@@ -311,30 +252,26 @@ OpenAI keeps API calls in abuse-monitoring logs for up to 30 days, and zero data
 
 To check a key, run `docker compose exec worker python -m app.platform.llm ping --email owner@example.test`, then open `/control/costs` and look for a row for the task `ping`. The scenario run in [docs/TESTING.md](docs/TESTING.md#real-model-scenario-run) used OpenAI and cost USD 0.24 for 131 model calls across every agent; yours will differ.
 
-<br/>
-
----
-
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 flowchart TB
-    Browser["💻 Browser\nlocalhost:8080"]
+    Browser[" Browser\nlocalhost:8080"]
 
     subgraph Stack ["Docker Compose stack, all on your computer"]
         direction TB
-        Proxy["🔀 Caddy proxy\none origin"]
-        Web["🖥️ Next.js web app\nReact 19"]
-        API["⚙️ FastAPI api\n/v1 REST and SSE"]
-        Worker["🛠️ Worker\nqueue · scheduler · ingest · outbox relay"]
-        Embed["🧮 Local embeddings\nCPU, no key"]
-        Gateway["🚪 Model gateway\nschema-checked · priced per call"]
-        DB[("🐘 PostgreSQL 17 + pgvector\nrecords · job index · queue · outbox")]
-        Mail["📬 Mailpit\nlocal mail catcher"]
+        Proxy[" Caddy proxy\none origin"]
+        Web[" Next.js web app\nReact 19"]
+        API[" FastAPI api\n/v1 REST and SSE"]
+        Worker[" Worker\nqueue · scheduler · ingest · outbox relay"]
+        Embed[" Local embeddings\nCPU, no key"]
+        Gateway[" Model gateway\nschema-checked · priced per call"]
+        DB[(" PostgreSQL 17 + pgvector\nrecords · job index · queue · outbox")]
+        Mail[" Mailpit\nlocal mail catcher"]
     end
 
-    Boards["🌐 Public job boards\nGreenhouse · Lever · Ashby"]
-    Provider["🤖 Model provider\nOpenAI · Anthropic · local server"]
+    Boards[" Public job boards\nGreenhouse · Lever · Ashby"]
+    Provider[" Model provider\nOpenAI · Anthropic · local server"]
 
     Browser --> Proxy
     Proxy -->|"/v1/* and /healthz"| API
@@ -353,11 +290,7 @@ flowchart TB
 
 OpenElip is a **modular monolith on one PostgreSQL**. One Python package is built into one image and run as two processes: the **api** answers the browser, and the **worker** does everything that takes time. They never call each other; they communicate through rows (queue jobs, outbox rows, domain tables). The database is the system of record, the keyword and vector index, the job queue and the email outbox, so the rules that matter (a hard constraint filters a job, nothing is sent twice, deletion is complete) are enforced where the data lives. Campaigns are a LangGraph graph checkpointed in PostgreSQL. Models are reached only through the gateway, and embeddings run locally, which is why search needs no key. The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-<br/>
-
----
-
-## 🗂️ Project Structure
+## Project Structure
 
 ```
 openelip/
@@ -379,13 +312,9 @@ openelip/
 └── install.sh, install.ps1
 ```
 
-<br/>
+## Development
 
----
-
-## 🛠️ Development
-
-> For contributors. Most users should use the [Quick Start](#-quick-start).
+> For contributors. Most users should use the [Quick Start](#install).
 
 **Prerequisites:** Docker with Compose, [uv](https://docs.astral.sh/uv/) (Python 3.11), Node 22 and pnpm.
 
@@ -415,11 +344,7 @@ pnpm typecheck && pnpm lint && pnpm test --run      # tsc, eslint, vitest
 
 **How it is built.** Specifications were written first, then AI coding agents implemented them phase by phase, each phase shipping with tests. The maintainer directs the design and reviews the output.
 
-<br/>
-
----
-
-## 🔒 Privacy
+## Privacy details
 
 - **Local first.** Your record, resumes, matches, chat and history live in a PostgreSQL database in a Docker volume on your computer. In local mode there is no account and no server run by anyone but you.
 - **What leaves the computer:** calls to the **model provider you configure** (only the text a task needs; nothing with a local model), requests the worker makes to **public job boards and company web pages**, which carry nothing from your record, and **email only if you set `SMTP_URL`** to a real provider. By default, mail goes to the local Mailpit.
@@ -427,11 +352,7 @@ pnpm typecheck && pnpm lint && pnpm test --run      # tsc, eslint, vitest
 - **No vendor telemetry.** The local embedding library's vendor telemetry is switched off (ONNX Runtime would otherwise send usage events; see "Vendor telemetry" in [docs/AI_SYSTEM.md](docs/AI_SYSTEM.md)). The embedding model is baked into the image, so it is not downloaded at runtime. The proxy writes no access log, and a test fails if resume, chat, contact or query text reaches a log, a metric or a trace.
 - **Delete and export.** Export your data as an archive, or delete your account and everything the system stores for you. In local mode, `docker compose down -v` removes the database itself.
 
-<br/>
-
----
-
-## ❓ Troubleshooting
+## Troubleshooting
 
 | Problem | Solution |
 | --- | --- |
@@ -441,30 +362,20 @@ pnpm typecheck && pnpm lint && pnpm test --run      # tsc, eslint, vitest
 | Containers restart, or the first minutes are very slow | The worker loads a local embedding model and embeds new jobs in batches on the CPU while the index first fills, which takes noticeable memory and processor time. Give Docker more memory (Docker Desktop, Settings, Resources) and run `docker compose up -d`. No minimum has been measured |
 | A feature says AI is off (`503 ai_disabled`) | No usable model key is set. Paste one at `/setup`, or set it in `.env`. Job search and the rest of the app work without one |
 | An uploaded resume is refused as `ai_disabled` | Reading a resume needs a model. Add a key, then upload again |
-| `/jobs` is empty | The worker is still fetching boards. Check `docker compose logs worker`, or run the [commands above](#-first-run) to fetch by hand |
+| `/jobs` is empty | The worker is still fetching boards. Check `docker compose logs worker`, or run the [commands above](#first-run) to fetch by hand |
 | Search says it fell back to keywords | No job has a vector yet, or the embedding model could not load. Keyword search keeps working; vectors arrive in batches |
 | Something else | `docker compose logs --tail 50`, then open an [issue](https://github.com/jaiswal-naman/openelip/issues) |
 
-<br/>
-
----
-
-## 🤝 Contributing
+## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. The short version: run the tests above, keep a change small and covered by a test, never commit a secret, and do not state a quality number unless a recorded run produced it. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
-<br/>
-
----
-
-## 📜 Licence
+## Licence
 
 [MIT](LICENSE): free to use, modify and distribute. Third-party data and software notices are in [NOTICE](NOTICE).
 
----
-
 <p align="center">
-  <a href="https://github.com/jaiswal-naman/openelip">⭐ Star on GitHub</a> · <a href="https://github.com/jaiswal-naman/openelip/issues">🐛 Report Bug</a> · <a href="https://github.com/jaiswal-naman/openelip/issues">💡 Request Feature</a> · <a href="CONTRIBUTING.md">🤝 Contribute</a>
+  <a href="https://github.com/jaiswal-naman/openelip"> Star on GitHub</a> · <a href="https://github.com/jaiswal-naman/openelip/issues"> Report Bug</a> · <a href="https://github.com/jaiswal-naman/openelip/issues"> Request Feature</a> · <a href="CONTRIBUTING.md"> Contribute</a>
 </p>
 
 <p align="center"><sub>Independent open-source project. Not affiliated with Elip.</sub></p>
