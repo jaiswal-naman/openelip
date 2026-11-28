@@ -65,7 +65,7 @@ The specs create accounts and write cost rows, so point them at a **throwaway** 
 
 The fake provider hands each recorded answer out once per process, so each demo spec needs a fresh demo stack (`down -v`, then `up`); `e2e.yml` does exactly that between specs. The full journey inside `career-record.spec.ts` (agree, upload, check facts, edit, export, delete) also needs `DEMO_STACK=1` on a throwaway stack and **is not part of the demo job in `e2e.yml`**; run it by hand.
 
-**Status of the browser specs.** They were written before the interface redesign of 2026-11-28 and are wired into `e2e.yml`. This document does not state that they currently pass against the redesigned screens; the first run of that workflow on a pull request is the check. One is known to disagree with the code: `local-mode.spec.ts` still expects a first visit to land on the setup page and then onboarding, while local mode now opens straight on Today and offers the key and the resume there.
+**Status of the browser specs.** They are wired into `e2e.yml` and ran on pull request #15 (29 November 2026), where every browser job passed. `local-mode.spec.ts` now expects a first visit to open on Today and take the model key from the Get started card, and `chat-tailor-apply.spec.ts` asks through the Agent page instead of the old chat panel.
 
 ### Eval suites
 
@@ -183,9 +183,8 @@ What exists today, by feature. The rows are the surfaces listed in `PRODUCT.md`.
 - No live gold-set run for any model (above).
 - The gold sets' labels are drafted by an agent; the maintainer has not reviewed them. Several sets are smaller than the sizes the design asks for; each README states its size and target.
 - No search-quality gold set.
-- The browser specs have not been re-run against the redesigned screens (see How to run each), and two journeys need a demo stack that `e2e.yml` does not start for them.
+- Two journeys need a demo stack that `e2e.yml` does not start for them (see How to run each).
 - No Twin or MCP routes or screens.
-- `local-mode.spec.ts` expects the old local first run (see How to run each).
 - No load or performance test beyond the measurements quoted in the README.
 
 ### Agent stages on the real model (28 November 2026)
