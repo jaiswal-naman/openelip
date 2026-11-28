@@ -314,7 +314,7 @@ These are the shared values agreed in the design review. They appear in requests
 
 ## 2. Endpoint reference
 
-Columns: **Caller** uses the codes in 1.2. **Req** lists the requirement ids served. **Phase** is the roadmap phase in which the endpoint is first needed, using the suggested build order (1 platform and index, 2 Career Record and trust basics, 3 matching, 4 brief and chat, 5 tailoring and applications, 6 hiring desk, 7 campaigns and Guardian, 8 Twin and agent network, E evals throughout). ROADMAP.md is the authority on phases; this column only shows dependency order.
+Columns: **Caller** uses the codes in 1.2. **Req** lists the requirement ids served. **Phase** is the roadmap phase in which the endpoint is first needed, using the suggested build order (1 platform and index, 2 Career Record and trust basics, 3 matching, 4 brief and chat, 5 tailoring and applications, 6 hiring desk, 7 campaigns and Guardian, 8 Twin and agent network, E evals throughout, L local mode, R the interface redesign of 2026-11-29). ROADMAP.md is the authority on phases; this column only shows dependency order.
 
 ### 2.1 Outside `/v1`
 
@@ -386,6 +386,7 @@ Approving a match is starting a campaign: `POST /v1/campaigns` (2.11).
 | Method | Path | Purpose | Caller | Req | Phase |
 |---|---|---|---|---|---|
 | GET | `/v1/decisions` | The decision ledger. Filters: `outcome` (comma list), `reason`, `from`, `to`. `?job_id=` returns the stored decision for one job, or checks that job against the caller's hard constraints on the spot (no model call) and returns `filtered` or `not_evaluated` | C | MAT-06, CHT-01, TRU-03 | 3 |
+| GET | `/v1/decisions/counts` | How many decisions of one run (`?run_id=`) or of a local date (`?date=`, default the candidate's today) read as each outcome and carry each reason: the Today donut and the Why not filter chips, without paging the ledger | C | MAT-06 | R |
 | GET | `/v1/decisions/{decision_id}` | One decision with its evidence, or the constraint that filtered it, or the gaps that withheld it | C | MAT-06, CHT-01 | 3 |
 
 ### 2.7 `/v1/briefs`
@@ -980,6 +981,30 @@ A match is checked against the candidate's hard constraints every time it is rea
 An on-request check runs only the hard-constraint filter, so it costs nothing and stores nothing. A job that passes every constraint and has never been scored returns `outcome: "not_evaluated"`.
 
 Rows are newest first (local date, then the time the decision was recorded). `outcome` and `reason` filter the list (`outcome` takes a comma list), `from` and `to` are local dates and include both ends, and a value outside a vocabulary is `400 invalid_request`. A filtered row's `constraint` is the active constraint of the first kind the job broke, if it already existed when the decision was made; its `id` and `statement` are `null` when the candidate has removed that constraint since, or replaced it with another of the same kind after the decision (the ledger does not say that a rule filtered a job it may not have). A check made on request (`?job_id=`) is made now, so it always names the active constraint. A withheld row that was scored carries `gaps`: its required requirements that were not met or had no evidence. `?job_id=` returns one row, the newest stored decision for that job if it has any, else the on-request check; a job that is not in the index is `404 not_found`. `GET /v1/decisions/{decision_id}` adds `violated_kinds`, `unverified`, `rank_position`, `summary`, `change_note` and the `evidence` table in the shape of 3.3. Every read of the ledger reports a shown match whose job the candidate's constraints now exclude as `filtered` (`hard_constraint`, the constraint that does it, no summary, rank or evidence): the list, `?job_id=` and this page. The `outcome` and `reason` filters ask about what a decision reads as now, so such a match is in `outcome=filtered` (and so in the Why not view) and not in `outcome=shown`. The stored row is never edited; every other decision is as it was recorded.
+
+`GET /v1/decisions/counts?date=2026-11-23` (or `?run_id=` for one run, such as `run.id` of `GET /v1/matches`; a run that is not the caller's is `404 not_found`, and with `run_id` the run's own date is used)
+
+```json
+{
+  "success": true,
+  "data": {
+    "local_date": "2026-11-23",
+    "run_id": null,
+    "total": 15,
+    "outcomes": {"shown": 5, "introduced": 0, "withheld": 8, "filtered": 2},
+    "reasons": [
+      {"outcome": "withheld", "reason": "required_not_met", "count": 5},
+      {"outcome": "shown", "reason": "top_ranked", "count": 5},
+      {"outcome": "withheld", "reason": "weak_fit", "count": 3},
+      {"outcome": "filtered", "reason": "hard_constraint", "count": 2}
+    ]
+  },
+  "error": null,
+  "meta": {"request_id": "req_01JG2C6R1A6C"}
+}
+```
+
+The counts read the ledger exactly as the list does, now: a shown match the candidate's constraints now exclude counts as `filtered` for `hard_constraint`, never as shown. So `outcomes.withheld + outcomes.filtered` is the length of `GET /v1/decisions?outcome=withheld,filtered&from=D&to=D`, and each reason's count is the length of the list with `&reason=` added. `reasons` lists every outcome and reason pair that occurs, the most frequent first, never a fixed set; a decision with two reasons counts under both. Only stored decisions are counted: a run stores a sample of the jobs its constraints removed, so `run.filtered` on `GET /v1/matches` (every job removed) can be larger than `outcomes.filtered` here.
 
 ### 3.5 The morning brief with its decision items
 

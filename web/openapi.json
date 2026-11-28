@@ -2209,6 +2209,71 @@
         }
       }
     },
+    "/v1/decisions/counts": {
+      "get": {
+        "summary": "Decision Counts",
+        "description": "How many of the caller's decisions read as each outcome and carry each reason, for one run (run_id, such as\nrun.id of GET /v1/matches) or for every run of a local date (default: the caller's today). Read as the list reads\nthem, so a count equals the length of the list with the same filters. A run that is not the caller's is a 404.",
+        "operationId": "decision_counts_v1_decisions_counts_get",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DecisionCounts_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/decisions/{decision_id}": {
       "get": {
         "summary": "One Decision",
@@ -8220,6 +8285,51 @@
         ],
         "title": "Costs"
       },
+      "DecisionCounts": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "outcomes": {
+            "$ref": "#/components/schemas/OutcomeCounts"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonCount"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "local_date",
+          "run_id",
+          "total",
+          "outcomes",
+          "reasons"
+        ],
+        "title": "DecisionCounts",
+        "description": "The ledger counted, as GET /v1/decisions reads it now. A decision with several reasons counts under each."
+      },
       "DecisionDetail": {
         "properties": {
           "decision_id": {
@@ -9363,6 +9473,47 @@
           "meta"
         ],
         "title": "Envelope[Costs]"
+      },
+      "Envelope_DecisionCounts_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[DecisionCounts]"
       },
       "Envelope_DecisionDetail_": {
         "properties": {
@@ -13862,6 +14013,34 @@
         "title": "OrganizationMembership",
         "description": "An employer organization the person is an active member of, with their role in it (HIR-01)."
       },
+      "OutcomeCounts": {
+        "properties": {
+          "shown": {
+            "type": "integer",
+            "title": "Shown"
+          },
+          "introduced": {
+            "type": "integer",
+            "title": "Introduced"
+          },
+          "withheld": {
+            "type": "integer",
+            "title": "Withheld"
+          },
+          "filtered": {
+            "type": "integer",
+            "title": "Filtered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shown",
+          "introduced",
+          "withheld",
+          "filtered"
+        ],
+        "title": "OutcomeCounts"
+      },
       "Packet": {
         "properties": {
           "id": {
@@ -14682,6 +14861,51 @@
         ],
         "title": "ProviderTerms",
         "description": "What one model provider receives and says it keeps, as the AI processing wording shows it (TRU-05)."
+      },
+      "ReasonCount": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "introduced",
+              "withheld",
+              "filtered"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "top_ranked",
+              "material_change",
+              "selected_for_role",
+              "weak_fit",
+              "required_not_met",
+              "below_daily_cap",
+              "citation_unresolved",
+              "already_shown",
+              "job_closed",
+              "liveness_unverified",
+              "not_scored",
+              "not_retrieved",
+              "hard_constraint",
+              "injection_suspected"
+            ],
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "reason",
+          "count"
+        ],
+        "title": "ReasonCount"
       },
       "RecordCitation": {
         "properties": {

@@ -454,7 +454,7 @@ def test_another_persons_decision_and_an_unknown_one_are_404(world):
 
 
 def test_the_decision_routes_need_a_signed_in_person(api_client):
-    for path in ("/v1/decisions", f"/v1/decisions/{uuid4()}"):
+    for path in ("/v1/decisions", f"/v1/decisions/{uuid4()}", "/v1/decisions/counts"):
         refused(api_client.get(path), 401, "unauthenticated")
 
 
@@ -465,3 +465,48 @@ def test_the_openapi_document_describes_the_decision_routes_and_marks_the_requir
     assert schemas["Gap"]["properties"]["requirement"]["x-untrusted-text"] is True
     assert set(schemas["DecisionDetail"]["properties"]) >= set(schemas["DecisionView"]["properties"])
     assert "not_evaluated" in str(schemas["DecisionView"]["properties"]["outcome"])
+
+
+# ---- GET /v1/decisions/counts ---------------------------------------------------------------------------------------
+
+
+def reason_counts(data) -> dict[tuple[str, str], int]:
+    return {(r["outcome"], r["reason"]): r["count"] for r in data["reasons"]}
+
+
+def test_the_counts_of_a_date_give_each_outcome_and_every_reason_that_occurs(world):
+    data = ok(world.client.get("/v1/decisions/counts", params={"date": DAY}))
+    assert (data["local_date"], data["run_id"], data["total"]) == (DAY, None, 3)
+    assert data["outcomes"] == {"shown": 1, "introduced": 0, "withheld": 1, "filtered": 1}
+    assert reason_counts(data) == {
+        ("shown", "top_ranked"): 1,
+        ("withheld", "required_not_met"): 1,
+        ("filtered", "hard_constraint"): 1,
+    }
+    # a count is the length of the list with the same filters
+    why_not = ok(world.client.get("/v1/decisions", params={"outcome": "withheld,filtered", "from": DAY, "to": DAY}))
+    assert data["outcomes"]["withheld"] + data["outcomes"]["filtered"] == len(why_not)
+
+
+def test_the_counts_of_one_run_are_that_runs_decisions_on_its_own_date(world):
+    data = ok(world.client.get("/v1/decisions/counts", params={"run_id": str(world.yesterday_run), "date": DAY}))
+    assert (data["local_date"], data["run_id"], data["total"]) == (YESTERDAY.isoformat(), str(world.yesterday_run), 1)
+    assert reason_counts(data) == {("withheld", "not_scored"): 1}
+
+
+def test_the_counts_read_a_match_the_constraints_now_exclude_as_filtered_for_hard_constraint(world, engine):
+    exclude_the_shown_matchs_employer(engine, world)
+    data = ok(world.client.get("/v1/decisions/counts", params={"date": DAY}))
+    assert data["outcomes"] == {"shown": 0, "introduced": 0, "withheld": 1, "filtered": 2}
+    assert reason_counts(data) == {("filtered", "hard_constraint"): 2, ("withheld", "required_not_met"): 1}
+    assert data["reasons"][0] == {"outcome": "filtered", "reason": "hard_constraint", "count": 2}  # most first
+    listed = ok(world.client.get("/v1/decisions", params={"reason": "hard_constraint", "from": DAY, "to": DAY}))
+    assert len(listed) == 2
+
+
+def test_a_date_with_no_decisions_counts_zero_and_another_persons_run_is_a_404(world):
+    empty = ok(world.client.get("/v1/decisions/counts", params={"date": "2020-01-01"}))
+    assert (empty["total"], empty["reasons"]) == (0, [])
+    refused(world.client.get("/v1/decisions/counts", params={"run_id": str(uuid4())}), 404, "not_found")
+    world.sign_in(world.bob)
+    refused(world.client.get("/v1/decisions/counts", params={"run_id": str(world.run)}), 404, "not_found")

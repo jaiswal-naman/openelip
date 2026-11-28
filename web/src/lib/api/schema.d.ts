@@ -687,6 +687,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/decisions/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision Counts
+         * @description How many of the caller's decisions read as each outcome and carry each reason, for one run (run_id, such as
+         *     run.id of GET /v1/matches) or for every run of a local date (default: the caller's today). Read as the list reads
+         *     them, so a count equals the length of the list with the same filters. A run that is not the caller's is a 404.
+         */
+        get: operations["decision_counts_v1_decisions_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/decisions/{decision_id}": {
         parameters: {
             query?: never;
@@ -2549,6 +2571,24 @@ export interface components {
             /** Label */
             label: string;
         };
+        /**
+         * DecisionCounts
+         * @description The ledger counted, as GET /v1/decisions reads it now. A decision with several reasons counts under each.
+         */
+        DecisionCounts: {
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Total */
+            total: number;
+            outcomes: components["schemas"]["OutcomeCounts"];
+            /** Reasons */
+            reasons: components["schemas"]["ReasonCount"][];
+        };
         /** DecisionDetail */
         DecisionDetail: {
             /** Decision Id */
@@ -2875,6 +2915,17 @@ export interface components {
             /** Success */
             success: boolean;
             data: components["schemas"]["Costs"] | null;
+            error: components["schemas"]["ErrorBody"] | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[DecisionCounts] */
+        Envelope_DecisionCounts_: {
+            /** Success */
+            success: boolean;
+            data: components["schemas"]["DecisionCounts"] | null;
             error: components["schemas"]["ErrorBody"] | null;
             /** Meta */
             meta: {
@@ -4239,6 +4290,17 @@ export interface components {
             /** Is Synthetic */
             is_synthetic: boolean;
         };
+        /** OutcomeCounts */
+        OutcomeCounts: {
+            /** Shown */
+            shown: number;
+            /** Introduced */
+            introduced: number;
+            /** Withheld */
+            withheld: number;
+            /** Filtered */
+            filtered: number;
+        };
         /** Packet */
         Packet: {
             /**
@@ -4528,6 +4590,21 @@ export interface components {
             data_classes: string[];
             /** Retention Note */
             retention_note: string;
+        };
+        /** ReasonCount */
+        ReasonCount: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "shown" | "introduced" | "withheld" | "filtered";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "top_ranked" | "material_change" | "selected_for_role" | "weak_fit" | "required_not_met" | "below_daily_cap" | "citation_unresolved" | "already_shown" | "job_closed" | "liveness_unverified" | "not_scored" | "not_retrieved" | "hard_constraint" | "injection_suspected";
+            /** Count */
+            count: number;
         };
         /**
          * RecordCitation
@@ -6765,6 +6842,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_list_DecisionView__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decision_counts_v1_decisions_counts_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                run_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DecisionCounts_"];
                 };
             };
             /** @description Validation Error */
