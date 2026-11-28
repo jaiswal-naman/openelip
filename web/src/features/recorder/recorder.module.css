@@ -1,129 +1,280 @@
 /*
- * The flight recorder: the steps down the left as hairline rows with their crew marks, the selected step
- * outlined in ink, and the selected step's facts on the right as a hairline list, its Guardian checks as a small hairline table.
+ * The flight recorder's replay (design 19-flight-recorder-run): the breadcrumb and back pill, the stat row, the steps as cards
+ * on a timeline rail at the left (the selected one outlined in the accent), and the selected step's facts on the right as a
+ * hairline key-value list. Colours from tokens only.
  */
 
-.recorder {
-  display: grid;
-  gap: var(--sp-24);
+.toprow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-@media (min-width: 60rem) {
-  .recorder {
-    grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr);
-    align-items: start;
-  }
+.crumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.crumb li + li::before {
+  content: "›";
+  margin-right: 6px;
+  color: var(--faint);
+}
+
+.crumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  color: var(--text);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.head h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.zero {
+  color: var(--faint);
+}
+
+.money {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.row2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.stepsPanel {
+  flex: 1 1 300px;
+}
+
+.detailPanel {
+  flex: 1.7 1 440px;
+}
+
+/* The steps: cards on a rail; the list scrolls inside its panel when a run has many */
+.stepsScroll {
+  max-height: 520px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 22px;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--chart-off);
+}
+
+.tl {
+  position: relative;
+}
+
+.tl::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -19px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+
+.tl[data-tone="ok"]::before {
+  border-color: var(--ok-mark);
+  background: var(--ok-mark);
+}
+
+.tl[data-tone="bad"]::before {
+  border-color: var(--redline-mark);
+  background: var(--redline-mark);
+}
+
+.stepcard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.stepcard:hover {
+  border-color: var(--line-strong);
+}
+
+.stepcard[aria-current="step"] {
+  border-color: var(--accent-line);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+
+.stepHead b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.k2 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stepcard small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* The step detail */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pos {
+  margin: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
+  gap: 14px;
   min-width: 0;
 }
 
-.row {
+.who {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-8) var(--sp-12);
-}
-
-/* ---- the steps ---- */
-
-.entries {
-  display: flex;
-  flex-direction: column;
-  border-block-start: 1px solid var(--line);
-}
-
-.entries > li {
-  border-block-end: 1px solid var(--line);
-}
-
-.entryLink {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: var(--sp-4) var(--sp-12);
-  padding: var(--sp-12) var(--sp-8);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color var(--dur-fast) var(--ease-in);
-}
-
-@media (hover: hover) {
-  .entryLink:hover {
-    background: var(--surface-2);
-  }
-}
-
-/* The selected step: outlined in ink, so it reads at a glance and not by colour alone */
-.entryLink[aria-current="true"] {
-  background: var(--surface);
-  outline: 2px solid var(--accent-strong);
-  outline-offset: -2px;
-}
-
-.entryLink:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.entryText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-
-.entryHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4) var(--sp-8);
-}
-
-/* ---- the selected step ---- */
-
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8) var(--sp-16);
-  overflow-wrap: anywhere;
-}
-
-.defs {
-  display: flex;
-  flex-direction: column;
+  gap: 12px;
   margin: 0;
-  border-block-start: 1px solid var(--line);
 }
 
-.defs > div {
+.whoMark {
   display: grid;
-  gap: var(--sp-2) var(--sp-16);
-  padding: var(--sp-8);
-  border-block-end: 1px solid var(--line);
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
 }
 
-@media (min-width: 40rem) {
-  .defs > div {
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-  }
-}
-
-.defs dt {
+.who small {
+  display: block;
   color: var(--muted);
-  font-size: var(--fs-label);
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.defs dd {
+.who b {
+  display: block;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.kv {
+  display: flex;
+  flex-direction: column;
   margin: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.kv > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.kv dt,
+.kv dd {
+  margin: 0;
+  padding: 11px 0;
+}
+
+.kv dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.kv dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   overflow-wrap: anywhere;
 }
 
@@ -133,11 +284,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.details summary {
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .draft {
-  margin: 0;
-  padding: var(--sp-12) var(--sp-16);
+  margin: 8px 0 0;
+  padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 12px;
   background: var(--surface);
   white-space: pre-wrap;
 }
@@ -145,5 +303,47 @@
 .checks {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
+  gap: 8px;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.skel {
+  min-height: 360px;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: skel 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skel {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .kv > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kv dt {
+    padding-bottom: 0;
+  }
+
+  .stepsScroll {
+    max-height: none;
+  }
 }

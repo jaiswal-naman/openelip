@@ -1,10 +1,10 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { TitleBlock } from "@/components/ui/TitleBlock";
 import { meQuery } from "@/features/auth/queries";
 import { runsQuery } from "@/features/control/queries";
-import { RunsList } from "@/features/control/RunsView";
+import { RecorderList } from "@/features/recorder/RecorderList";
+import { type RecorderRow, recorderEntryQuery, recorderQuery, recorderRunQuery } from "@/features/recorder/queries";
 import { RecorderView } from "@/features/recorder/RecorderView";
 import { serverApi } from "@/lib/api/server";
 import { makeQueryClient } from "@/lib/query";
@@ -14,6 +14,19 @@ export const metadata: Metadata = { title: "Flight recorder" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The steps, then the one the page opens on (the asked step, else the first), so the replay paints with no second trip. */
+async function prefetchSteps(
+  queryClient: ReturnType<typeof makeQueryClient>,
+  api: Awaited<ReturnType<typeof serverApi>>,
+  steps: Promise<RecorderRow[]>,
+  step: string | undefined,
+) {
+  const rows = await steps.catch(() => undefined);
+  if (rows === undefined || rows.length === 0) return;
+  const opened = rows.find((row) => String(row.id) === step) ?? rows[0];
+  await queryClient.prefetchQuery(recorderEntryQuery(api, opened.id));
+}
+
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 /**
@@ -36,25 +49,33 @@ export default async function RecorderPage({ searchParams }: Props) {
     const query = wanted.toString();
     redirect(`/sign-in?next=${encodeURIComponent(query === "" ? "/control/recorder" : `/control/recorder?${query}`)}`);
   }
-  if (campaignId !== undefined && UUID.test(campaignId))
+  // The steps render from the server's answer; a failure to read them is shown on the page, with Retry
+  if (campaignId !== undefined && UUID.test(campaignId)) {
+    await prefetchSteps(queryClient, api, queryClient.fetchQuery(recorderQuery(api, campaignId)), one(asked.step));
     return (
       <div className="container page">
-        <RecorderView campaignId={campaignId} />
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <RecorderView campaignId={campaignId} />
+        </HydrationBoundary>
       </div>
     );
-  if (runId !== undefined && UUID.test(runId))
+  }
+  if (runId !== undefined && UUID.test(runId)) {
+    await prefetchSteps(queryClient, api, queryClient.fetchQuery(recorderRunQuery(api, runId)), one(asked.step));
     return (
       <div className="container page">
-        <RecorderView runId={runId} />
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <RecorderView runId={runId} />
+        </HydrationBoundary>
       </div>
     );
+  }
   // The list is a convenience: a failure to read it is shown on the page, with Retry, not thrown here
   await queryClient.prefetchQuery(runsQuery(api));
   return (
     <div className="container page">
-      <TitleBlock title="Flight recorder" lines={<p>Choose a run to replay it step by step.</p>} />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <RunsList next="/control/recorder" />
+        <RecorderList />
       </HydrationBoundary>
     </div>
   );

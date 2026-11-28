@@ -76,7 +76,7 @@ describe("RecorderView", () => {
       "GET /v1/control/recorder/2": ok(entry),
     });
     await screen.findByText("Step 2 of 3");
-    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next step" }));
     expect(replace).toHaveBeenLastCalledWith("/control/recorder?step=3", { scroll: false });
     await user.click(screen.getByRole("button", { name: "First" }));
     expect(replace).toHaveBeenLastCalledWith("/control/recorder?step=1", { scroll: false });
@@ -97,6 +97,35 @@ describe("RecorderView", () => {
     expect(await screen.findByRole("article", { name: "Selected step" })).toBeInTheDocument();
   });
 
+  it("titles a run's replay by its last step, with a breadcrumb, the stat tiles and the selected step marked", async () => {
+    search = "step=2";
+    renderWithApi(<RecorderView runId="22222222-3333-4444-8555-666666666666" />, {
+      "GET /v1/control/recorder": ok([row(1, { kind: "model_call", cost_usd: "0.010000" }), row(2, { status: "blocked", outcome_code: "dial_never" }), row(3, { summary: "Drafted the follow-up." })]),
+      "GET /v1/control/recorder/2": ok(entry),
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Drafted the follow-up." })).toBeInTheDocument();
+    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumb).getByRole("link", { name: "Flight recorder" })).toHaveAttribute("href", "/control/recorder");
+    expect(crumb).toHaveTextContent("Chaser run");
+    const tiles = screen.getByText("Outside actions").closest("dl") as HTMLElement;
+    expect(tiles).toHaveAttribute("aria-label", "This replay in numbers");
+    expect(tiles).toHaveTextContent("Steps3");
+    expect(tiles).toHaveTextContent("Outside actions2");
+    expect(tiles).toHaveTextContent("Blocked1");
+    expect(tiles).toHaveTextContent("Model costUSD 0.012000");
+    const steps = screen.getByRole("navigation", { name: "Steps" });
+    expect(within(steps).getAllByRole("link")[1]).toHaveAttribute("aria-current", "step");
+    const selected = await screen.findByRole("article", { name: "Selected step" });
+    expect(within(selected).getByRole("link", { name: "chaser.draft, in Costs" })).toHaveAttribute("href", "/control/costs");
+  });
+
+  it("keeps the recorder's own title and goes back to the campaign when it replays one", async () => {
+    search = "";
+    renderWithApi(<RecorderView campaignId="c1" />, { "GET /v1/control/recorder": ok([row(1)]), "GET /v1/control/recorder/1": ok({ ...entry, id: 1 }) });
+    expect(await screen.findByRole("heading", { level: 1, name: "Flight recorder" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to the campaign" })).toHaveAttribute("href", "/app/campaigns/c1?tab=timeline");
+  });
+
   it("says when a run has nothing recorded", async () => {
     search = "";
     renderWithApi(<RecorderView runId="22222222-3333-4444-8555-666666666666" />, { "GET /v1/control/recorder": ok([]) });
@@ -113,7 +142,8 @@ describe("RecorderView", () => {
     const list = await screen.findByRole("navigation", { name: "Steps" });
     expect(within(list).getByText("A public page could not be read: the site sent the request to an address outside the company's site.")).toBeInTheDocument();
     const selected = await screen.findByRole("article", { name: "Selected step" });
-    expect(within(selected).getByText("Recorded: The site sent the request to an address outside the company's site.")).toBeInTheDocument();
+    expect(within(selected).getByText("Recorded")).toBeInTheDocument();
+    expect(within(selected).getByText("The site sent the request to an address outside the company's site.")).toBeInTheDocument();
     expect(selected).not.toHaveTextContent("This did not go ahead");
     expect(selected).not.toHaveTextContent("redirect_off_allowlist");
   });
