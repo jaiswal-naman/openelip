@@ -150,6 +150,7 @@ export function DossierTab({ dossier, company }: { dossier: CampaignDetail["doss
                     className={styles.topic}
                     data-all={name === "all" || undefined}
                     aria-pressed={topic === name}
+                    aria-label={`${name === "all" ? "All" : topicLabel(name)}, ${count} ${count === 1 ? "claim" : "claims"}`}
                     onClick={() => {
                       setTopic(name);
                       setShown(DOSSIER_PAGE);

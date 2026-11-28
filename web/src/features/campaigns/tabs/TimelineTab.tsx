@@ -123,6 +123,7 @@ export function TimelineTab({ campaignId }: { campaignId: string }) {
                 className={styles.filter}
                 data-all={filter.id === "all" || undefined}
                 aria-pressed={who === filter.id}
+                aria-label={`${filter.label}, ${plural(filter.count, "step", "steps")}`}
                 onClick={() => {
                   setWho(filter.id);
                   setShown(TIMELINE_PAGE);

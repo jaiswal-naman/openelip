@@ -6,20 +6,41 @@
   gap: 16px;
 }
 
+/* Left: the drafts (when there are any) above the address form; right: how a follow-up runs */
 .row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  align-items: start;
   gap: 16px;
 }
 
-.formPanel {
-  flex: 1.5 1 420px;
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
 
+.formPanel,
 .flowPanel {
-  flex: 1 1 260px;
   min-width: 0;
+}
+
+@media (max-width: 52rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.grow {
+  flex: 1 1 240px;
 }
 
 .form {

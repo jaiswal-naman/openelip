@@ -73,37 +73,39 @@ function AddressForm({ campaign: data, onDays }: { campaign: CampaignDetail; onD
     >
       <div className={styles.form}>
         <p>Type the hiring contact&apos;s email address yourself. Follow-ups go only to this address, and replies come to you, not to the system.</p>
-        <div className={styles.field}>
-          <label htmlFor={ids.address}>Follow-up address</label>
-          <input
-            id={ids.address}
-            className={styles.input}
-            type="email"
-            autoComplete="off"
-            value={address}
-            onChange={(event) => {
-              setAddress(event.target.value);
-              setSaved(false);
-            }}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor={ids.days}>Quiet days before a follow-up</label>
-          <div className={styles.daysRow}>
+        <div className={styles.fields}>
+          <div className={`${styles.field} ${styles.grow}`}>
+            <label htmlFor={ids.address}>Follow-up address</label>
             <input
-              id={ids.days}
-              className={`${styles.input} ${styles.days}`}
-              type="number"
-              min={1}
-              max={60}
-              value={days}
+              id={ids.address}
+              className={styles.input}
+              type="email"
+              autoComplete="off"
+              value={address}
               onChange={(event) => {
-                setDays(event.target.value);
-                onDays(event.target.value);
+                setAddress(event.target.value);
                 setSaved(false);
               }}
             />
-            <span>days</span>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={ids.days}>Quiet days before a follow-up</label>
+            <div className={styles.daysRow}>
+              <input
+                id={ids.days}
+                className={`${styles.input} ${styles.days}`}
+                type="number"
+                min={1}
+                max={60}
+                value={days}
+                onChange={(event) => {
+                  setDays(event.target.value);
+                  onDays(event.target.value);
+                  setSaved(false);
+                }}
+              />
+              <span>days</span>
+            </div>
           </div>
         </div>
         <div>
@@ -174,7 +176,7 @@ function HowItRuns({ hasAddress, days }: { hasAddress: boolean; days: string }) 
           </span>
           <div>
             <b>You approve it</b>
-            <small>Nothing is sent without your approval. You can edit it or skip it.</small>
+            <small>Nothing is sent without your approval</small>
           </div>
         </li>
         <li>
@@ -183,7 +185,7 @@ function HowItRuns({ hasAddress, days }: { hasAddress: boolean; days: string }) 
           </span>
           <div>
             <b>{minutes === undefined ? "An undo window" : `${minutes} ${minutes === 1 ? "minute" : "minutes"} to undo`}</b>
-            <small>After you approve, it waits so you can undo it before it sends.</small>
+            <small>After you approve, you can undo it before it sends</small>
           </div>
         </li>
       </ol>
@@ -231,64 +233,65 @@ export function FollowUpsTab({ campaign: data, offsetMs, onApproved }: { campaig
   return (
     <div className={styles.page}>
       <div className={styles.row}>
-        <AddressForm campaign={data} onDays={setDays} />
+        <div className={styles.column}>
+          {data.follow_ups.length > 0 && (
+            <Panel title="Follow-ups" sub="Each one waits for your approval, then for the undo window, before it sends" delay={180}>
+              <ul className={campaign.rows} aria-label="Follow-ups">
+                {data.follow_ups.map((item) => {
+                  const sent = item.status === "scheduled" || item.status === "executed";
+                  // Approved in this view and the server has not caught up yet: the chip is already there, the buttons are gone.
+                  const settling = justApproved === item.action_id && item.status === "awaiting_approval";
+                  const waiting = item.status === "awaiting_approval" && item.approval_id !== null && !settling;
+                  return (
+                    <li key={item.action_id} className={campaign.item}>
+                      <div className={campaign.itemHead}>
+                        <h3 className="t-card">Follow-up {item.step_key?.split(":")[1]?.split(".")[0] ?? ""}</h3>
+                        {waiting && <span className={campaign.needsYou}>Waiting for you</span>}
+                        {(sent || settling) && <ApprovedChip landing={justApproved === item.action_id} />}
+                      </div>
+                      {waiting && item.approval_id !== null ? (
+                        <>
+                          <DraftView followUp={item} />
+                          <ApprovalPanel
+                            campaignId={data.id}
+                            approvalId={item.approval_id}
+                            draft={{ subject: item.subject ?? "", body: item.body ?? "" }}
+                            approveLabel="Approve"
+                            declineLabel="Skip"
+                            onApproved={(result) => {
+                              setToast(result.actionId);
+                              setJustApproved(result.actionId);
+                              onApproved();
+                            }}
+                          />
+                        </>
+                      ) : sent || settling ? (
+                        <>
+                          <DraftView followUp={item} />
+                          {sent ? <UndoCountdown followUp={item} offsetMs={offsetMs} /> : <p role="status">Checking...</p>}
+                        </>
+                      ) : (
+                        <>
+                          {item.body !== null && <DraftView followUp={item} />}
+                          <p className={campaign.ended} data-tone={ENDED_BAD.has(item.status) ? "bad" : "muted"}>
+                            {endedText(item)}
+                          </p>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className={styles.note}>
+                At most two follow-ups are sent for one campaign. {data.follow_up_email !== null && <>Current address: {data.follow_up_email}.</>}
+              </p>
+            </Panel>
+          )}
+          <AddressForm campaign={data} onDays={setDays} />
+        </div>
         <HowItRuns hasAddress={data.follow_up_email !== null} days={days} />
       </div>
-      {data.follow_ups.length === 0 ? (
-        <p className={styles.note}>{noteText}</p>
-      ) : (
-        <Panel title="Follow-ups" sub="Each one waits for your approval, then for the undo window, before it sends" delay={180}>
-          <ul className={campaign.rows} aria-label="Follow-ups">
-            {data.follow_ups.map((item) => {
-              const sent = item.status === "scheduled" || item.status === "executed";
-              // Approved in this view and the server has not caught up yet: the chip is already there, the buttons are gone.
-              const settling = justApproved === item.action_id && item.status === "awaiting_approval";
-              const waiting = item.status === "awaiting_approval" && item.approval_id !== null && !settling;
-              return (
-                <li key={item.action_id} className={campaign.item}>
-                  <div className={campaign.itemHead}>
-                    <h3 className="t-card">Follow-up {item.step_key?.split(":")[1]?.split(".")[0] ?? ""}</h3>
-                    {waiting && <span className={campaign.needsYou}>Waiting for you</span>}
-                    {(sent || settling) && <ApprovedChip landing={justApproved === item.action_id} />}
-                  </div>
-                  {waiting && item.approval_id !== null ? (
-                    <>
-                      <DraftView followUp={item} />
-                      <ApprovalPanel
-                        campaignId={data.id}
-                        approvalId={item.approval_id}
-                        draft={{ subject: item.subject ?? "", body: item.body ?? "" }}
-                        approveLabel="Approve"
-                        declineLabel="Skip"
-                        onApproved={(result) => {
-                          setToast(result.actionId);
-                          setJustApproved(result.actionId);
-                          onApproved();
-                        }}
-                      />
-                    </>
-                  ) : sent || settling ? (
-                    <>
-                      <DraftView followUp={item} />
-                      {sent ? <UndoCountdown followUp={item} offsetMs={offsetMs} /> : <p role="status">Checking...</p>}
-                    </>
-                  ) : (
-                    <>
-                      {item.body !== null && <DraftView followUp={item} />}
-                      <p className={campaign.ended} data-tone={ENDED_BAD.has(item.status) ? "bad" : "muted"}>
-                        {endedText(item)}
-                      </p>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className={styles.note}>
-            At most two follow-ups are sent for one campaign. {data.follow_up_email !== null && <>Current address: {data.follow_up_email}.</>}
-          </p>
-        </Panel>
-      )}
+      {data.follow_ups.length === 0 && <p className={styles.note}>{noteText}</p>}
       {toasted !== undefined && toasted.undo_until !== null && (
         <div role="status" className={campaign.notice}>
           <span>Sends at {clockTime(toasted.undo_until, viewer.locale)}. </span>
