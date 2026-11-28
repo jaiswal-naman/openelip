@@ -1834,9 +1834,9 @@ Each entry is one `agent_actions` row; `id` is its identity key and `seq` its or
   "success": true,
   "data": {
     "runs": [
-      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1d0", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "chaser", "status": "running", "blocked": 0, "cost_usd": "0.004900", "trigger": null, "started_at": "2026-11-22T05:40:00Z", "finished_at": null, "duration_ms": null},
-      {"id": "5c1e7a90-2b34-4d56-8e78-9fab0c1d2e3f", "source": "matching", "campaign": null, "agent_role": "scout", "status": "succeeded", "blocked": 0, "cost_usd": null, "trigger": "nightly", "started_at": "2026-11-22T01:00:00Z", "finished_at": "2026-11-22T01:02:10Z", "duration_ms": 130000},
-      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1b2", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "operator", "status": "failed", "blocked": 2, "cost_usd": "0.000000", "trigger": null, "started_at": "2026-11-21T09:04:00Z", "finished_at": "2026-11-21T09:04:09Z", "duration_ms": 9000}
+      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1d0", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "chaser", "status": "running", "blocked": 0, "waiting_for_approval": false, "cost_usd": "0.004900", "trigger": null, "started_at": "2026-11-22T05:40:00Z", "finished_at": null, "duration_ms": null},
+      {"id": "5c1e7a90-2b34-4d56-8e78-9fab0c1d2e3f", "source": "matching", "campaign": null, "agent_role": "scout", "status": "succeeded", "blocked": 0, "waiting_for_approval": false, "cost_usd": null, "trigger": "nightly", "started_at": "2026-11-22T01:00:00Z", "finished_at": "2026-11-22T01:02:10Z", "duration_ms": 130000},
+      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1b2", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "operator", "status": "failed", "blocked": 2, "waiting_for_approval": false, "cost_usd": "0.000000", "trigger": null, "started_at": "2026-11-21T09:04:00Z", "finished_at": "2026-11-21T09:04:09Z", "duration_ms": 9000}
     ],
     "server_time": "2026-11-22T05:41:00Z",
     "next_cursor": "WyIyMDI2LTExLTIxVDA5OjA0OjAwKzAwOjAwIiwgIjlhM2I1YzdkLThlMGYtNGEyYi04YzZkLWU3ZjhhOWIwYzFiMiIsICJjYW1wYWlnbiJd"
@@ -1846,7 +1846,7 @@ Each entry is one `agent_actions` row; `id` is its identity key and `seq` its or
 }
 ```
 
-Rows are ordered by start time, newest first, with the run id breaking ties, so following `next_cursor` never repeats or skips a run. `cost_usd` is a six-place decimal string, the sum of the run's own ledger rows; a matching run's is `null`. The cursor is opaque and only positions the caller's own list.
+Rows are ordered by start time, newest first, with the run id breaking ties, so following `next_cursor` never repeats or skips a run. `cost_usd` is a six-place decimal string, the sum of the run's own ledger rows; a matching run's is `null`. The cursor is opaque and only positions the caller's own list. `waiting_for_approval` is `true` while an outside action the run proposed has a pending approval that has not expired (the packet the Operator proposed and is waiting on, a follow-up the Chaser drafted): the "Waiting for you" count of the runs page, with no join to `GET /v1/approvals`. It is not a `status`, so a waiting run is still `running`; it is always `false` for a matching run.
 
 ### 3.17 Cost per campaign
 

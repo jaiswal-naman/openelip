@@ -5221,6 +5221,8 @@ export interface components {
             status: "running" | "succeeded" | "failed" | "cancelled";
             /** Blocked */
             blocked: number;
+            /** Waiting For Approval */
+            waiting_for_approval: boolean;
             /** Cost Usd */
             cost_usd: string | null;
             /** Trigger */

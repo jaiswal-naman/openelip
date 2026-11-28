@@ -16746,6 +16746,10 @@
             "type": "integer",
             "title": "Blocked"
           },
+          "waiting_for_approval": {
+            "type": "boolean",
+            "title": "Waiting For Approval"
+          },
           "cost_usd": {
             "anyOf": [
               {
@@ -16805,6 +16809,7 @@
           "agent_role",
           "status",
           "blocked",
+          "waiting_for_approval",
           "cost_usd",
           "trigger",
           "started_at",
