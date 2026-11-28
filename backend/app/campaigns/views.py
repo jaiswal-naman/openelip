@@ -486,10 +486,42 @@ def detail(conn: Connection, user_id: UUID, campaign_id: UUID) -> dict[str, Any]
         "dossier": _dossier(conn, user_id, row.id, steps),
         "fit": outputs.get("fit"),
         "packet": _packet(conn, user_id, steps, actions),
-        "prep": outputs.get("interview_prep"),
+        "prep": _prep(outputs.get("interview_prep")),
         "follow_ups": _follow_ups(conn, actions, steps),
         "pending_approvals": [{"id": a.id, "kind": a.kind} for a in facts.approvals.get(row.id, [])],
     }
+
+
+def _prep(output: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The interview_prep step's pack (coach.to_output) in the shape of the API's InterviewPrep, or None until the Coach
+    has stored one: a step that failed or is still waiting holds no questions. Stored packs are read defensively, so a
+    key that an older pack lacks, or holds in another type, reads as its default instead of failing the whole page."""
+    if output is None or not isinstance(output.get("questions"), list):
+        return None
+
+    def ints(values: Any) -> list[int]:
+        return [v for v in values if isinstance(v, int) and not isinstance(v, bool)] if isinstance(values, list) else []
+
+    questions = [
+        {
+            "text": q["text"],
+            "requirement_id": q.get("requirement_id") if ints([q.get("requirement_id")]) else None,
+            "fact_ids": [str(f) for f in q.get("fact_ids") or [] if isinstance(f, str)],
+            "gap": q.get("gap") is True,
+            "framing": q.get("framing") if isinstance(q.get("framing"), str) else "",
+        }
+        for q in output["questions"]
+        if isinstance(q, dict) and isinstance(q.get("text"), str)
+    ]
+    asks = output.get("ask_them")
+    ask_them = [
+        {"text": a["text"], "claim_indexes": ints(a.get("claim_indexes"))}
+        for a in (asks if isinstance(asks, list) else [])
+        if isinstance(a, dict) and isinstance(a.get("text"), str)
+    ]
+    removed = output.get("removed_by_reason")
+    counts = {str(k): v for k, v in (removed.items() if isinstance(removed, dict) else []) if ints([v])}
+    return {"questions": questions, "ask_them": ask_them, "removed_by_reason": counts}
 
 
 # ---- by job (chat) ----------------------------------------

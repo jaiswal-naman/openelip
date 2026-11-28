@@ -1323,6 +1323,21 @@ For a campaign started by an accepted introduction, `introduction_id` is returne
 
 The Lumen Grid card stays in `applied` and shows a "needs you" badge because `pending_approvals` is above zero; `needs_you` is a column only before applying.
 
+`GET /v1/campaigns/{campaign_id}` carries `prep`, the Coach's interview preparation (CMP-05), typed as `InterviewPrep` in the OpenAPI document, or `null` until the Coach has stored its questions (a step that is pending, waiting or failed has none):
+
+```json
+"prep": {
+  "questions": [
+    {"text": "How did you keep a pipeline running through an outage?", "requirement_id": 41, "fact_ids": ["6f1c2b9e-0d4a-4c1e-9b7a-2a3b4c5d6e7f"], "gap": false, "framing": "Tell the 2025 on-call story: what failed, what you decided, what changed."},
+    {"text": "Have you run Kubernetes in production?", "requirement_id": 42, "fact_ids": [], "gap": true, "framing": "Say you have not yet, and describe the container work you have done."}
+  ],
+  "ask_them": [{"text": "How is the platform team split between product and infrastructure work?", "claim_indexes": [0]}],
+  "removed_by_reason": {"framing_not_entailed": 1}
+}
+```
+
+`requirement_id` is an id of the job's `requirements` (`GET /v1/jobs/{id}`), `fact_ids` are confirmed facts of the record, and `claim_indexes` are positions in `dossier.claims`, from 0. `gap` is set by code from the stored verdict: a gap question may cite no fact. Only what passed the checks in code is here; `removed_by_reason` counts the rest. The texts are model-written and marked `x-untrusted-text`. Packs are read defensively: a field an older pack lacks, or holds in another type, reads as its default (`requirement_id: null`, empty lists, `gap: false`, `framing: ""`).
+
 ### 3.9 Reading and changing autonomy settings
 
 `GET /v1/autonomy` returns `ETag: "9f3c1a7e2b4d6a80"`:

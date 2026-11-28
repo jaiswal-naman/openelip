@@ -6262,6 +6262,29 @@
         ],
         "title": "ApproveIn"
       },
+      "AskThem": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-untrusted-text": true
+          },
+          "claim_indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Claim Indexes",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AskThem",
+        "description": "A question for the candidate to ask the company, tied to claims of the dossier."
+      },
       "Attempt": {
         "properties": {
           "scenario_key": {
@@ -7345,15 +7368,12 @@
           "prep": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/InterviewPrep"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Prep",
-            "x-untrusted-text": true
+            ]
           },
           "follow_ups": {
             "items": {
@@ -12239,6 +12259,37 @@
         ],
         "title": "HumanMinutes"
       },
+      "InterviewPrep": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PrepQuestion"
+            },
+            "type": "array",
+            "title": "Questions",
+            "default": []
+          },
+          "ask_them": {
+            "items": {
+              "$ref": "#/components/schemas/AskThem"
+            },
+            "type": "array",
+            "title": "Ask Them",
+            "default": []
+          },
+          "removed_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Removed By Reason",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "InterviewPrep",
+        "description": "The Coach's output, as stored on the interview_prep step. Only what passed the checks in code is here."
+      },
       "IntroductionAccepted": {
         "properties": {
           "introduction": {
@@ -14451,6 +14502,51 @@
           "record_version"
         ],
         "title": "PreferenceWritten"
+      },
+      "PrepQuestion": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "x-untrusted-text": true
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fact Ids",
+            "default": []
+          },
+          "gap": {
+            "type": "boolean",
+            "title": "Gap",
+            "default": false
+          },
+          "framing": {
+            "type": "string",
+            "title": "Framing",
+            "default": "",
+            "x-untrusted-text": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PrepQuestion",
+        "description": "A likely interview question the Coach tied to one requirement of the job (AI_SYSTEM 6.9)."
       },
       "Preview": {
         "properties": {

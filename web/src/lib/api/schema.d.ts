@@ -1910,6 +1910,19 @@ export interface components {
             /** Reply */
             reply?: unknown;
         };
+        /**
+         * AskThem
+         * @description A question for the candidate to ask the company, tied to claims of the dossier.
+         */
+        AskThem: {
+            /** Text */
+            text: string;
+            /**
+             * Claim Indexes
+             * @default []
+             */
+            claim_indexes: number[];
+        };
         /** Attempt */
         Attempt: {
             /** Scenario Key */
@@ -2309,10 +2322,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             packet: components["schemas"]["Packet"] | null;
-            /** Prep */
-            prep: {
-                [key: string]: unknown;
-            } | null;
+            prep: components["schemas"]["InterviewPrep"] | null;
             /** Follow Ups */
             follow_ups: components["schemas"]["FollowUp"][];
             /** Pending Approvals */
@@ -3712,6 +3722,29 @@ export interface components {
             /** Label */
             label: string;
         };
+        /**
+         * InterviewPrep
+         * @description The Coach's output, as stored on the interview_prep step. Only what passed the checks in code is here.
+         */
+        InterviewPrep: {
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["PrepQuestion"][];
+            /**
+             * Ask Them
+             * @default []
+             */
+            ask_them: components["schemas"]["AskThem"][];
+            /**
+             * Removed By Reason
+             * @default {}
+             */
+            removed_by_reason: {
+                [key: string]: number;
+            };
+        };
         /** IntroductionAccepted */
         IntroductionAccepted: {
             introduction: components["schemas"]["Resolved"];
@@ -4420,6 +4453,31 @@ export interface components {
             preference: components["schemas"]["RecordPreference"];
             /** Record Version */
             record_version: number;
+        };
+        /**
+         * PrepQuestion
+         * @description A likely interview question the Coach tied to one requirement of the job (AI_SYSTEM 6.9).
+         */
+        PrepQuestion: {
+            /** Text */
+            text: string;
+            /** Requirement Id */
+            requirement_id?: number | null;
+            /**
+             * Fact Ids
+             * @default []
+             */
+            fact_ids: string[];
+            /**
+             * Gap
+             * @default false
+             */
+            gap: boolean;
+            /**
+             * Framing
+             * @default
+             */
+            framing: string;
         };
         /**
          * Preview
