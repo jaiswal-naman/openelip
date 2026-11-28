@@ -3,9 +3,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import ledger from "@/components/ui/ledger.module.css";
 import { Pill } from "@/components/ui/Pill";
 import { TitleBlock } from "@/components/ui/TitleBlock";
-import { recordQuery } from "@/features/record/api";
-import { hasReadResume } from "@/features/record/hasReadResume";
-import { ApiFailure } from "@/lib/api/errors";
+import { meQuery } from "@/features/auth/queries";
 import { serverApi } from "@/lib/api/server";
 import { PRODUCT_NAME } from "@/lib/product";
 import { makeQueryClient } from "@/lib/query";
@@ -23,19 +21,15 @@ const WORKING_TODAY = [
 ];
 
 /**
- * Where a person in local mode starts. First launch goes API key (the /setup step, which /local-session sends a stack
- * with no key to), then the resume, then Today: a person whose record has no resume read yet goes on to onboarding, and
- * everyone else to Today. A session cookie the API no longer knows (a reinstall with a new database) first opens the
- * owner's session and comes back here to decide. If the API cannot say, Today: not knowing is no reason to send anyone
- * through the setup again.
+ * Where a person in local mode starts: always Today, the whole app open from the first visit. A missing model key or
+ * resume is offered on Today itself (the Get started card), never as a step that stands in the way. A session cookie the
+ * API no longer knows (a reinstall with a new database) first opens the owner's session and comes back here.
  */
 async function localStart(): Promise<string> {
-  try {
-    const record = await makeQueryClient().fetchQuery(recordQuery(await serverApi()));
-    return hasReadResume(record) ? "/app/today" : "/onboarding";
-  } catch (error) {
-    return error instanceof ApiFailure && error.status === 401 ? `/local-session?next=${encodeURIComponent("/")}` : "/app/today";
-  }
+  const me = await makeQueryClient()
+    .fetchQuery(meQuery(await serverApi()))
+    .catch(() => undefined); // the API could not say: not knowing is no reason to stop anyone
+  return me === null ? `/local-session?next=${encodeURIComponent("/")}` : "/app/today";
 }
 
 export default async function Home() {
