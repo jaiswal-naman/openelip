@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import field from "@/components/ui/field.module.css";
 import { ErrorState } from "@/components/ui/States";
 import { authKeys, useMe } from "@/features/auth/queries";
-import { deleteAccount, sendDeletionCode } from "@/features/privacy/api";
+import { deleteAccount, deleteLocalAccount, sendDeletionCode } from "@/features/privacy/api";
 import { subprocessorsQuery } from "@/features/trust/queries";
 import { useApi } from "@/lib/api/context";
 import { describeFailure, problemOf } from "@/lib/api/problems";
@@ -198,16 +198,14 @@ function CodeConfirm({ email, onCancel }: { email: string; onCancel: () => void 
   );
 }
 
-/**
- * Local mode: the one owner types DELETE. There is no mail host to send a code through, and auth codes are a server-mode route.
- * TODO(backend): POST /v1/privacy/deletion requires an emailed code; local mode needs a deletion route confirmed by the typed
- * word (DECISIONS 4). Until it exists the final button stays off and says why, so nothing pretends to delete.
- */
+/** Local mode: the one owner types DELETE (DECISIONS 4). There is no mail host to send a code through, and no sign-in. */
 function LocalConfirm({ onCancel }: { onCancel: () => void }) {
+  const api = useApi();
+  const done = useAfterDeletion();
   const wordId = useId();
   const [word, setWord] = useState("");
   const typed = word.trim() === CONFIRM_WORD;
-  const available = false; // TODO(backend): flip once the local deletion route exists, and call it from the button below.
+  const erase = useMutation({ mutationFn: () => deleteLocalAccount(api), onSuccess: done });
   return (
     <>
       <div className={field.field}>
@@ -221,24 +219,28 @@ function LocalConfirm({ onCancel }: { onCancel: () => void }) {
           autoCapitalize="characters"
           spellCheck={false}
           value={word}
+          aria-invalid={erase.isError || undefined}
           aria-describedby={`${wordId}-hint`}
           onChange={(event) => setWord(event.target.value)}
           autoFocus
         />
-        <span id={`${wordId}-hint`} className={field.hint}>
-          {available
-            ? "This installation has one owner and no sign-in, so no code is emailed."
-            : "Deleting a local installation from this page is not available yet. Nothing has been deleted."}
+        <span id={`${wordId}-hint`} className={erase.isError ? field.error : field.hint} role={erase.isError ? "alert" : undefined}>
+          {erase.isError
+            ? `${describeFailure(erase.error)} Nothing was deleted.`
+            : "This installation has one owner and no sign-in, so no code is emailed."}
         </span>
       </div>
       <div className={styles.row}>
         <Button variant="quiet" onPress={onCancel}>
           Cancel
         </Button>
-        <button type="button" className={styles.dangerFill} disabled={!typed || !available}>
+        <button type="button" className={styles.dangerFill} disabled={!typed || erase.isPending} onClick={() => erase.mutate()}>
           Delete account
         </button>
       </div>
+      <p role="status" className="sr-only">
+        {erase.isPending ? "Deleting your account." : ""}
+      </p>
     </>
   );
 }

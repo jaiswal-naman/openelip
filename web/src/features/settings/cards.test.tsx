@@ -312,15 +312,19 @@ describe("06 Delete your account", () => {
     expect(nav.replace).not.toHaveBeenCalled();
   });
 
-  it("local mode: asks to type DELETE, sends no code, and says deleting from here is not available yet", async () => {
+  it("local mode: asks to type DELETE, sends no code, and deletes with the typed word", async () => {
     const user = userEvent.setup();
-    const { calls } = renderWithApi(<DeleteCard local />, routes());
+    const { calls } = renderWithApi(<DeleteCard local />, routes({
+      "POST /v1/privacy/deletion": ok({ id: "x", kind: "deletion", status: "queued", requested_at: "2026-11-23T05:00:00Z", completed_at: null, download: null, format: null, revoked: { sessions: 1 } }, 202),
+    }));
     const confirm = await ask(user);
     expect(within(confirm).queryByRole("button", { name: "Send code" })).not.toBeInTheDocument();
-    const field = within(confirm).getByRole("textbox", { name: "Type DELETE to confirm" });
-    await user.type(field, "DELETE");
-    expect(within(confirm).getByText(/not available yet/)).toBeInTheDocument();
-    expect(within(confirm).getByRole("button", { name: "Delete account" })).toBeDisabled();
-    expect(calls.filter((call) => call.method !== "GET")).toHaveLength(0);
+    const button = within(confirm).getByRole("button", { name: "Delete account" });
+    expect(button).toBeDisabled();
+    await user.type(within(confirm).getByRole("textbox", { name: "Type DELETE to confirm" }), "DELETE");
+    await user.click(button);
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/app/settings/deleted"));
+    expect(calls.some((call) => new URL(call.url).pathname === "/v1/auth/codes")).toBe(false);
+    expect(await bodyOf(calls.find((call) => new URL(call.url).pathname === "/v1/privacy/deletion")!)).toEqual({ confirm: "DELETE" });
   });
 });

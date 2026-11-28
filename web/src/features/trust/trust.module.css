@@ -442,6 +442,34 @@
   line-height: 1.5;
 }
 
+.ret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bar30 {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  max-width: 220px;
+}
+
+.bar30 i {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--chart-on);
+  opacity: 0.85;
+}
+
+.ret > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .skeleton {
   height: 14rem;
   margin-top: var(--sp-20);

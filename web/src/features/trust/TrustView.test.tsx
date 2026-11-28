@@ -15,6 +15,9 @@ const PROVIDER = {
   receives:
     "Invented test messages only. Resume lines and chat messages, which can identify a person. Public job text. Kept up to 30 days by the provider for abuse monitoring.",
   tasks: TASKS,
+  data_classes: ["identified", "public", "synthetic"],
+  retention_note: "Kept up to 30 days by the provider for abuse monitoring.",
+  terms: { read_on: "2026-11-28", trains_on_data: false, log_retention_days: 30, zero_data_retention: "on_approval" as const },
 };
 const EMAIL = {
   name: "mail.example.test",
@@ -22,6 +25,9 @@ const EMAIL = {
   purpose: "Delivers the sign-in codes this installation emails.",
   receives: "Email addresses and the sign-in codes sent to them.",
   tasks: [],
+  data_classes: [],
+  retention_note: null,
+  terms: null,
 };
 const STATEMENT = "Copies made outside this system, for example an email that has already been delivered to someone else, cannot be reached by deletion.";
 
@@ -37,6 +43,14 @@ describe("the trust page", () => {
     const tiles = screen.getByLabelText("Services by kind");
     expect(within(tiles).getByText("Model providers").nextSibling).toHaveTextContent("1");
     expect(within(tiles).getByText("Email hosts").nextSibling).toHaveTextContent("1");
+  });
+
+  it("shows the provider's terms field by field, with the day they were read", async () => {
+    renderWithApi(<TrustView />, { "GET /v1/privacy/subprocessors": list([PROVIDER, EMAIL]) });
+    expect(await screen.findByText("As read on 2026-11-28")).toBeInTheDocument();
+    expect(screen.getByText("API data is not used for training unless you agree to it.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Kept up to 30 days by default" })).toBeInTheDocument();
+    expect(screen.getByText("Needs Example Model Provider's approval.")).toBeInTheDocument();
   });
 
   it("states what deletion cannot reach and links to deleting the account", async () => {

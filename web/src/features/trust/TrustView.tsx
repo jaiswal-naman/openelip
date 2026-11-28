@@ -212,23 +212,66 @@ function ProviderDetail({ item }: { item: Subprocessor }) {
               <path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z" />
               <path d="M9 12l2 2 4-4" />
             </svg>
-            As stated in this server&apos;s configuration
+            {item.terms ? `As read on ${item.terms.read_on}` : "As stated in this server's configuration"}
           </div>
           <dl>
-            <div>
-              <dt>Retention</dt>
-              <dd>{rest || "Not stated by this server."}</dd>
-            </div>
-            {/* TODO(backend): structured provider terms (training, abuse-monitoring log retention in days, zero data retention)
-                with an "as read on" date per provider on GET /v1/privacy/subprocessors. Until then only the provider's note is shown. */}
-            <div>
-              <dt>Training, log retention, zero data retention</dt>
-              <dd>Not published item by item by this server yet. Read the provider&apos;s own terms.</dd>
-            </div>
+            {item.terms ? (
+              <ProviderTerms terms={item.terms} note={item.retention_note ?? rest} provider={item.name} />
+            ) : (
+              <>
+                <div>
+                  <dt>Retention</dt>
+                  <dd>{item.retention_note ?? (rest || "Not stated by this server.")}</dd>
+                </div>
+                <div>
+                  <dt>Training, log retention, zero data retention</dt>
+                  <dd>Not published item by item by this server. Read the provider&apos;s own terms.</dd>
+                </div>
+              </>
+            )}
           </dl>
         </div>
       </div>
     </div>
+  );
+}
+
+type Terms = NonNullable<Subprocessor["terms"]>;
+
+const ZDR: Record<Terms["zero_data_retention"], (provider: string) => string> = {
+  default: () => "On by default.",
+  on_approval: (provider) => `Needs ${provider}'s approval.`,
+  not_stated: () => "Not stated in the provider's terms.",
+};
+
+/** The provider's terms as the server's configuration states them, field by field (GET /v1/privacy/subprocessors terms). */
+function ProviderTerms({ terms, note, provider }: { terms: Terms; note: string; provider: string }) {
+  const days = terms.log_retention_days;
+  return (
+    <>
+      <div>
+        <dt>Training</dt>
+        <dd>{terms.trains_on_data ? "API data may be used for training." : "API data is not used for training unless you agree to it."}</dd>
+      </div>
+      <div>
+        <dt>Abuse-monitoring logs</dt>
+        <dd>{note || (days === null ? "Not one fixed period." : days === 0 ? "Not kept." : `Kept up to ${days} days by default.`)}</dd>
+        {days !== null && days > 0 && (
+          <div className={styles.ret} role="img" aria-label={`Kept up to ${days} days by default`}>
+            <span className={styles.bar30} aria-hidden="true">
+              {Array.from({ length: Math.min(days, 30) }, (_, index) => (
+                <i key={index} />
+              ))}
+            </span>
+            <span>{days} days</span>
+          </div>
+        )}
+      </div>
+      <div>
+        <dt>Zero data retention</dt>
+        <dd>{ZDR[terms.zero_data_retention](provider)}</dd>
+      </div>
+    </>
   );
 }
 

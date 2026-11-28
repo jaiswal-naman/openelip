@@ -29,3 +29,5 @@ export const sendDeletionCode = (api: Api, email: string) => unwrap(api.POST("/v
 
 /** Close the account now and queue the erasure. The API checks the code; a wrong one changes nothing. */
 export const deleteAccount = (api: Api, code: string) => unwrap(api.POST("/v1/privacy/deletion", { body: { code } }));
+/** Local mode (DECISIONS 4): one owner, no sign-in and no mailbox, so the typed word confirms instead of an emailed code. */
+export const deleteLocalAccount = (api: Api) => unwrap(api.POST("/v1/privacy/deletion", { body: { confirm: "DELETE" } }));
