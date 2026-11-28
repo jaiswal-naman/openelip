@@ -33,6 +33,7 @@ from app.platform import log
 from app.platform.llm.embed import EmbeddingUnavailable, active_model, embed_query
 
 from .embedding import vector_literal
+from .logos import sha_for_source, url_of
 
 RRF_K = 60  # the conventional constant of reciprocal rank fusion
 LIST_DEPTH = 200  # rows each list keeps before fusion (DATA_MODEL 6.1), so a search reaches at most 400 jobs
@@ -55,7 +56,7 @@ JOB_COLUMNS = f"""j.id, j.title, j.company_name, j.location_raw, j.country, j.ci
        j.work_arrangements::text[] AS work_arrangements, {IS_REMOTE} AS is_remote,
        j.employment_type::text AS employment_type, j.salary_min, j.salary_max, j.salary_currency, j.apply_url,
        s.ats::text AS ats, s.token AS board, j.status::text AS status, j.posted_at, j.last_verified_at,
-       j.content_version"""
+       j.content_version, {sha_for_source("j.source_id")} AS logo_sha"""
 
 DENSE = f"""dense AS (
     SELECT id, row_number() OVER (ORDER BY distance, id) AS r
@@ -120,6 +121,7 @@ def _job(row: Row[Any]) -> dict[str, Any]:
         "id": row.id,
         "title": row.title,
         "company_name": row.company_name,
+        "company_logo_url": url_of(row.logo_sha),
         "location_raw": row.location_raw,
         "country": row.country,
         "city": row.city,

@@ -27,6 +27,7 @@ dependencies = [
   "reportlab==5.1.0",
   "langgraph-checkpoint-postgres==3.2.1",
   "mcp==2.3.0",
+  "pillow==13.0.0",  # ARCHITECTURE 7.6: company logos are decoded and re-encoded as PNG, never served as fetched
 ]
 
 [dependency-groups]

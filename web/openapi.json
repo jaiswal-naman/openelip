@@ -255,6 +255,48 @@
         }
       }
     },
+    "/v1/logos/{sha256}": {
+      "get": {
+        "summary": "Company Logo",
+        "description": "A company's logo as this server stored it: a PNG it decoded and re-encoded itself from the company's own site,\nat most 128 pixels a side. Public, like the job index; the URL is company_logo_url. 404 when there is none.",
+        "operationId": "company_logo_v1_logos__sha256__get",
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Sha256"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/codes": {
       "post": {
         "summary": "Request Code",
@@ -7653,6 +7695,17 @@
             "title": "Company Name",
             "x-untrusted-text": true
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "from_introduction": {
             "type": "boolean",
             "title": "From Introduction"
@@ -7728,6 +7781,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "from_introduction",
           "paused_at",
           "pause_reason",
@@ -12496,6 +12550,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "location_raw": {
             "anyOf": [
               {
@@ -12616,6 +12681,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "location_raw",
           "country",
           "city",
@@ -12670,6 +12736,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "pay": {
             "anyOf": [
               {
@@ -12699,6 +12776,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "pay",
           "status",
           "last_verified_at"
@@ -12738,6 +12816,17 @@
           "company_name": {
             "type": "string",
             "title": "Company Name"
+          },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
           },
           "location_raw": {
             "anyOf": [
@@ -12894,6 +12983,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "location_raw",
           "country",
           "city",
@@ -12930,6 +13020,17 @@
             "title": "Company Name",
             "x-untrusted-text": true
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "apply_url": {
             "anyOf": [
               {
@@ -12948,6 +13049,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "apply_url"
         ],
         "title": "JobRef"
@@ -13193,6 +13295,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "pay": {
             "anyOf": [
               {
@@ -13313,6 +13426,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "pay",
           "status",
           "last_verified_at",

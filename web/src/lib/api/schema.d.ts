@@ -84,6 +84,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/logos/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Logo
+         * @description A company's logo as this server stored it: a PNG it decoded and re-encoded itself from the company's own site,
+         *     at most 128 pixels a side. Public, like the job index; the URL is company_logo_url. 404 when there is none.
+         */
+        get: operations["company_logo_v1_logos__sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/codes": {
         parameters: {
             query?: never;
@@ -2402,6 +2423,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** From Introduction */
             from_introduction: boolean;
             /** Paused At */
@@ -3816,6 +3839,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Location Raw */
             location_raw: string | null;
             /** Country */
@@ -3871,6 +3896,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             pay: components["schemas"]["app__match__routes__PayRange"] | null;
             /**
              * Status
@@ -3900,6 +3927,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Location Raw */
             location_raw: string | null;
             /** Country */
@@ -3950,6 +3979,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Apply Url */
             apply_url: string | null;
         };
@@ -4044,6 +4075,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             pay: components["schemas"]["app__match__routes__PayRange"] | null;
             /**
              * Status
@@ -5787,6 +5820,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_JobDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_logo_v1_logos__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
                 };
             };
             /** @description Validation Error */

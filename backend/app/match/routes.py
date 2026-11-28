@@ -82,6 +82,7 @@ class JobBrief(BaseModel):
     id: int
     title: str
     company_name: str
+    company_logo_url: str | None  # the company's own logo from this origin (GET /v1/logos/{sha256}), or null
     pay: PayRange | None
     status: Literal["open", "closed"]
     last_verified_at: datetime

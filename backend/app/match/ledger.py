@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, Row, text
 
+from app.ingest import api as ingest
 from app.platform.errors import ApiError
 from app.profile import api as profile
 
@@ -48,10 +49,11 @@ UNVERIFIED_KINDS: dict[str, tuple[str, ...]] = {
 }
 
 # The job fields of a match (the Job object of API.md 2.4 and the job in 3.3) and of a ledger row (3.4).
-JOB_COLUMNS = """j.id AS job_id, j.title, j.company_name, j.location_raw, j.country, j.city,
+JOB_COLUMNS = f"""j.id AS job_id, j.title, j.company_name, j.location_raw, j.country, j.city,
        CAST(j.work_arrangements AS text[]) AS work_arrangements, j.employment_type::text AS employment_type,
        j.salary_min, j.salary_max, j.salary_currency, j.apply_url, s.ats::text AS ats, s.token AS board,
-       j.status::text AS job_status, j.posted_at, j.last_verified_at, j.content_version"""
+       j.status::text AS job_status, j.posted_at, j.last_verified_at, j.content_version,
+       {ingest.logo_sha_sql("j.source_id")} AS logo_sha"""
 JOB_FROM = "jobs j JOIN job_sources s ON s.id = j.source_id"
 
 # A match's `unverified` is read now, from the posting and the constraints as they are (queries.UNVERIFIED_NOW), not the
@@ -134,6 +136,7 @@ def _job_brief(row: Row[Any]) -> dict[str, Any]:
         "id": row.job_id,
         "title": row.title,
         "company_name": row.company_name,
+        "company_logo_url": ingest.logo_url(row.logo_sha),
         "pay": _pay(row),
         "status": row.job_status,
         "last_verified_at": _utc(row.last_verified_at),

@@ -7,6 +7,8 @@ app.ingest is part of that interface.
 from .direct import DirectRequirement, close_direct_job, publish_direct_job
 from .extraction import extract_now
 from .liveness import unchecked_apply_links, verify_live
+from .logos import sha_for_source as logo_sha_sql
+from .logos import url_of as logo_url
 from .normalize import parse_location
 from .requirements.rules import extract as rules_extract
 from .requirements.segment import segments
@@ -28,6 +30,8 @@ __all__ = [
     "extract_now",
     "extract_requirements",
     "get_job",
+    "logo_sha_sql",
+    "logo_url",
     "parse_location",
     "publish_direct_job",
     "rules_extract",

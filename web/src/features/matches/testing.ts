@@ -56,6 +56,7 @@ const job = {
   id: 501,
   title: "Demo posting (invented): Quillscript Platform Engineer",
   company_name: "Initech Demo",
+  company_logo_url: null,
   pay: null,
   status: "open" as const,
   last_verified_at: "2026-11-23T03:30:00Z",
@@ -150,7 +151,7 @@ export function decisionView(over: Partial<DecisionView> = {}): DecisionView {
     reason_codes: ["hard_constraint"],
     constraint: { id: "c-1", kind: "location", statement: "Only jobs in the United States." },
     gaps: [],
-    job: { id: 502, title: "Demo posting (invented): Onsite Support Engineer", company_name: "Initech Demo", pay: null, status: "open", last_verified_at: "2026-11-23T03:30:00Z" },
+    job: { id: 502, title: "Demo posting (invented): Onsite Support Engineer", company_name: "Initech Demo", company_logo_url: null, pay: null, status: "open", last_verified_at: "2026-11-23T03:30:00Z" },
     ...over,
   };
 }

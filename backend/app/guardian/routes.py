@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, text
 
+from app.ingest import api as ingest
 from app.platform import db
 from app.platform.api import envelope
 from app.platform.errors import ApiError
@@ -93,6 +94,8 @@ def _approval(view: dict[str, Any], detail: dict[str, Any] | None = None) -> dic
         "kind": view["type"],
         "status": view["status"],
         "campaign_id": view["campaign_id"],
+        "company_name": view["company_name"],  # the campaign's company; null for an approval with no campaign
+        "company_logo_url": ingest.logo_url(view["logo_sha"]),
         "action": action,
         "summary": view["summary"],
         "payload": view["payload"],

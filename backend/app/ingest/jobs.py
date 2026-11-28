@@ -1,7 +1,9 @@
 """Queue handlers for the job index: ingest.fetch (one source), ingest.dedupe, ingest.discover (ARCHITECTURE 12.4),
 ingest.fetch_sweep, which queues the refresh every six hours (IDX-07), ingest.embed_sweep, which gives every new or
-changed job its vector every five minutes (IDX-04), and ingest.extract with its 15-minute ingest.extract_sweep, which
-read each job's requirements once per content version when a model can be called (IDX-08, see extraction.py).
+changed job its vector every five minutes (IDX-04), ingest.extract with its 15-minute ingest.extract_sweep, which
+read each job's requirements once per content version when a model can be called (IDX-08, see extraction.py), and
+ingest.logo with its hourly ingest.logo_sweep, which finds each board's company domain and keeps the company's own
+logo (logos.py).
 
 Each source is its own job, so a slow or failing board delays only itself and a repeat of the same slot is a no-op
 (unique key ingest.fetch:{source_id}:{slot}). A fetch that fails or comes back empty is not a failed job: it is a
@@ -19,7 +21,7 @@ from app.platform import log
 from app.platform.queue import enqueue, handler
 from app.platform.scheduler import every
 
-from . import discover, embedding, extraction
+from . import discover, embedding, extraction, logos
 from .adapters import URLS, fetch_postings
 from .fetch import mark_duplicates, store
 
@@ -36,6 +38,32 @@ every("ingest.embed_sweep", EMBED_EVERY_MINUTES * 60)(embedding.embed_sweep)
 EXTRACT_EVERY_MINUTES = 15
 every("ingest.extract_sweep", EXTRACT_EVERY_MINUTES * 60)(extraction.extract_sweep)
 handler("ingest.extract")(extraction.extract)
+
+# How often boards are given a company domain and due logos are queued, one ingest.logo job per domain. Each job makes
+# a few requests to that company's own site. An assumption to tune after measuring.
+LOGO_EVERY_MINUTES = 60
+
+
+@every("ingest.logo_sweep", LOGO_EVERY_MINUTES * 60)
+def logo_sweep(conn: Connection, payload: dict[str, Any]) -> None:
+    found = logos.discover_domains(conn)
+    due = logos.due_domains(conn)
+    slot = int(datetime.now(timezone.utc).timestamp()) // (LOGO_EVERY_MINUTES * 60)
+    queued = sum(
+        enqueue(conn, "ingest.logo", {"domain": domain}, unique_key=f"ingest.logo:{domain}:{slot}", queue="ingest")
+        is not None
+        for domain in due
+    )
+    log.event("ingest.logo_sweep", domains_found=found, due=len(due), queued=queued)
+
+
+@handler("ingest.logo")
+def fetch_logo(conn: Connection, payload: dict[str, Any]) -> None:
+    domain = payload["domain"]
+    if not logos.is_fetchable(domain):  # a reserved name (test and demo data) or not a domain: never visited
+        return
+    logos.refresh(conn, domain)
+
 
 # The first fetch of a slot queues the slot's one dedupe job, this long after, so most of the batch is in by then.
 # ponytail: a fixed wait. Enqueue it from the last fetch of the slot once the slot's job count is tracked.

@@ -4,7 +4,7 @@ import type { CampaignDetail } from "./queries";
 export function detail(over: Partial<CampaignDetail> = {}): CampaignDetail {
   return {
     id: "c1",
-    job: { id: 42, title: "Platform Engineer", company_name: "Globex Demo", apply_url: "https://jobs.globex.example/apply/42" },
+    job: { id: 42, title: "Platform Engineer", company_name: "Globex Demo", company_logo_url: null, apply_url: "https://jobs.globex.example/apply/42" },
     stage: "researching",
     from_introduction: false,
     introduction: null,

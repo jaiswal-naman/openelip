@@ -272,6 +272,7 @@ The stack OVERVIEW.md fixes (FastAPI, Pydantic, SQLAlchemy 2, Alembic, psycopg 3
 | `fastembed` | 0.9.1 | 4.1 |
 | `prometheus-client`, `opentelemetry-instrumentation-fastapi` | 0.26.0, 0.66b2 | 9.1 |
 | `import-linter`, `hypothesis`, Playwright (development only) | 2.17, 6.170.17, 1.65 | 3.3, 11 |
+| `pillow` (company logos are decoded and re-encoded; it was already installed for `pdfplumber`) | 13.0.0 | 7.6 |
 
 ---
 
@@ -876,7 +877,16 @@ Untrusted text enters from job descriptions, resumes, company pages, employer qu
 
 ### 7.6 Outbound fetching
 
-Board fetchers keep the foundation rule: three fixed hosts, tokens validated by pattern, response size capped. Everything else (the Researcher, apply-link checks) goes through `platform.http.fetch_public(url)`: HTTP or HTTPS only; refused if any resolved address is private, loopback, link-local or a cloud metadata address; every redirect re-checked, at most 5; at most 5 MB and 15 s (assumption); only HTML, plain text and JSON.
+Board fetchers keep the foundation rule: three fixed hosts, tokens validated by pattern, response size capped. Everything else (the Researcher, apply-link checks, company logos) goes through `platform.http.fetch_public(url)`: HTTP or HTTPS only; refused if any resolved address is private, loopback, link-local or a cloud metadata address; every redirect re-checked, at most 5; at most 5 MB and 15 s (assumption); only HTML, plain text and JSON. A caller may name other media types and a lower size cap, never a higher one.
+
+**Company logos** (`app/ingest/logos.py`; the redesign's company marks, owner decision 3). The web shows each company's official logo, and browsers never call a third-party logo service; no third-party logo API is used either. The worker does it all:
+
+1. *The domain.* `job_sources.company_domain` is set by an operator, or the hourly `ingest.logo_sweep` fills an empty one from the hosts of the board's own open apply links: the most common host that is not an applicant-tracking or job-board host (Greenhouse, Lever, Ashby, Workday, LinkedIn and others) and not a reserved name (`.test`, `.invalid`, `.example`, `.localhost` ...), with a careers subdomain dropped. Nothing is guessed from a company's name, so a board whose links all stay on its ATS has no domain and no logo until an operator sets one. The Researcher's dossiers add nothing: they read only the job's own source and apply-link hosts.
+2. *The visit* (`ingest.logo`, one job per due domain, at most 20 queued per sweep). `robots.txt` is read once per host and respected for `*`, for the home page and for every image. The home page (at most 1 MB) gives its `<link rel="icon">` and `rel="apple-touch-icon"` images, largest declared size first, then `/apple-touch-icon.png` and `/favicon.ico` are tried; at most 6 images per visit, each through `fetch_public` with the image types and a 512 KB cap. The first image of 64 pixels or more ends the search; otherwise the largest that passed is kept.
+3. *The check.* An image must be PNG, JPEG, GIF, WebP or ICO by its own first bytes, whatever its `Content-Type` says. SVG is refused, never sanitised or drawn: it can carry script, and nothing here rasterises it. Pillow (pinned, 3.6) reads only those five formats; the size is read from the header before any pixel is decoded, and an image over 1024 pixels a side, under 16, or not close to square (width over height between 0.8 and 1.25) is refused. The image is decoded and drawn again as a new PNG of at most 128 pixels a side on a clear square, with no metadata, so what is stored and served is always an image this code encoded, never the bytes a site sent.
+4. *Storing and serving.* One `company_logos` row per domain (DATA_MODEL 3.5): `found` with the PNG and its SHA-256, or `not_found` / `failed` with a short reason code. A domain is visited again after 30 days (found), 7 (nothing usable) or 1 (the site could not be read; a logo found before is kept). `GET /v1/logos/{sha256}` serves the PNG from this origin, public, with `Cache-Control: public, max-age=31536000, immutable` (the name is the content's hash), `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy`. Job, match, campaign and approval responses carry `company_logo_url` beside the company name, or `null`; a missing logo is never an error, and the web then shows the company's initial.
+
+Limits: a company whose links never leave its ATS needs an operator to set its domain; a site that serves only an SVG icon, or a wordmark that is not square, gets no logo; a site's generic platform favicon is taken as its logo, because nothing can tell the two apart; the 30-day refresh means a changed logo can take a month to show. The log records counts and reason codes, never a URL or page text.
 
 ### 7.7 Threat model
 

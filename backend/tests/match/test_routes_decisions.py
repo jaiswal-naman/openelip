@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from app.platform.sessions import Principal, current_user
 from app.profile import service
+from tests.ingest.logo_factory import give_logo
 from tests.match.factories import (
     LOCAL_DATE,
     Verdict,
@@ -195,6 +196,7 @@ def test_a_filtered_row_names_the_constraint_that_removed_it_and_a_scored_withhe
         "id": world.cheap.id,
         "title": "Backend engineer II",
         "company_name": "Brightline Health",
+        "company_logo_url": None,
         "pay": {"min": 1_800_000, "max": 2_400_000, "currency": "INR"},
         "status": "open",
     }
@@ -208,6 +210,17 @@ def test_a_filtered_row_names_the_constraint_that_removed_it_and_a_scored_withhe
 
     unscored = rows[str(world.old)]
     assert (unscored["reason_codes"], unscored["gaps"], unscored["constraint"]) == (["not_scored"], [], None)
+
+
+def test_a_ledger_row_and_a_match_carry_the_companys_logo_once_one_is_stored(world, engine):
+    with engine.begin() as conn:
+        cheap, good = give_logo(conn, world.cheap.id), give_logo(conn, world.good.id)
+    rows = {r["decision_id"]: r for r in ok(world.client.get("/v1/decisions"))}
+    assert rows[str(world.filtered)]["job"]["company_logo_url"] == cheap
+    assert rows[str(world.gapped)]["job"]["company_logo_url"] is None
+    (match,) = ok(world.client.get("/v1/matches", params={"date": DAY}))["matches"]
+    assert match["job"]["company_logo_url"] == good
+    assert ok(world.client.get(f"/v1/matches/{world.shown}"))["job"]["company_logo_url"] == good
 
 
 def test_a_constraint_the_person_has_since_removed_leaves_the_kind_and_no_statement(world, engine):

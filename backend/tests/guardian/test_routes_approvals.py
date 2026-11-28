@@ -8,6 +8,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 
 from app.guardian import api as guardian
 from app.guardian import jobs  # noqa: F401  (importing it registers guardian.release)
@@ -22,6 +23,7 @@ from tests.guardian.support import (
     rows,
     scalar,
 )
+from tests.ingest.logo_factory import give_logo
 
 UNREACHABLE = "postgresql://nobody:nothing@127.0.0.1:1/app_test"
 
@@ -86,6 +88,17 @@ def test_the_list_holds_pending_approvals_by_default_with_the_exact_payload(worl
     assert (item["kind"], item["status"], item["campaign_id"]) == ("send_follow_up", "pending", str(world.w.campaign))
     assert item["payload"]["to"] == TYPED_ADDRESS and item["editable_fields"] == ["subject", "body"]
     assert item["action"] == {"id": world.p.action_id, "status": "awaiting_approval"}
+
+
+def test_an_approval_names_its_campaigns_company_and_logo(world):
+    item = ok(world.client.get("/v1/approvals"))[0]
+    assert item["company_logo_url"] is None and item["company_name"]  # no logo yet: null beside the name
+    with world.engine.begin() as c:
+        job = c.execute(text("SELECT job_id FROM campaigns WHERE id = :c"), {"c": world.w.campaign}).scalar_one()
+        url = give_logo(c, job)
+    item = ok(world.client.get("/v1/approvals"))[0]
+    assert item["company_logo_url"] == url
+    assert ok(world.client.get(f"/v1/approvals/{world.p.approval_id}"))["company_logo_url"] == url
 
 
 def test_the_list_filters_by_status_campaign_and_kind(world):
