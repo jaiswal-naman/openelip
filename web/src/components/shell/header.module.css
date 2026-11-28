@@ -309,7 +309,7 @@
   height: 18px;
   margin-left: auto;
   border-radius: 99px;
-  background: rgb(11 16 32 / 0.14);
+  background: var(--switch-off);
   transition: background-color 200ms ease;
 }
 

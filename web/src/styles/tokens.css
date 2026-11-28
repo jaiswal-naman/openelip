@@ -60,6 +60,13 @@
   --nav-hover: rgb(255 255 255 / 0.45);
   --nav-on: rgb(255 255 255 / 0.82);
   --nav-on-shadow: 0 1px 2px rgb(11 16 32 / 0.06);
+  --seg-on: #ffffff; /* the selected segment */
+  --seg-on-shadow: 0 1px 2px rgb(11 16 32 / 0.08), 0 0 0 1px rgb(11 16 32 / 0.04);
+  --badge-bg: #ffffff; /* the company badge */
+  --badge-line: rgb(11 16 32 / 0.08);
+  --badge-text: #1c2233;
+  --chip-line: rgb(11 16 32 / 0.09);
+  --switch-off: rgb(11 16 32 / 0.14);
   --line: rgb(11 16 32 / 0.07); /* hairlines: decorative only */
   --line-soft: rgb(11 16 32 / 0.06);
   --line-strong: #8b90a1; /* control borders, at least 3:1 on a panel */
@@ -212,6 +219,13 @@
     --nav-hover: rgb(255 255 255 / 0.06);
     --nav-on: rgb(255 255 255 / 0.1);
     --nav-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --seg-on: rgb(255 255 255 / 0.14);
+    --seg-on-shadow: none;
+    --badge-bg: #161618;
+    --badge-line: rgb(255 255 255 / 0.1);
+    --badge-text: #ececee;
+    --chip-line: rgb(255 255 255 / 0.08);
+    --switch-off: rgb(255 255 255 / 0.2);
     --line: rgb(255 255 255 / 0.08);
     --line-soft: rgb(255 255 255 / 0.07);
     --line-strong: #6e6e76;
@@ -301,6 +315,13 @@
   --nav-hover: rgb(255 255 255 / 0.06);
   --nav-on: rgb(255 255 255 / 0.1);
   --nav-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --seg-on: rgb(255 255 255 / 0.14);
+  --seg-on-shadow: none;
+  --badge-bg: #161618;
+  --badge-line: rgb(255 255 255 / 0.1);
+  --badge-text: #ececee;
+  --chip-line: rgb(255 255 255 / 0.08);
+  --switch-off: rgb(255 255 255 / 0.2);
   --line: rgb(255 255 255 / 0.08);
   --line-soft: rgb(255 255 255 / 0.07);
   --line-strong: #6e6e76;
