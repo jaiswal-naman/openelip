@@ -203,14 +203,14 @@ describe("CampaignView tabs", () => {
     expect(screen.getByText("Preparation starts when you record an interview.")).toBeInTheDocument();
   });
 
-  it("shows four prep questions first, more on Show more, and filters to the gaps", async () => {
+  it("shows three prep questions first, more on Show more, and filters to the gaps", async () => {
     search = "tab=prep";
     const user = userEvent.setup();
     const questions = Array.from({ length: 6 }, (_, index) => ({ text: `Question ${index + 1}?`, requirement_id: index, fact_ids: [], gap: index === 5, framing: "" }));
     renderWithApi(<CampaignView id="c1" />, routes(detail({ prep: { questions, ask_them: [], removed_by_reason: {} } })) as never);
-    expect(await screen.findByText("Question 4?")).toBeInTheDocument();
-    expect(screen.queryByText("Question 5?")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(await screen.findByText("Question 3?")).toBeInTheDocument();
+    expect(screen.queryByText("Question 4?")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 3 more" }));
     expect(screen.getByText("Question 6?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Gaps in your record/ }));
     expect(screen.queryByText("Question 1?")).not.toBeInTheDocument();

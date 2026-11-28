@@ -1,14 +1,12 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { FootLine } from "@/components/shell/FootLine";
 import { applicationsQuery } from "@/features/applications/queries";
 import { meQuery } from "@/features/auth/queries";
 import { CampaignView } from "@/features/campaigns/CampaignView";
 import { campaignQuery, packetQuery } from "@/features/campaigns/queries";
 import { recorderQuery } from "@/features/recorder/queries";
 import { serverApi } from "@/lib/api/server";
-import { INDEPENDENCE_STATEMENT } from "@/lib/product";
 import { makeQueryClient } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Campaign" };
@@ -34,13 +32,10 @@ export default async function CampaignRoute({ params }: Props) {
   const packetId = queryClient.getQueryData(campaignQuery(api, id).queryKey)?.packet?.id;
   if (packetId !== undefined) await queryClient.prefetchQuery(packetQuery(api, packetId));
   return (
-    <>
-      <div className="container page">
-        <HydrationBoundary state={dehydrate(queryClient)}>
-          <CampaignView id={id} />
-        </HydrationBoundary>
-      </div>
-      <FootLine>{INDEPENDENCE_STATEMENT}</FootLine>
-    </>
+    <div className="container page">
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <CampaignView id={id} />
+      </HydrationBoundary>
+    </div>
   );
 }

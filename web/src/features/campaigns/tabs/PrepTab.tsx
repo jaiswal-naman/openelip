@@ -11,7 +11,7 @@ import type { CampaignDetail } from "../queries";
 import pk from "./packet.module.css";
 
 // A panel lists this many before "Show more", so the tab fits the screen (no long pages)
-const FIRST = 4;
+const FIRST = 3;
 
 const PrepGlyph = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { CrewPlate } from "@/components/ui/CrewPlate";
+import { CrewMark } from "@/components/ui/CrewPlate";
 import { Pill } from "@/components/ui/Pill";
 import { CompanyBadge } from "@/components/ui/CompanyBadge";
 import { Tag } from "@/components/ui/Tag";
@@ -16,7 +16,7 @@ import { RecordStatusMenu } from "@/features/applications/RecordStatusMenu";
 import { recorderQuery } from "@/features/recorder/queries";
 import { useApi } from "@/lib/api/context";
 import { describeFailure } from "@/lib/api/problems";
-import { CAMPAIGN_STAGE_LABELS, CLOSED_REASON_LABELS, PAUSE_LABELS, scamSignalText } from "@/lib/labels";
+import { AGENT_ROLE_LABELS, CAMPAIGN_STAGE_LABELS, CLOSED_REASON_LABELS, PAUSE_LABELS, scamSignalText } from "@/lib/labels";
 import { type PacketRecord, packetRecord } from "./approvals";
 import { BudgetBar, ChecksMeter } from "./ChecksMeter";
 import { CancelDialog } from "./CancelDialog";
@@ -27,6 +27,16 @@ import head from "./header.module.css";
 const usd = (value: string) => Number(value).toFixed(2);
 
 type Cell = { label: string; value: ReactNode; alert?: boolean };
+
+/** An agent in a strip cell (design .who): its mark and its name. */
+function Who({ role }: { role: string }) {
+  return (
+    <span className={head.who}>
+      <CrewMark role={role} />
+      {AGENT_ROLE_LABELS[role] ?? role}
+    </span>
+  );
+}
 
 const PauseGlyph = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
@@ -62,15 +72,15 @@ function statusCells(campaign: CampaignDetail, record: PacketRecord | null): Cel
     },
   ];
   // Who has the next step: an agent, or no cell at all. When the person has it, the approval cell below says so.
-  if (!closed && !waiting && campaign.next_step !== null) cells.push({ label: "Next step", value: <CrewPlate role={campaign.next_step.agent_role} /> });
+  if (!closed && !waiting && campaign.next_step !== null) cells.push({ label: "Next step", value: <Who role={campaign.next_step.agent_role} /> });
   const drawnBy = campaign.packet === null ? undefined : campaign.steps.find((step) => step.step_key === "packet_draft" && step.status === "done");
-  if (drawnBy !== undefined) cells.push({ label: "Drawn by", value: <CrewPlate role={drawnBy.agent_role} /> });
+  if (drawnBy !== undefined) cells.push({ label: "Drawn by", value: <Who role={drawnBy.agent_role} /> });
   if (record?.checks != null) {
     cells.push({
       label: "Checked by",
       value: (
         <>
-          <CrewPlate role="guardian" />
+          <Who role="guardian" />
           <ChecksMeter passed={record.checks.passed} total={record.checks.total} />
           <span className={head.small} aria-hidden="true">
             {record.checks.passed} of {record.checks.total} checks passed
@@ -177,17 +187,17 @@ export function CampaignHeader({ campaign, applicationId, onReview }: { campaign
             )}
             {paused ? (
               campaign.pause_reason === "budget_exhausted" ? null : (
-                <Button variant={review ? "quiet" : "primary"} size="sm" isPending={control.resume.isPending} onPress={() => control.resume.mutate()}>
+                <Button variant={review ? "secondary" : "primary"} size="sm" isPending={control.resume.isPending} onPress={() => control.resume.mutate()}>
                   {campaign.pause_reason === "scam_suspected" ? "Resume anyway" : "Resume"}
                 </Button>
               )
             ) : (
-              <Button variant="quiet" size="sm" isPending={control.pause.isPending} onPress={() => control.pause.mutate()}>
+              <Button variant="secondary" size="sm" isPending={control.pause.isPending} onPress={() => control.pause.mutate()}>
                 <PauseGlyph />
                 Pause
               </Button>
             )}
-            <CancelDialog campaignId={campaign.id} stage={campaign.stage} variant="quiet" />
+            <CancelDialog campaignId={campaign.id} stage={campaign.stage} variant="secondary" />
             {applicationId !== null && <RecordStatusMenu applicationId={applicationId} title={campaign.job.title} />}
           </div>
         )}
