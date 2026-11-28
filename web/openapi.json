@@ -255,6 +255,48 @@
         }
       }
     },
+    "/v1/logos/{sha256}": {
+      "get": {
+        "summary": "Company Logo",
+        "description": "A company's logo as this server stored it: a PNG it decoded and re-encoded itself from the company's own site,\nat most 128 pixels a side. Public, like the job index; the URL is company_logo_url. 404 when there is none.",
+        "operationId": "company_logo_v1_logos__sha256__get",
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Sha256"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/codes": {
       "post": {
         "summary": "Request Code",
@@ -822,7 +864,7 @@
     "/v1/privacy/deletion": {
       "post": {
         "summary": "Delete Account",
-        "description": "Close the caller's account at once and queue the erasure of everything about them. Needs a fresh emailed code.\n\nThe Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once\nthis has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:\na wrong code must be counted, and an error raised inside the transaction would roll the count back.",
+        "description": "Close the caller's account at once and queue the erasure of everything about them. Server mode needs a fresh\nemailed code; local mode, which has no sign-in and no mailbox, needs the owner to type DELETE (DECISIONS 4).\n\nThe Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once\nthis has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:\na wrong code must be counted, and an error raised inside the transaction would roll the count back.",
         "operationId": "delete_account_v1_privacy_deletion_post",
         "parameters": [
           {
@@ -7653,6 +7695,17 @@
             "title": "Company Name",
             "x-untrusted-text": true
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "from_introduction": {
             "type": "boolean",
             "title": "From Introduction"
@@ -7728,6 +7781,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "from_introduction",
           "paused_at",
           "pause_reason",
@@ -12496,6 +12550,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "location_raw": {
             "anyOf": [
               {
@@ -12616,6 +12681,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "location_raw",
           "country",
           "city",
@@ -12670,6 +12736,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "pay": {
             "anyOf": [
               {
@@ -12699,6 +12776,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "pay",
           "status",
           "last_verified_at"
@@ -12738,6 +12816,17 @@
           "company_name": {
             "type": "string",
             "title": "Company Name"
+          },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
           },
           "location_raw": {
             "anyOf": [
@@ -12894,6 +12983,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "location_raw",
           "country",
           "city",
@@ -12930,6 +13020,17 @@
             "title": "Company Name",
             "x-untrusted-text": true
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "apply_url": {
             "anyOf": [
               {
@@ -12948,6 +13049,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "apply_url"
         ],
         "title": "JobRef"
@@ -13193,6 +13295,17 @@
             "type": "string",
             "title": "Company Name"
           },
+          "company_logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logo Url"
+          },
           "pay": {
             "anyOf": [
               {
@@ -13313,6 +13426,7 @@
           "id",
           "title",
           "company_name",
+          "company_logo_url",
           "pay",
           "status",
           "last_verified_at",
@@ -14836,16 +14950,33 @@
       "PrivacyDeletionBody": {
         "properties": {
           "code": {
-            "type": "string",
-            "pattern": "^\\d{6}$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Code"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "DELETE"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm"
           }
         },
         "type": "object",
-        "required": [
-          "code"
-        ],
-        "title": "PrivacyDeletionBody"
+        "title": "PrivacyDeletionBody",
+        "description": "Server mode: the emailed six-digit code, as at sign-in. Local mode (no sign-in, no mailbox): confirm, the word\nDELETE typed by the owner. Each mode takes its own field and refuses the other (DECISIONS 4)."
       },
       "PrivacyDownload": {
         "properties": {
@@ -15087,6 +15218,48 @@
         ],
         "title": "ProviderTerms",
         "description": "What one model provider receives and says it keeps, as the AI processing wording shows it (TRU-05)."
+      },
+      "ProviderTermsFacts": {
+        "properties": {
+          "read_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Read On"
+          },
+          "trains_on_data": {
+            "type": "boolean",
+            "title": "Trains On Data"
+          },
+          "log_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Retention Days"
+          },
+          "zero_data_retention": {
+            "type": "string",
+            "enum": [
+              "default",
+              "on_approval",
+              "not_stated"
+            ],
+            "title": "Zero Data Retention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "read_on",
+          "trains_on_data",
+          "log_retention_days",
+          "zero_data_retention"
+        ],
+        "title": "ProviderTermsFacts",
+        "description": "A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They\nrestate retention_note, which is the wording people agree to; nothing here is checked against the provider."
       },
       "ReasonCount": {
         "properties": {
@@ -17484,6 +17657,34 @@
             },
             "type": "array",
             "title": "Tasks"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Classes"
+          },
+          "retention_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Note"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTermsFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17492,7 +17693,10 @@
           "kind",
           "purpose",
           "receives",
-          "tasks"
+          "tasks",
+          "data_classes",
+          "retention_note",
+          "terms"
         ],
         "title": "Subprocessor"
       },

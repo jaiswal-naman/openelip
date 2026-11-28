@@ -28,6 +28,7 @@ QUERY_VECTOR = [1.0] + [0.0] * 383
 JOB_KEYS = {
     "id", "title", "company_name", "location_raw", "country", "city", "work_arrangements", "is_remote",
     "employment_type", "pay", "apply_url", "source", "status", "posted_at", "last_verified_at", "content_version",
+    "company_logo_url",
 }  # fmt: skip
 
 

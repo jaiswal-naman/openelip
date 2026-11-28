@@ -9,17 +9,17 @@ The models are the contract: the web types are generated from them.
 """
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Connection, text
 
-from app.platform import config, db, log, sessions
+from app.platform import config, db, local, log, sessions
 from app.platform.api import Envelope, envelope
 from app.platform.errors import ApiError
 from app.platform.idempotency import Write, idempotent
@@ -43,12 +43,25 @@ RECEIVES = {
 }
 
 
+class ProviderTermsFacts(BaseModel):
+    """A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They
+    restate retention_note, which is the wording people agree to; nothing here is checked against the provider."""
+
+    read_on: date  # the day the terms were read
+    trains_on_data: bool  # false: API data is not used for training unless the account agrees
+    log_retention_days: int | None  # how long real-time calls are kept by default; 0 not kept; null not one number
+    zero_data_retention: Literal["default", "on_approval", "not_stated"]
+
+
 class Subprocessor(BaseModel):
     name: str
     kind: str  # "model_provider" or "email"
     purpose: str
     receives: str  # in plain words, what is sent to it
     tasks: list[str]  # the model tasks it serves; empty for an email host
+    data_classes: list[str]  # the classes of data its tasks send (AI_SYSTEM 2.6), sorted; empty for an email host
+    retention_note: str | None  # the provider's own note from config/models.toml; null for an email host
+    terms: ProviderTermsFacts | None  # null for an email host and for a provider the file gives no terms (a local one)
 
 
 class Subprocessors(BaseModel):
@@ -64,6 +77,7 @@ def _model_providers(settings: config.Settings) -> list[Subprocessor]:
     items = []
     for routes in by_provider.values():
         classes = dict.fromkeys(r.data_class for r in routes)
+        terms = routes[0].terms
         items.append(
             Subprocessor(
                 name=routes[0].label,
@@ -71,6 +85,9 @@ def _model_providers(settings: config.Settings) -> list[Subprocessor]:
                 purpose=" ".join(r.description for r in routes),
                 receives=" ".join([*(RECEIVES[c] for c in classes), routes[0].retention_note]),
                 tasks=[r.task for r in routes],
+                data_classes=sorted(classes),
+                retention_note=routes[0].retention_note,
+                terms=None if terms is None else ProviderTermsFacts.model_validate(terms, from_attributes=True),
             )
         )
     return sorted(items, key=lambda item: item.name)
@@ -84,6 +101,9 @@ def _email_host(settings: config.Settings) -> Subprocessor:
         purpose="Delivers the sign-in codes this installation emails.",
         receives="Email addresses and the sign-in codes sent to them.",
         tasks=[],
+        data_classes=[],
+        retention_note=None,
+        terms=None,
     )
 
 
@@ -130,7 +150,11 @@ class PrivacyDeletion(PrivacyRequest):
 
 
 class PrivacyDeletionBody(BaseModel):
-    code: str = Field(pattern=r"^\d{6}$")  # the emailed code, as at sign-in
+    """Server mode: the emailed six-digit code, as at sign-in. Local mode (no sign-in, no mailbox): confirm, the word
+    DELETE typed by the owner. Each mode takes its own field and refuses the other (DECISIONS 4)."""
+
+    code: str | None = Field(default=None, pattern=r"^\d{6}$")
+    confirm: Literal["DELETE"] | None = None
 
 
 # The caller's own request. Row-level security allows no other, and the query names the person as well.
@@ -215,16 +239,35 @@ def download_export(request_id: UUID, principal: Signed) -> Response:
     )
 
 
+def _confirmation(body: PrivacyDeletionBody, request: Request) -> str | None:
+    """The code to check, or None for local mode's typed DELETE. 422 when the body holds the other mode's field or
+    neither. Local mode also answers only at this computer's own name (local.local_only), as its other routes do."""
+    local_mode = config.get().app_mode == "local"
+    if local_mode:
+        local.local_only(request)
+    wanted, other = ("confirm", "code") if local_mode else ("code", "confirm")
+    issues = []
+    if getattr(body, wanted) is None:
+        issues.append({"field": wanted, "issue": "required in this mode"})
+    if getattr(body, other) is not None:
+        issues.append({"field": other, "issue": "not used in this mode"})
+    if issues:
+        raise ApiError(422, "validation_failed", "One or more fields are invalid.", {"fields": issues})
+    return body.code
+
+
 @router.post("/deletion", status_code=202, response_model=Envelope[PrivacyDeletion])
-def delete_account(body: PrivacyDeletionBody, write: Idempotent) -> Response:
-    """Close the caller's account at once and queue the erasure of everything about them. Needs a fresh emailed code.
+def delete_account(body: PrivacyDeletionBody, http: Request, write: Idempotent) -> Response:
+    """Close the caller's account at once and queue the erasure of everything about them. Server mode needs a fresh
+    emailed code; local mode, which has no sign-in and no mailbox, needs the owner to type DELETE (DECISIONS 4).
 
     The Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once
     this has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:
     a wrong code must be counted, and an error raised inside the transaction would roll the count back.
     """
+    code = _confirmation(body, http)
     with db.transaction(write.user_id) as conn:
-        outcome = deletion.request_deletion(conn, write.user_id, body.code)
+        outcome = deletion.request_deletion(conn, write.user_id, code)
         answer = None
         if not isinstance(outcome, int):
             request = _read_request(conn, write.user_id, outcome.request_id)
@@ -233,7 +276,12 @@ def delete_account(body: PrivacyDeletionBody, write: Idempotent) -> Response:
     if isinstance(outcome, int):  # the wrong try was counted and committed above; refuse it now
         log.event("privacy.deletion_requested", outcome="code_invalid")
         raise ApiError(401, "code_invalid", "That code does not match or has expired.", {"attempts_remaining": outcome})
-    log.event("privacy.deletion_requested", outcome="accepted", data_request_id=outcome.request_id)
+    log.event(
+        "privacy.deletion_requested",
+        outcome="accepted",
+        typed_confirmation=code is None,
+        data_request_id=outcome.request_id,
+    )
     response = JSONResponse(envelope(answer), status_code=202)
     response.delete_cookie(sessions.COOKIE_NAME, **sessions.cookie_options())
     return response

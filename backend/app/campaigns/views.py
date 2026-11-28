@@ -19,6 +19,7 @@ from sqlalchemy import Connection, text
 from app.apply import api as apply
 from app.guardian import api as guardian
 from app.hiring import api as hiring
+from app.ingest import api as ingest
 from app.platform import outbox
 from app.platform.errors import ApiError
 
@@ -154,10 +155,11 @@ def usd(micro: int) -> str:
 
 # ---- reading rows ----------------------------------------
 
-_CARD = """SELECT c.id, c.user_id, c.job_id, c.stage::text AS stage, c.paused_at,
+_CARD = f"""SELECT c.id, c.user_id, c.job_id, c.stage::text AS stage, c.paused_at,
                   c.closed_reason::text AS closed_reason,
                   c.closed_at, c.budget_microusd, c.follow_up_after_days, c.follow_up_email, c.introduction_id,
                   c.created_at, c.updated_at, j.title, j.company_name, j.apply_url,
+                  {ingest.logo_sha_sql("j.source_id")} AS logo_sha,
                   GREATEST(c.updated_at, (SELECT max(a.created_at) FROM agent_actions a WHERE a.campaign_id = c.id))
                       AS last_activity_at
            FROM campaigns c JOIN jobs j ON j.id = c.job_id"""
@@ -287,6 +289,7 @@ def _card(row: Any, facts: _Facts) -> dict[str, Any]:
         "id": row.id,
         "title": row.title,
         "company_name": row.company_name,
+        "company_logo_url": ingest.logo_url(row.logo_sha),
         "from_introduction": row.introduction_id is not None,
         "paused_at": row.paused_at,
         "pause_reason": reason,
@@ -465,7 +468,13 @@ def detail(conn: Connection, user_id: UUID, campaign_id: UUID) -> dict[str, Any]
         )
     return {
         "id": row.id,
-        "job": {"id": row.job_id, "title": row.title, "company_name": row.company_name, "apply_url": row.apply_url},
+        "job": {
+            "id": row.job_id,
+            "title": row.title,
+            "company_name": row.company_name,
+            "company_logo_url": ingest.logo_url(row.logo_sha),
+            "apply_url": row.apply_url,
+        },
         "stage": row.stage,
         "from_introduction": row.introduction_id is not None,
         "introduction": introduction,

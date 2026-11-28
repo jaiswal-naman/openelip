@@ -37,6 +37,7 @@ class Card(BaseModel):
     id: UUID
     title: str = Field(json_schema_extra=UNTRUSTED)
     company_name: str = Field(json_schema_extra=UNTRUSTED)
+    company_logo_url: str | None  # the company's own logo from this origin (GET /v1/logos/{sha256}), or null
     from_introduction: bool
     paused_at: datetime | None
     pause_reason: Literal["candidate", "budget_exhausted", "scam_suspected"] | None
@@ -60,6 +61,7 @@ class JobRef(BaseModel):
     id: int
     title: str = Field(json_schema_extra=UNTRUSTED)
     company_name: str = Field(json_schema_extra=UNTRUSTED)
+    company_logo_url: str | None  # as on the card
     apply_url: str | None = Field(json_schema_extra=UNTRUSTED)
 
 

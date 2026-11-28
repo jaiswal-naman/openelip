@@ -24,6 +24,7 @@ from tests.campaigns.factories import (
     make_step,
 )
 from tests.conftest import DATA_TABLES
+from tests.ingest.logo_factory import give_logo
 from tests.match.factories import make_job, make_user
 from tests.p5_factories import make_packet
 
@@ -133,6 +134,7 @@ def test_a_card_has_the_api_fields_and_the_closed_column_holds_the_fifty_newest_
         "id",
         "title",
         "company_name",
+        "company_logo_url",
         "from_introduction",
         "paused_at",
         "pause_reason",
@@ -143,6 +145,17 @@ def test_a_card_has_the_api_fields_and_the_closed_column_holds_the_fifty_newest_
     }
     assert card["title"] == "Site Reliability Engineer" and card["company_name"] == "Lumen Grid"
     assert card["from_introduction"] is False and card["pending_approvals"] == 0
+
+
+def test_a_card_and_the_detail_carry_the_companys_logo_once_one_is_stored(engine, clean):
+    ada = Person(engine)
+    campaign = ada.campaign()
+    assert cards_of(ada.read(api.board), "researching")[0]["company_logo_url"] is None
+    with engine.begin() as c:
+        job = c.execute(text("SELECT job_id FROM campaigns WHERE id = :c"), {"c": campaign}).scalar_one()
+        url = give_logo(c, job)
+    assert cards_of(ada.read(api.board), "researching")[0]["company_logo_url"] == url
+    assert ada.read(api.detail, campaign)["job"]["company_logo_url"] == url
 
 
 def test_a_person_with_no_campaigns_gets_empty_columns(engine, clean):
@@ -409,7 +422,7 @@ def test_the_detail_shape_has_exactly_the_index_fields(engine, clean):
         "follow_up_email", "created_at", "server_time", "steps", "dossier", "fit", "packet", "prep", "follow_ups",
         "pending_approvals",
     }  # fmt: skip
-    assert set(detail["job"]) == {"id", "title", "company_name", "apply_url"}
+    assert set(detail["job"]) == {"id", "title", "company_name", "company_logo_url", "apply_url"}
     assert set(detail["steps"][0]) == {"step_key", "agent_role", "status", "due_at", "error_code", "todo", "text"}
 
 

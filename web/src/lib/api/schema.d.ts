@@ -84,6 +84,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/logos/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Logo
+         * @description A company's logo as this server stored it: a PNG it decoded and re-encoded itself from the company's own site,
+         *     at most 128 pixels a side. Public, like the job index; the URL is company_logo_url. 404 when there is none.
+         */
+        get: operations["company_logo_v1_logos__sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/codes": {
         parameters: {
             query?: never;
@@ -338,7 +359,8 @@ export interface paths {
         put?: never;
         /**
          * Delete Account
-         * @description Close the caller's account at once and queue the erasure of everything about them. Needs a fresh emailed code.
+         * @description Close the caller's account at once and queue the erasure of everything about them. Server mode needs a fresh
+         *     emailed code; local mode, which has no sign-in and no mailbox, needs the owner to type DELETE (DECISIONS 4).
          *
          *     The Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once
          *     this has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:
@@ -2401,6 +2423,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** From Introduction */
             from_introduction: boolean;
             /** Paused At */
@@ -3815,6 +3839,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Location Raw */
             location_raw: string | null;
             /** Country */
@@ -3870,6 +3896,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             pay: components["schemas"]["app__match__routes__PayRange"] | null;
             /**
              * Status
@@ -3899,6 +3927,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Location Raw */
             location_raw: string | null;
             /** Country */
@@ -3949,6 +3979,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             /** Apply Url */
             apply_url: string | null;
         };
@@ -4043,6 +4075,8 @@ export interface components {
             title: string;
             /** Company Name */
             company_name: string;
+            /** Company Logo Url */
+            company_logo_url: string | null;
             pay: components["schemas"]["app__match__routes__PayRange"] | null;
             /**
              * Status
@@ -4569,10 +4603,16 @@ export interface components {
             format: string | null;
             revoked: components["schemas"]["PrivacyRevoked"];
         };
-        /** PrivacyDeletionBody */
+        /**
+         * PrivacyDeletionBody
+         * @description Server mode: the emailed six-digit code, as at sign-in. Local mode (no sign-in, no mailbox): confirm, the word
+         *     DELETE typed by the owner. Each mode takes its own field and refuses the other (DECISIONS 4).
+         */
         PrivacyDeletionBody: {
             /** Code */
-            code: string;
+            code?: string | null;
+            /** Confirm */
+            confirm?: "DELETE" | null;
         };
         /** PrivacyDownload */
         PrivacyDownload: {
@@ -4684,6 +4724,27 @@ export interface components {
             data_classes: string[];
             /** Retention Note */
             retention_note: string;
+        };
+        /**
+         * ProviderTermsFacts
+         * @description A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They
+         *     restate retention_note, which is the wording people agree to; nothing here is checked against the provider.
+         */
+        ProviderTermsFacts: {
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /** Trains On Data */
+            trains_on_data: boolean;
+            /** Log Retention Days */
+            log_retention_days: number | null;
+            /**
+             * Zero Data Retention
+             * @enum {string}
+             */
+            zero_data_retention: "default" | "on_approval" | "not_stated";
         };
         /** ReasonCount */
         ReasonCount: {
@@ -5485,6 +5546,11 @@ export interface components {
             receives: string;
             /** Tasks */
             tasks: string[];
+            /** Data Classes */
+            data_classes: string[];
+            /** Retention Note */
+            retention_note: string | null;
+            terms: components["schemas"]["ProviderTermsFacts"] | null;
         };
         /** Subprocessors */
         Subprocessors: {
@@ -5754,6 +5820,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_JobDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_logo_v1_logos__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
                 };
             };
             /** @description Validation Error */

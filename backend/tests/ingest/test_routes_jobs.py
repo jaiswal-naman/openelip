@@ -23,7 +23,7 @@ OLD_JOB_KEYS = {
     "id", "title", "company_name", "location_raw", "country", "city", "is_remote", "apply_url", "posted_at",
     "last_verified_at", "content_version",
 }  # fmt: skip
-JOB_KEYS = OLD_JOB_KEYS | {"work_arrangements", "employment_type", "pay", "source", "status"}
+JOB_KEYS = OLD_JOB_KEYS | {"work_arrangements", "employment_type", "pay", "source", "status", "company_logo_url"}
 DETAIL_KEYS = JOB_KEYS | {"description", "closed_at", "requirements_version", "requirements"}
 STATS_KEYS = {
     "open_postings", "open_unique_jobs", "open_unique_jobs_india", "open_unique_jobs_remote", "closed_postings",
@@ -100,6 +100,7 @@ def test_a_listed_job_keeps_the_old_keys_and_carries_its_source_and_when_it_was_
         assert job["source"] == {"ats": "greenhouse", "board": "northwind"}
         assert job["status"] == "open" and job["work_arrangements"] == [] and job["is_remote"] is None
         assert job["pay"] is None and job["employment_type"] == "unknown"
+        assert job["company_logo_url"] is None  # no domain is known for this invented board: null, never an error
         assert job["last_verified_at"].endswith("Z")  # RFC 3339 in UTC (API.md 1.4)
         datetime.fromisoformat(job["last_verified_at"])
 
