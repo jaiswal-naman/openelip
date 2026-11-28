@@ -1221,6 +1221,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/control/evals/suites/{suite}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suite History
+         * @description Every finished run of one suite, newest first, each as the scoreboard shows its latest one: a score over time.
+         *     A replay run is a wiring check (mode "replay"), so a chart must say so; nothing here is computed. 404 for a suite
+         *     the scoreboard does not show (unknown, the wind tunnel, the harness checks).
+         */
+        get: operations["suite_history_v1_control_evals_suites__suite__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/control/evals/runs/{eval_run_id}": {
         parameters: {
             query?: never;
@@ -3269,6 +3291,17 @@ export interface components {
             /** Success */
             success: boolean;
             data: components["schemas"]["Subprocessors"] | null;
+            error: components["schemas"]["ErrorBody"] | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[SuiteHistory] */
+        Envelope_SuiteHistory_: {
+            /** Success */
+            success: boolean;
+            data: components["schemas"]["SuiteHistory"] | null;
             error: components["schemas"]["ErrorBody"] | null;
             /** Meta */
             meta: {
@@ -5465,6 +5498,15 @@ export interface components {
             /** Suite */
             suite: string;
             result: components["schemas"]["SuiteResult"] | null;
+        };
+        /** SuiteHistory */
+        SuiteHistory: {
+            /** Suite */
+            suite: string;
+            /** Results */
+            results: components["schemas"]["SuiteResult"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** SuiteResult */
         SuiteResult: {
@@ -7984,6 +8026,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Scoreboard_"];
+                };
+            };
+        };
+    };
+    suite_history_v1_control_evals_suites__suite__history_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                suite: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SuiteHistory_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

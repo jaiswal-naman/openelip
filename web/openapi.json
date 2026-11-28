@@ -3968,6 +3968,75 @@
         }
       }
     },
+    "/v1/control/evals/suites/{suite}/history": {
+      "get": {
+        "summary": "Suite History",
+        "description": "Every finished run of one suite, newest first, each as the scoreboard shows its latest one: a score over time.\nA replay run is a wiring check (mode \"replay\"), so a chart must say so; nothing here is computed. 404 for a suite\nthe scoreboard does not show (unknown, the wind tunnel, the harness checks).",
+        "operationId": "suite_history_v1_control_evals_suites__suite__history_get",
+        "parameters": [
+          {
+            "name": "suite",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Suite"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SuiteHistory_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/control/evals/runs/{eval_run_id}": {
       "get": {
         "summary": "Run Detail",
@@ -10784,6 +10853,47 @@
         ],
         "title": "Envelope[Subprocessors]"
       },
+      "Envelope_SuiteHistory_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuiteHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[SuiteHistory]"
+      },
       "Envelope_TailoredView_": {
         "properties": {
           "success": {
@@ -17430,6 +17540,39 @@
           "result"
         ],
         "title": "Suite"
+      },
+      "SuiteHistory": {
+        "properties": {
+          "suite": {
+            "type": "string",
+            "title": "Suite"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SuiteResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suite",
+          "results",
+          "next_cursor"
+        ],
+        "title": "SuiteHistory"
       },
       "SuiteResult": {
         "properties": {
