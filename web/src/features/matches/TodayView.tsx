@@ -115,7 +115,13 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
   return (
     <div className={styles.today}>
       {heading !== null ? (
-        <TitleBlock eyebrow={eyebrow} title={heading.title} lines={<p className={styles.viewLead}>{heading.lead}</p>} />
+        <header className={styles.viewHead}>
+          <p className="t-label t-eyebrow">{eyebrow}</p>
+          <div className={styles.viewTitle}>
+            <h1 className="t-page">{heading.title}</h1>
+            <p className={styles.viewLead}>{heading.lead}</p>
+          </div>
+        </header>
       ) : (
       <TitleBlock
         eyebrow="Today"

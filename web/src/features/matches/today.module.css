@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: calc(16px - var(--sp-24)); /* the design keeps the tabs 16px above the view */
+  margin-bottom: 16px; /* the design keeps the tabs 16px above the view */
 }
 
 .tabList {
@@ -116,8 +116,28 @@
   color: var(--on-primary);
 }
 
+.viewHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: -8px; /* the design keeps the heading 16px above the tabs */
+}
+
+.viewTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.viewTitle h1 {
+  margin: 0;
+}
+
 .viewLead {
-  max-width: 560px;
+  max-width: 540px;
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
 }
