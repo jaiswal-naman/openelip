@@ -554,7 +554,7 @@ sequenceDiagram
   W->>PG: data_requests completed
 ```
 
-1. A fresh emailed code is required, so a stolen session alone cannot delete an account. From then on, sign-in fails and every selection skips it.
+1. In server mode a fresh emailed code is required, so a stolen session alone cannot delete an account. Local mode (one owner on their own computer, no sign-in and no mailbox) instead has the owner type `DELETE`, on a request that must be addressed to the computer itself (the local-mode Host check); the request carries no code, and the deletion code path refuses a missing code in any other mode. From then on, sign-in fails and every selection skips it.
 2. `erase_user(user_id, request_id)` runs in the worker as `app_worker`, the only role allowed to call it, and sets `app.maintenance` for its own transaction so append-only rows can go. Rows cascade or lose their reference as DATA_MODEL.md section 7.2 lists; file bytes are columns and go with their rows, and the person's graph checkpoints go through delete triggers (5.9) (TRU-02, invariant 7). There is no keyed-hash tombstone.
 3. `data_requests.subject_user_id` keeps the bare id to record the request. The ledger file on its own volume lets a restore of an older backup re-run erasure (10.5). Copies made outside the system are beyond reach, and `/trust` says so (owner decision G3, needs legal advice).
 

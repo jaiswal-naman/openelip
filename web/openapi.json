@@ -822,7 +822,7 @@
     "/v1/privacy/deletion": {
       "post": {
         "summary": "Delete Account",
-        "description": "Close the caller's account at once and queue the erasure of everything about them. Needs a fresh emailed code.\n\nThe Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once\nthis has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:\na wrong code must be counted, and an error raised inside the transaction would roll the count back.",
+        "description": "Close the caller's account at once and queue the erasure of everything about them. Server mode needs a fresh\nemailed code; local mode, which has no sign-in and no mailbox, needs the owner to type DELETE (DECISIONS 4).\n\nThe Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once\nthis has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:\na wrong code must be counted, and an error raised inside the transaction would roll the count back.",
         "operationId": "delete_account_v1_privacy_deletion_post",
         "parameters": [
           {
@@ -14836,16 +14836,33 @@
       "PrivacyDeletionBody": {
         "properties": {
           "code": {
-            "type": "string",
-            "pattern": "^\\d{6}$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Code"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "DELETE"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm"
           }
         },
         "type": "object",
-        "required": [
-          "code"
-        ],
-        "title": "PrivacyDeletionBody"
+        "title": "PrivacyDeletionBody",
+        "description": "Server mode: the emailed six-digit code, as at sign-in. Local mode (no sign-in, no mailbox): confirm, the word\nDELETE typed by the owner. Each mode takes its own field and refuses the other (DECISIONS 4)."
       },
       "PrivacyDownload": {
         "properties": {

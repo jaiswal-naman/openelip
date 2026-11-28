@@ -572,7 +572,7 @@ Eval runs are started by CI and the command line, not by the API.
 | POST | `/v1/privacy/exports` | Request a machine-readable export of all the caller's data; `202` | C | TRU-01 | 2 |
 | GET | `/v1/privacy/requests/{request_id}` | Status of an export or deletion | C | TRU-01, TRU-02 | 2 |
 | GET | `/v1/privacy/requests/{request_id}/download` | The export archive (`application/zip`), available for 7 days | C | TRU-01 | 2 |
-| POST | `/v1/privacy/deletion` | Delete the account and everything about the person in every store the project controls; confirmed with a fresh emailed `code`; `202` | C | TRU-02 | 2 |
+| POST | `/v1/privacy/deletion` | Delete the account and everything about the person in every store the project controls; confirmed with a fresh emailed `code` in server mode, or with `confirm: "DELETE"` typed by the owner in local mode; `202` | C | TRU-02 | 2 |
 | GET | `/v1/privacy/audit-log` | Every automated decision and every agent or outside-agent action about the caller, including refused agent-token calls; filter `?agent_token_id=`, `?campaign_id=` | C | TRU-03, NET-03, GRD-02 | 2 |
 | GET | `/v1/privacy/subprocessors` | Model providers and sub-processors configured on this installation, with what each receives, the classes of data, the provider's `retention_note` and its terms as fields (`terms`, below; read by the public `/trust` page) | P | TRU-04, TRU-05 | 1 |
 
@@ -1985,7 +1985,9 @@ Response `202`:
 }
 ```
 
-The code is checked against `login_codes` and consumed; a wrong code returns `401 code_invalid`. After this response the session cookie gets `401`. An organization owner who is the only owner and has no admin to take over must close the organization first (`409 conflict`, `details.state: "sole_owner"`). Legal retention rules for a hosted service are owner decision G3.
+The code is checked against `login_codes` and consumed; a wrong code returns `401 code_invalid`. After this response the session cookie gets `401`.
+
+**Local mode** (1.2, owner decision of 2026-11-29) has no sign-in code and no mailbox (the owner's address is the reserved `owner@example.test`), so the owner confirms by typing the word: `{"confirm": "DELETE"}`, exactly that, in capitals. Each mode takes only its own field: in local mode a body without `confirm`, or with a `code`, is `422 validation_failed` naming the field (`issue` `required in this mode` or `not used in this mode`), and in server mode `confirm` is refused the same way, so typing DELETE never replaces the emailed code there. A local-mode request also answers only at `localhost`, `127.0.0.1` or `[::1]` (`403 forbidden` otherwise), as the other local-mode routes do. Everything after the confirmation is the same in both modes: the account closes at once, every session is revoked, pending mail is cancelled, the erase job runs, the erasure ledger gets its line and the completeness tests cover it. The next `POST /v1/auth/local` after the erasure makes a new, empty owner. An organization owner who is the only owner and has no admin to take over must close the organization first (`409 conflict`, `details.state: "sole_owner"`). Legal retention rules for a hosted service are owner decision G3.
 
 ---
 

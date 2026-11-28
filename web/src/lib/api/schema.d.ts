@@ -338,7 +338,8 @@ export interface paths {
         put?: never;
         /**
          * Delete Account
-         * @description Close the caller's account at once and queue the erasure of everything about them. Needs a fresh emailed code.
+         * @description Close the caller's account at once and queue the erasure of everything about them. Server mode needs a fresh
+         *     emailed code; local mode, which has no sign-in and no mailbox, needs the owner to type DELETE (DECISIONS 4).
          *
          *     The Idempotency-Key is required (API.md 1.6) but not used to replay: the single-use code plays that part, and once
          *     this has worked the session is gone, so a retry cannot get here. Nothing runs inside write.run for the same reason:
@@ -4569,10 +4570,16 @@ export interface components {
             format: string | null;
             revoked: components["schemas"]["PrivacyRevoked"];
         };
-        /** PrivacyDeletionBody */
+        /**
+         * PrivacyDeletionBody
+         * @description Server mode: the emailed six-digit code, as at sign-in. Local mode (no sign-in, no mailbox): confirm, the word
+         *     DELETE typed by the owner. Each mode takes its own field and refuses the other (DECISIONS 4).
+         */
         PrivacyDeletionBody: {
             /** Code */
-            code: string;
+            code?: string | null;
+            /** Confirm */
+            confirm?: "DELETE" | null;
         };
         /** PrivacyDownload */
         PrivacyDownload: {
