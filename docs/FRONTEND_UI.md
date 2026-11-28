@@ -775,6 +775,8 @@ Example content.
 
 Bars are SVG with the percentage printed beside them; colour shifts to amber above 80% and red at 100%, and the words "near limit" or "budget reached" appear too. Ledger figures are labelled as measured operational data, not eval results (invariant 8). **Requirements.** GRD-05, PLT-04.
 
+**As built** (`features/control/CostsView.tsx`): two tables, By month and By task, with no month picker; a campaign's own cost against its budget is in that campaign's header. The API's per-campaign costs (`GET /v1/control/costs/campaigns`) have no table on this page yet.
+
 ### 3.22 Home (`/`)
 
 **Purpose.** Explain the product plainly and honestly. **Who.** Anyone. **Data.** `/v1/control` (published eval summary, optional), static content. Sections: what it does for candidates and employers; the invariants in plain words; "what works today" listing only shipped features; links to `/jobs`, `/trust`, the repository; a footer stating independence ("Independent open-source project. Not affiliated with Elip."). No quality or performance number unless a recorded eval run produced it, linked to that run; any operational figure is labelled as measured from the ledgers (EVL-05). **Requirements.** DOC-01 (statement), EVL-05.
