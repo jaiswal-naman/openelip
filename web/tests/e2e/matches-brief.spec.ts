@@ -134,14 +134,15 @@ test.describe("the matches and morning brief demo", () => {
       await page.getByRole("tab", { name: /^Matches \(3\)$/ }).click();
       await expect(page).toHaveURL(/view=matches/);
       await expect(page.getByRole("article")).toHaveCount(3);
-      await expect(page.getByRole("article").first()).toContainText("Meets");
+      await expect(page.getByRole("article").first()).toContainText("required met");
       await expectNoViolationsInBothThemes(page);
     });
 
     await test.step("the posting the constraints removed is in Why not, labelled, and on no other page", async () => {
       await page.getByRole("tab", { name: "Why not" }).click();
       await expect(page).toHaveURL(/view=why-not/);
-      const filtered = page.getByRole("region", { name: "Filtered by your constraints (1)" });
+      await page.getByRole("button", { name: /^Filtered by your constraints/ }).click();
+      const filtered = page.getByRole("region", { name: "Filtered by your constraints" });
       await expect(filtered).toContainText(EXCLUDED);
       await expect(filtered).toContainText("Only jobs in the United States.");
       await expectNoViolationsInBothThemes(page);
