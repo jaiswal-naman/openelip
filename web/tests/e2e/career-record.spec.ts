@@ -141,7 +141,7 @@ const CASES: Case[] = [
   { path: "/app/record", state: "agreed", ready: (page) => page.getByRole("tab", { name: /^Facts/ }) },
   { path: "/app/record?tab=constraints", state: "agreed", ready: (page) => page.getByRole("heading", { level: 3, name: "Location" }) },
   { path: "/app/record?tab=log", state: "agreed", ready: (page) => page.getByRole("heading", { level: 2, name: "Change log" }) },
-  { path: "/app/settings?section=privacy", state: "agreed", ready: (page) => page.getByRole("button", { name: "Delete account" }) },
+  { path: "/app/settings?section=privacy", state: "agreed", ready: (page) => page.getByRole("button", { name: "Withdraw" }) },
 ];
 
 test.describe("the candidate pages", () => {
@@ -379,7 +379,7 @@ test.describe("the phase demo", () => {
       await account.click();
       await page.getByRole("menuitem", { name: "Settings" }).click();
       await expect(page).toHaveURL(/\/app\/settings\?section=privacy$/);
-      const ai = page.getByRole("region", { name: "AI processing", exact: true });
+      const ai = page.getByRole("tabpanel", { name: "AI processing", exact: true });
       await expect(ai).toContainText("You agreed on");
       await expect(ai.getByRole("button", { name: "Withdraw" })).toBeVisible();
       for (const scheme of SCHEMES) {
@@ -387,6 +387,8 @@ test.describe("the phase demo", () => {
         await expectNoViolations(page);
       }
 
+      await page.getByRole("tab", { name: /Export your data/ }).click();
+      await expect(page).toHaveURL(/\/app\/settings\?section=export$/);
       await page.getByRole("button", { name: "Export all data" }).click();
       const link = page.getByRole("link", { name: "Download your data (ZIP)" });
       await expect(link).toBeVisible({ timeout: 90_000 });
@@ -402,14 +404,16 @@ test.describe("the phase demo", () => {
     });
 
     await test.step("delete the account with a fresh emailed code, and land signed out", async () => {
+      await page.getByRole("tab", { name: /Delete your account/ }).click();
       await page.getByRole("button", { name: "Delete account" }).click();
-      const dialog = page.getByRole("dialog", { name: "Delete your account?" });
-      await expect(dialog).toContainText("Your hard constraints");
-      await expect(dialog).toContainText("cannot be reached by deletion");
-      await expect(dialog.getByRole("button", { name: "Delete my account" })).toHaveCount(0); // not before a code is sent
-      await dialog.getByRole("button", { name: "Send code" }).click();
-      await dialog.getByRole("textbox", { name: "Code from the email" }).fill(await freshCode(request, email, usedCodes));
-      await dialog.getByRole("button", { name: "Delete my account" }).click();
+      const confirm = page.getByRole("group", { name: "Delete your account and everything in it?" });
+      await confirm.getByText("What is removed, now").click();
+      await expect(confirm).toContainText("Your hard constraints");
+      await expect(confirm).toContainText("cannot be reached by deletion");
+      await expect(confirm.getByRole("button", { name: "Delete my account" })).toHaveCount(0); // not before a code is sent
+      await confirm.getByRole("button", { name: "Send code" }).click();
+      await confirm.getByRole("textbox", { name: "Code from the email" }).fill(await freshCode(request, email, usedCodes));
+      await confirm.getByRole("button", { name: "Delete my account" }).click();
 
       await expect(page).toHaveURL(/\/app\/settings\/deleted$/, { timeout: 30_000 });
       await expect(page.getByRole("heading", { level: 1, name: "Your account is deleted" })).toBeVisible();
