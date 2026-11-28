@@ -1,114 +1,141 @@
 "use client";
 
-import { Cell, Column, Row, Table, TableBody, TableHeader } from "react-aria-components";
+import Link from "next/link";
+import { useState } from "react";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { DataTable } from "@/components/ui/DataTable";
+import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
-import { EmptyState, ErrorState } from "@/components/ui/States";
-import { TitleBlock, type TitleCell } from "@/components/ui/TitleBlock";
-import ledger from "@/components/ui/ledger.module.css";
+import { StatTile, StatTiles } from "@/components/ui/StatTile";
+import { ErrorState } from "@/components/ui/States";
 import { ROLE_STATUS_LABELS } from "@/lib/labels";
-import { type RoleListItem, useMembership, useRoles } from "./api";
-import { CreateOrganization } from "./CreateOrganization";
+import { type RoleListItem, useMembership, useOrg, useRoles } from "./api";
+import { AnswerDeadline } from "./AnswerDeadline";
+import { CreateOrganization, type CreatedOrganization } from "./CreateOrganization";
+import { PlusGlyph } from "./glyphs";
+import { HiringHead } from "./HiringHead";
+import { OrgName } from "./HiringShell";
 import { Invitations } from "./Invitations";
-import styles from "./hiring.module.css";
+import styles from "./desk.module.css";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const owed = (role: RoleListItem) =>
-  role.answers_owed === 0 ? "-" : role.answers_overdue > 0 ? `${role.answers_owed} (${role.answers_overdue} overdue)` : String(role.answers_owed);
 const target = (role: RoleListItem) => (role.status === "draft" ? `/hire/roles/${role.id}` : `/hire/shortlist/${role.id}`);
-
-/** The cells come from the list itself: a count of roles, of people who said yes, and of answers owed. Nothing is guessed. */
-function titleCells(roles: RoleListItem[]): TitleCell[] {
-  const owedTotal = roles.reduce((sum, role) => sum + role.answers_owed, 0);
-  const overdue = roles.reduce((sum, role) => sum + role.answers_overdue, 0);
-  return [
-    { label: "Open roles", value: roles.filter((role) => role.status === "open").length },
-    { label: "Drafts", value: roles.filter((role) => role.status === "draft").length, tone: "muted" },
-    { label: "Said yes", value: roles.reduce((sum, role) => sum + role.said_yes, 0) },
-    {
-      label: "Answers owed",
-      tone: owedTotal > 0 ? "redline" : "muted",
-      value: (
-        <>
-          {owedTotal}
-          {overdue > 0 && <span className={styles.sub}>{overdue} overdue</span>}
-        </>
-      ),
-    },
-  ];
-}
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 /** /hire/roles: the organization's roles and what is owed, or, with no organization, invitations and the create form. */
 export function RolesList() {
   const { membership, invitations, isLoading } = useMembership();
-  if (isLoading) return <p role="status" className="muted">Loading.</p>;
-  if (membership === null) {
+  // Held here, so the "Created" row stays after the new membership arrives with the person's details.
+  const [created, setCreated] = useState<CreatedOrganization | null>(null);
+  const [timezone, setTimezone] = useState(browserZone);
+
+  if (isLoading) {
     return (
-      <div className={styles.page}>
-        <TitleBlock title="Roles" lines={<p>Create your organization, or join one you were invited to, to post roles.</p>} />
-        <Invitations invitations={invitations} />
-        <CreateOrganization />
-      </div>
+      <>
+        <HiringHead title="Roles" lead={<p>Loading your hiring desk.</p>} />
+        <div className={styles.skeleton} role="status" aria-label="Loading your hiring desk" />
+      </>
     );
   }
-  return <Roles orgId={membership.id} orgName={membership.name} />;
+  if (membership === null || created !== null) {
+    return (
+      <>
+        <HiringHead title="Roles" lead={<p>Create your organization, or join one you were invited to, to post roles.</p>} />
+        {created === null && <Invitations invitations={invitations} />}
+        <CreateOrganization timezone={timezone} onTimezone={setTimezone} created={created} onCreated={setCreated} />
+        <AnswerDeadline timeZone={created?.timezone ?? timezone} />
+      </>
+    );
+  }
+  return <Roles orgId={membership.id} orgName={membership.name} synthetic={membership.is_synthetic} />;
 }
 
-function Roles({ orgId, orgName }: { orgId: string; orgName: string }) {
+function Roles({ orgId, orgName, synthetic }: { orgId: string; orgName: string; synthetic: boolean }) {
   const roles = useRoles(orgId);
+  const org = useOrg(orgId);
+  const list = roles.data ?? [];
+  const owed = list.reduce((sum, role) => sum + role.answers_owed, 0);
+  const overdue = list.reduce((sum, role) => sum + role.answers_overdue, 0);
+  const loaded = roles.data !== undefined;
+  const count = (value: number) => (loaded ? value : "…");
+
   return (
-    <div className={styles.page}>
-      <TitleBlock
+    <>
+      <HiringHead
         title="Roles"
-        lines={
+        lead={
           <>
-            <p className={styles.company}>{orgName}</p>
-            <p className="t-small">The roles you posted, who said yes to each, and the answers you owe.</p>
+            <OrgName name={orgName} synthetic={synthetic} />
+            <span>The roles you posted, who said yes to each, and the answers you owe.</span>
           </>
         }
-        cells={roles.data === undefined ? [] : titleCells(roles.data)}
-        actions={
-          <LinkButton href="/hire/roles/new" variant="primary">
+      />
+      {/* Every number is counted from the role list itself; nothing is guessed. */}
+      <StatTiles label="Your roles in numbers">
+        <StatTile label="Open roles" value={count(list.filter((role) => role.status === "open").length)} />
+        <StatTile label="Drafts" value={count(list.filter((role) => role.status === "draft").length)} />
+        <StatTile label="Said yes" value={count(list.reduce((sum, role) => sum + role.said_yes, 0))} small="Candidates who accepted" />
+        <StatTile label="Answers owed" value={count(owed)} small={overdue > 0 ? <span className={styles.overdue}>{overdue} overdue</span> : "None overdue"} />
+      </StatTiles>
+
+      <Panel
+        title="Your roles"
+        sub="An open role opens its shortlist; a draft opens its intake."
+        delay={60}
+        aside={
+          <LinkButton href="/hire/roles/new" variant="primary" size="sm">
+            <PlusGlyph />
             New role
           </LinkButton>
         }
-      />
-      {roles.isError ? (
-        <ErrorState what="Could not load your roles." error={roles.error} onRetry={() => void roles.refetch()} />
-      ) : roles.data === undefined ? (
-        <p role="status" className="muted">Loading your roles.</p>
-      ) : roles.data.length === 0 ? (
-        <EmptyState>No roles yet. Describe one to see who would be asked.</EmptyState>
-      ) : (
-        <Table aria-label="Roles" className={`${ledger.table} ${styles.tight}`}>
-          <TableHeader>
-            <Column isRowHeader>Role</Column>
-            <Column>Status</Column>
-            <Column className={ledger.num}>Said yes</Column>
-            <Column className={ledger.num}>Answers owed</Column>
-            <Column>Updated</Column>
-          </TableHeader>
-          <TableBody>
-            {roles.data.map((role) => (
-              <Row key={role.id} id={role.id} textValue={role.title} href={target(role)} className={styles.rowLink}>
-                <Cell className={styles.words}>{role.title}</Cell>
-                <Cell data-label="Status">
-                  <Pill tone={role.status === "open" ? "ok" : "stage"}>{ROLE_STATUS_LABELS[role.status]}</Pill>
-                </Cell>
-                <Cell className={ledger.num} data-label="Said yes">
-                  {role.said_yes === 0 ? "-" : role.said_yes}
-                </Cell>
-                <Cell className={`${ledger.num} ${styles.owed}`} data-label="Answers owed" data-overdue={role.answers_overdue > 0 || undefined}>
-                  {owed(role)}
-                </Cell>
-                <Cell data-label="Updated">
-                  <span className="t-data">{day(role.updated_at)}</span>
-                </Cell>
-              </Row>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+      >
+        {roles.isError ? (
+          <ErrorState what="Could not load your roles." error={roles.error} onRetry={() => void roles.refetch()} />
+        ) : !loaded ? (
+          <div className={styles.skeleton} role="status" aria-label="Loading your roles" />
+        ) : list.length === 0 ? (
+          <p className={styles.hint}>No roles yet. Describe one to see who would be asked.</p>
+        ) : (
+          <DataTable label="Roles" maxHeight="26rem">
+            <thead>
+              <tr>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col" className={styles.num}>
+                  Said yes
+                </th>
+                <th scope="col" className={styles.num}>
+                  Answers owed
+                </th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((role) => (
+                <tr key={role.id}>
+                  <td>
+                    <Link href={target(role)} className={styles.cellTitle}>
+                      {role.title}
+                    </Link>
+                  </td>
+                  <td>
+                    <Pill tone={role.status === "open" ? "ok" : "stage"}>{ROLE_STATUS_LABELS[role.status]}</Pill>
+                  </td>
+                  <td className={styles.num}>{role.said_yes === 0 ? "-" : role.said_yes}</td>
+                  <td className={`${styles.num} ${role.answers_overdue > 0 ? styles.overdue : ""}`}>
+                    {role.answers_owed === 0 ? "-" : role.answers_overdue > 0 ? `${role.answers_owed} (${role.answers_overdue} overdue)` : role.answers_owed}
+                  </td>
+                  <td className={styles.nowrap}>
+                    <span className="t-data">{day(role.updated_at)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        )}
+      </Panel>
+
+      {org.data !== undefined && <AnswerDeadline timeZone={org.data.timezone} />}
+    </>
   );
 }

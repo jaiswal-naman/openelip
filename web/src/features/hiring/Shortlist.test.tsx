@@ -165,8 +165,8 @@ describe("/hire/answers", () => {
 
   it("lists owed answers overdue first with due time and clock, and the 30-day count", async () => {
     renderWithApi(<Answers />, { "GET /v1/me": ok(me()), [`GET /v1/orgs/${ORG}/answer-clock`]: ok(owedTwo) });
-    expect(await screen.findByRole("heading", { name: "You owe 2 answers" })).toBeInTheDocument();
-    const table = screen.getByRole("grid", { name: "Answers owed" });
+    expect(await screen.findByRole("region", { name: "You owe 2 answers" })).toBeInTheDocument();
+    const table = within(screen.getByRole("region", { name: "Answers owed" })).getByRole("table");
     const rows = within(table).getAllByRole("row");
     expect(within(rows[1]!).getByText("Demo Candidate A")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("Overdue")).toHaveAttribute("data-tone", "overdue");
@@ -183,7 +183,7 @@ describe("/hire/answers", () => {
       [`GET /v1/orgs/${ORG}/answer-clock`]: ok(owedTwo),
       [`POST /v1/introductions/${INTRO_A}/answer`]: ok({ introduction: {}, candidate_sees: "x", email: null }),
     });
-    const table = await screen.findByRole("grid", { name: "Answers owed" });
+    const table = within(await screen.findByRole("region", { name: "Answers owed" })).getByRole("table");
     await user.click(within(within(table).getAllByRole("row")[1]!).getByRole("button", { name: /No, with reason/ }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Reason (required)" }), "Skills gap");
@@ -196,13 +196,13 @@ describe("/hire/answers", () => {
     expect(await screen.findByRole("heading", { name: "You owe no answers." })).toBeInTheDocument();
   });
 
-  it("stacks each answer for a phone with every cell named by its column, overdue first", async () => {
+  it("keeps the table in a scrolling, keyboard-reachable box (sideways on a phone), with the paused state in the tiles", async () => {
     renderWithApi(<Answers />, { "GET /v1/me": ok(me()), [`GET /v1/orgs/${ORG}/answer-clock`]: ok(owedTwo) });
-    const table = await screen.findByRole("grid", { name: "Answers owed" });
-    const first = within(table).getAllByRole("row")[1]!;
-    expect(first).toHaveTextContent("Demo Candidate A");
-    expect(first).toHaveTextContent("Overdue");
-    expect(within(first).getAllByRole("gridcell").map((cell) => cell.getAttribute("data-label"))).toEqual(["Role", "Accepted", "Due", "Clock", "Answer"]);
-    expect(screen.queryByRole("list", { name: /Answers owed/ })).not.toBeInTheDocument();
+    const box = await screen.findByRole("region", { name: "Answers owed" });
+    expect(box).toHaveAttribute("tabindex", "0");
+    expect(within(box).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Candidate", "Role", "Accepted", "Due", "Clock", "Answer"]);
+    const tiles = screen.getByLabelText("Your answers in numbers");
+    expect(within(tiles).getByText("New asks").nextSibling).toHaveTextContent("Paused");
+    expect(within(tiles).getByText("Overdue").nextSibling).toHaveTextContent("1");
   });
 });

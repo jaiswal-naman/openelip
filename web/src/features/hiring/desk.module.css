@@ -1,0 +1,416 @@
+/*
+ * The hiring desk in the redesign (design 20-hiring-roles, 21-hiring-answers, 22-hiring-team): the page head with the
+ * Roles / Answers / Team sub-nav, the create-organization form, the answer-deadline strip, the illustrated empty states and the
+ * filled ledgers. Colours from tokens only, so dark mode follows tokens.css.
+ */
+
+/* ---- page head: eyebrow, title, then the lead and the sub-nav on one line ---- */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: 2.375rem; /* 38px */
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.hsub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.lead {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.96875rem; /* 15.5px */
+}
+
+.org {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hsub nav {
+  align-self: center;
+}
+
+@media (max-width: 63.99rem) {
+  .eyebrow {
+    margin-top: 0;
+  }
+
+  .title {
+    font-size: 2rem;
+  }
+
+  .hsub nav {
+    max-width: 100%;
+  }
+}
+
+/* The compact strip over the pages with no design of their own (intake, shortlist) */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.strip p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---- the create form ---- */
+
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--accent-strong);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* The design's fields: 40px, 14px corners, 14px labels */
+.form :is(input, select) {
+  min-height: 2.5rem;
+  border-radius: 14px;
+  padding-inline: 14px;
+}
+
+.form label {
+  font-size: var(--fs-body);
+}
+
+.err {
+  margin: 0;
+  color: var(--redline);
+  font-size: var(--fs-small);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* "Created": the organization exists, with where to go next */
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--ok-mark) 22%, transparent);
+  border-radius: 16px;
+  background: var(--ok-soft);
+}
+
+.grow {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.grow b {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.grow small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* Invitations: one row each, with Join */
+.invites {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.invites li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.invites small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* ---- when answers are due: day 0, five business days, due ---- */
+
+.due {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dueline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ends {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 92px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ends b {
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.endsR {
+  text-align: right;
+}
+
+.bdays {
+  display: flex;
+  flex: 1 1 220px;
+  gap: 4px;
+}
+
+.bdays span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.71875rem;
+}
+
+.bdays i {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--chart-on);
+}
+
+.bdays span:last-child i {
+  background: var(--chart-green);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* ---- the illustrated empty state (.empty) ---- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 44px 24px 40px;
+  text-align: center;
+}
+
+.empty h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.art {
+  display: block;
+  width: 120px;
+  height: 92px;
+}
+
+/* The art's parts: light in light mode, graphite and silver in dark (no blue) */
+.eCard {
+  fill: var(--surface-solid);
+  stroke: var(--line);
+}
+
+.eAcc {
+  fill: var(--accent-soft);
+  stroke: var(--accent-line);
+}
+
+.eB1 {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.eB2 {
+  fill: var(--chart-off);
+}
+
+.eD1 {
+  fill: var(--accent);
+}
+
+.eD2 {
+  fill: color-mix(in srgb, var(--accent) 70%, var(--surface-solid));
+}
+
+.eD3 {
+  fill: color-mix(in srgb, var(--accent) 40%, var(--surface-solid));
+}
+
+.eLn {
+  stroke: var(--accent);
+}
+
+.eLn2 {
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.eGl {
+  stroke: var(--line);
+}
+
+/* ---- filled pages ---- */
+
+.cellTitle {
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.cellTitle:hover {
+  text-decoration: underline;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+th.num {
+  text-align: right;
+}
+
+.overdue {
+  color: var(--redline);
+  font-weight: 500;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.answerBtns {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.inviteRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem auto;
+  align-items: end;
+  gap: 12px;
+}
+
+@media (max-width: 39.99rem) {
+  .inviteRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.problem {
+  margin: 0;
+  color: var(--redline);
+  font-size: var(--fs-small);
+}
+
+/* A grey block while a region loads: the page keeps its shape */
+.skeleton {
+  height: 9rem;
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
