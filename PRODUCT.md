@@ -26,17 +26,18 @@ An open-source, self-hosted agent hiring marketplace that does the work behind t
 ## Operating Context
 
 - Installed with one `docker compose up`; used at http://localhost:8080 in the owner's browser, desktop first, phone width supported.
-- First launch: paste a model API key (or skip and explore the invented demo data), upload a resume, set hard constraints, then land on Today.
+- First launch: the app opens straight on Today with every section open. A Get started card there asks for the two things that turn the agents on, a model API key and a resume with its hard constraints, and goes away once both are done; nothing stands in the way before that.
 - Daily ritual: Today (decisions waiting, then what was done since last time), the morning brief by email.
-- Surfaces: Today, Matches and the "Why not" view, Jobs search, Career record, Tailored resumes, Applications, Campaigns (board and per-campaign timeline, packet, dossier, crew, prep, follow-ups), Approvals and undo, Autonomy settings, Flight recorder, Costs, Eval scoreboard, Hiring desk (roles, shortlist, answers, team), Trust (what is sent where), Chat agent.
+- Surfaces: Today, Matches and the "Why not" view, Jobs search, Career record, Tailored resumes, Applications, Campaigns (board and per-campaign timeline, packet, dossier, crew, prep, follow-ups), Approvals and undo, Autonomy settings, the Agent page (the chat agent), Agent runs, Flight recorder, Costs, Evals (the scoreboard), Hiring desk (roles, shortlist, answers, team), Trust (what is sent where).
+- Sidebar: Job search (Today, Applications, Jobs, Your record), Agents (Agent, Agent runs, Flight recorder), Hiring (Roles, Answers, Team), Control (Costs, Evals, Trust, Settings).
 
 ## Capabilities and Constraints
 
 - Hard constraints are enforced in the database before any model sees a job; held-back jobs are listed with the reason.
 - Every verdict, dossier sentence and resume edit cites its exact source line; missing evidence is labelled "No evidence", unknown values "Unknown" or "Not stated", never blank or guessed.
-- Model features need the owner's key and a passed live evaluation for that model; until then the app says so (`ai_disabled`). No live model call has been made yet.
+- Model features need the owner's key (or a local model server); without one the app says so (`ai_disabled`). A model is used whether or not an evaluation has measured it, and no accuracy is claimed for it: no live gold-set run exists. Real-model runs of the whole flow were made on 27 and 28 November 2026 (docs/TESTING.md).
 - Cost per campaign is metered against a budget (default USD 0.75) and shown.
-- Built with Next.js 16, React 19, React Aria Components, CSS Modules with one tokens file; no UI kit dependency.
+- Built with Next.js 16, React 19, React Aria Components, CSS Modules with one tokens file; no UI kit dependency. The Agent page's vendored chat module adds `lucide-react` icons and `react-markdown`.
 - Undecided: final public product name (OpenElip is a working name read from one constant).
 
 ## Brand Commitments

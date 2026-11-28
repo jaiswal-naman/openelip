@@ -23,7 +23,7 @@ OpenElip is a working name. The interface reads the product name from one consta
 | API client | `openapi-typescript` types plus `openapi-fetch`, generated from the FastAPI schema | Typed calls with no hand-written client |
 | Forms | React 19 `<form action>` with `useActionState`, native constraint validation, server errors mapped to fields | The API (Pydantic) is the single source of validation truth |
 | Live updates | One native `EventSource` per tab on the per-user stream, plus one per chat reply; events update or invalidate queries | The browser's built-in client sends the session cookie and resumes after a drop |
-| Charts, diffs, icons | Hand-written SVG bars, a small word-level diff, vendored SVG icons | Each is under a hundred lines; no library earns its weight |
+| Charts, diffs, icons | Hand-written SVG bars, a small word-level diff, vendored SVG icons | Each is under a hundred lines; no library earns its weight. The one exception is the Agent page's vendored chat module (`features/agent/chat-module/`), which brings `lucide-react` icons and `react-markdown` with `remark-gfm` for the answer |
 | Tests | Vitest and Testing Library, Playwright, `@axe-core/playwright`, Playwright screenshots | One end-to-end tool for flows, accessibility and visual regression |
 
 ---
@@ -70,6 +70,8 @@ There is no operator or admin web view in v1. The instance operator (the person 
 
 The route list is the one in OVERVIEW.md, as updated by the design review. Five routes (`/sign-in`, `/onboarding`, `/app/matches/[id]/tailor`, `/hire/team`, `/unsubscribe`) were first proposed by this document and are now canonical.
 
+**As built** (`web/src/app/`): every route below exists except `/app/twin` and `/hire/conversations`, which are design only. Three more exist: `/app/agent` (the chat agent as a page, 3.11), and, in local mode, `/local-session` (opens the owner's session) and `/setup` (the model key form). `/hire/roles/new` and `/app/settings/deleted` are a new-role form and the page after an account deletion.
+
 | Route | Surface | Purpose | Requirements |
 |---|---|---|---|
 | `/` | Public | What the product does, honest status, links to `/jobs` and `/trust` | DOC-01 (statement of independence), EVL-05 |
@@ -80,6 +82,7 @@ The route list is the one in OVERVIEW.md, as updated by the design review. Five 
 | `/unsubscribe` | Public | One-click brief unsubscribe from an email link | BRF-03 |
 | `/onboarding` | Candidate | AI processing consent, resume upload, fact confirmation, constraints, preferences, time zone, first matches | TRU-05, REC-01 to REC-04, REC-06, REC-07 |
 | `/app/today` | Candidate | Morning brief: decisions, introductions, what was done, today's matches, "why not" tab | BRF-01, BRF-02, MAT-02, MAT-06, MAT-07, HIR-04, TWN-02 |
+| `/app/agent` | Candidate | The chat agent: streamed answers, tool steps, citations, proposal cards and earlier chats (built; 3.11) | CHT-01 to CHT-04 |
 | `/app/matches/[id]` | Candidate | Requirement evidence table with highlight, save, dismiss, start campaign | MAT-03 to MAT-05, MAT-07, MAT-08, CMP-01 |
 | `/app/matches/[id]/tailor` | Candidate | Tailoring diff review and export | TLR-01 to TLR-03 |
 | `/app/campaigns` | Candidate | Campaign board | CMP-01, CMP-07, APP-01 |
@@ -98,7 +101,7 @@ The route list is the one in OVERVIEW.md, as updated by the design review. Five 
 | `/control/evals` | Mission control | Scoreboard of recorded eval runs only, for any signed-in user | EVL-01 to EVL-05 |
 | `/control/costs` | Mission control | The person's own model cost per campaign and per month | GRD-05, PLT-04 |
 
-State that belongs in the URL instead of a new route: the "why not" view (`/app/today?view=why-not`), the open decision or introduction (`/app/today?decision=<id>`, so an email link can open it), settings sections (`/app/settings?section=privacy`), recorder filters (`/control/recorder?campaign=<id>&step=<id>`), job search query and filters, board filters, and the selected evidence row (`/app/matches/[id]?req=<id>`), the selected requirement on a job page (`/jobs/[id]?req=<ordinal>`).
+State that belongs in the URL instead of a new route: the "why not" view (`/app/today?view=why-not`), the open decision or introduction (`/app/today?decision=<id>`, so an email link can open it), settings sections (`/app/settings?section=privacy`), recorder filters (`/control/recorder?campaign_id=<id>&step=<id>`, or `?run_id=<id>` for one run), job search query and filters, board filters, and the selected evidence row (`/app/matches/[id]?req=<id>`), the selected requirement on a job page (`/jobs/[id]?req=<ordinal>`).
 
 ### 2.3 Navigation model
 
@@ -125,6 +128,8 @@ Desktop shell (candidate)
 +--------------------+-----------------------------------------------+
 ```
 
+**As built.** One sidebar for every surface, with no surface switcher and no bottom bar: below 1024 px it folds behind a Menu button. Signed in, it shows every section in four groups: **Job search** (Today, Applications, Jobs, Your record), **Agents** (Agent, Agent runs, Flight recorder), **Hiring** (Roles, Answers, Team; for organization members, and always in local mode) and **Control** (Costs, Evals, Trust, Settings). Its foot holds an "Ask the agent" button that opens the Agent page (`/app/agent`; there is no side panel), the model key cell in local mode, the theme switch and, in server mode, the account menu. Signed out, it shows Jobs and Trust. There is no Twin entry and no count beside Today (`components/shell/RegisterNav.tsx`).
+
 ### 2.4 Role-based entry
 
 ```mermaid
@@ -135,6 +140,8 @@ flowchart TD
   C -- yes --> R["/hire/roles"]
   C -- no --> O["/onboarding"]
 ```
+
+**As built.** In local mode there is no sign-in and no step in the way: `/` opens the owner's session if needed and goes straight to `/app/today` with the whole app open; a missing model key or resume is offered on Today (3.3), never asked for first. In server mode `/` is the public home page, and a signed-in page opened without a session goes to sign in and comes back.
 
 Every account is a candidate, so the candidate app and mission control are always available; the hiring desk appears for organization members. An organization member who never intends to job-hunt is not pushed through onboarding: the candidate app shows onboarding only when they open it. The surface switcher remembers the last surface per browser. Deep links always win over the default: a link to `/hire/answers` from an email lands there after sign-in.
 
@@ -280,6 +287,8 @@ Example content.
 
 **Actions.** Decision card actions (section 4.1); accepting or declining an introduction (section 4.6); open a match; open why-not; open the recorder from any "what was done" line. **States.** No brief yet (first day): "Your first brief arrives by 07:00 tomorrow." Brief paused: banner with "Resume brief". No decisions: the Matches tab is selected by default and the header reads "Nothing needs you today." **Requirements.** BRF-01, BRF-02, MAT-02, MAT-05, MAT-06, MAT-07, IDX-05, IDX-07, CMP-03, CMP-04, HIR-04, TWN-02.
 
+**As built.** The decisions also include every approval that waits right now (`GET /v1/approvals?status=pending`), each once, so a first day with no brief still shows them, named by company when the campaign list loads; each opens the campaign on the tab where it is answered. In local mode a **Get started** card sits at the top while something is missing: add a model key (to `/setup`) and upload a resume and set the rules (to `/onboarding`), each marked Done when it is; it goes away once both are done (`features/local/GetStarted.tsx`).
+
 ### 3.4 Match detail (`/app/matches/[id]`)
 
 **Purpose.** Show why a job fits, requirement by requirement, with every claim highlighted in the job text and the resume (MAT-03, MAT-04). **Who.** Candidate. **Data.** `/v1/matches` (match, evidence, constraint checks, change summary), `/v1/jobs` (job text with requirement spans), `/v1/me` (resume text by line).
@@ -412,6 +421,8 @@ A campaign started by an accepted introduction has only the research and intervi
 
 **Pause and cancel (CMP-07).** Pause stops all agent work and holds any scheduled follow-up; the header shows "Paused 22 Nov 09:14 (you paused)" and Resume. Cancel asks for confirmation and lists what will stop (pending approvals expire, a scheduled follow-up is cancelled, queued steps stop) and what cannot be undone (anything already sent); the campaign closes as Cancelled. A linked introduction is not withdrawn: the employer still owes an answer.
 
+**As built.** With an approval waiting, the page opens on the tab where it is answered (Packet or Follow-ups) unless the address names another tab, and the header's first action is "Review and approve", which opens that tab and moves focus to the approve controls; Pause and Cancel step back. A packet the Guardian blocked also puts the campaign in Needs you. On the Timeline a public page the Researcher could not read is named in plain words ("the site answered with the error 404"), never as its code, and identical rows in a row fold into one line ("11 pages could not be read: ...") that opens to each step.
+
 **Guardian pauses (GRD-07).** When the campaign reaches its budget the Guardian pauses it: "Paused: this campaign reached its USD 0.75 budget. Raise the budget and resume, or cancel." When a posting shows signs of a scam: "Paused: this posting shows signs of a scam." followed by the recorded reasons as plain sentences and "Resume anyway" or "Cancel". No scam score is shown. **Phone.** Tabs become a scrollable tab strip; crew rows drop the description to a second line. **Requirements.** CMP-02 to CMP-05, CMP-07, APP-02, GRD-02 to GRD-07.
 
 ### 3.8 Record (`/app/record`)
@@ -499,7 +510,7 @@ The Twin exists for an employer only after the candidate accepted an introductio
 
 **Delete account.** A dialog lists what will be removed (record, documents, embeddings, campaigns, messages, introductions and Twin threads, tokens) and states that copies made outside the system, such as an email an employer already received, cannot be reached. Confirming requires a fresh one-time code emailed for this purpose. After deletion the person is signed out to a confirmation page. **Phone.** A section list that opens each section as its own screen. **Requirements.** As listed.
 
-### 3.11 Chat panel (candidate surface, no route)
+### 3.11 Chat panel (candidate surface, no route; built as the Agent page, `/app/agent`)
 
 **Purpose.** Ask the agent about the record, matches and decisions; search on request; propose record changes (CHT-01 to CHT-03). **Who.** Candidate. **Data.** `/v1/chat` (session kind `open`; onboarding uses kind `onboarding`). Each reply streams over its own `EventSource` on the chat reply stream (`message.start`, `text.delta`, `tool.start`, `tool.result`, `citation`, `proposal`, `message.snapshot`, `message.end`, `error`); `proposal` events become proposal cards.
 
@@ -525,6 +536,8 @@ Example content.
 
 The panel knows the page it was opened from and says so ("context: Acme"); the context can be cleared. Search results inside chat say "Your hard constraints were applied" (CHT-02). Proposals are cards with Confirm and Decline; the record changes only on Confirm (CHT-03). Streaming text is announced once when complete, not token by token (section 7). If job text tried to instruct the agent, the answer is unaffected and the recorder shows the flagged text (CHT-04); the chat itself does not repeat injected text. **Phone.** Full-screen sheet; the composer sticks above the keyboard. **States.** No model key: the panel shows the standard notice and offers search instead. **Requirements.** CHT-01, CHT-02, CHT-03, CHT-04.
 
+**As built.** The chat is a page, `/app/agent`, not a panel: "Ask the agent" at the foot of the sidebar opens it. It holds a list of earlier chats (newest first; the 20 newest load with their messages, older ones when opened), the thread, and a composer with three starter prompts on an empty chat. Each answer streams; above it, one activity row per tool call opens to what the tool returned; the answer is drawn as Markdown with its citations, and proposal and campaign cards keep their Confirm and Decline buttons. The UI is a vendored chat module (`features/agent/chat-module/README.md`). Not built: the page context ("context: Acme"): match pages still record it, but the Agent page does not read it. Below 800 px the chat list is hidden and only the current chat shows.
+
 ### 3.12 Roles (`/hire/roles`)
 
 **Purpose.** List the organization's roles and what is owed. **Who.** Organization member. **Data.** `/v1/orgs` (organization, answer clock), `/v1/roles`, `/v1/introductions` (owed counts).
@@ -543,7 +556,7 @@ The panel knows the page it was opened from and says so ("context: Acme"); the c
 Example content.
 ```
 
-Role statuses are Draft, Open and Closed. "Paused: answers overdue" is an organization-wide badge, not a role status: while any answer is overdue, no role in the organization starts new asks. **Empty (no organization).** "Create your organization to post roles." with a form (name, website, time zone) that then leads to `/hire/team` (HIR-01). **Phone.** Rows become cards with status and owed answers on the first line. **Requirements.** HIR-01, HIR-02, HIR-06.
+Role statuses are Draft, Open and Closed. "Paused: answers overdue" is an organization-wide badge, not a role status: while any answer is overdue, no role in the organization starts new asks. **Empty (no organization).** "Create your organization to post roles." with a form (name, website, time zone) that then leads to `/hire/team` (HIR-01). **As built,** in local mode the owner is also the employer, so every hiring page opens even before an organization exists; Answers and Team then say "Create your organization on the Roles page first." with a "Set up your hiring desk" button to `/hire/roles`. In server mode a person in no organization gets not-found on every hiring page but Roles. **Phone.** Rows become cards with status and owed answers on the first line. **Requirements.** HIR-01, HIR-02, HIR-06.
 
 ### 3.13 Role intake (`/hire/roles/[id]`)
 
@@ -680,6 +693,8 @@ Example content.
 
 Run statuses are `running`, `succeeded`, `failed`, `cancelled`. Blocked is a property of an action, so the Blocked column counts blocked actions inside the run. The nightly match run appears as SCOUT with no campaign. Each row opens the recorder at that run. **Phone.** Cards with agent, status and cost on one line. **Requirements.** GRD-06, GRD-02.
 
+**As built** ("Agent runs", `features/control/RunsView.tsx`). The latest 100 runs, newest first, with counts above (runs, running now, waiting for you, blocked actions) and no filters. It does not follow the live stream: it reads the list when the page opens. A run whose campaign has an approval waiting from that agent shows "Waiting for you" with a "Review and approve" link. A campaign run's start time opens the recorder at `?run_id=`; a failed one adds "See what happened". A matching run shows as Matching with its trigger (Nightly, First run, On request), cannot open the recorder, and its cost reads "Not recorded", because the ledger does not attribute it. With more than 100 runs the page says only the latest are shown.
+
 ### 3.19 Flight recorder (`/control/recorder`)
 
 **Purpose.** Replay any of the person's own agent steps with inputs, cited evidence, Guardian checks, policy decision, cost and outcome (GRD-03, GRD-02). **Who.** The signed-in person, own data only. **Data.** `/v1/control` (recorder).
@@ -706,7 +721,7 @@ Run statuses are `running`, `succeeded`, `failed`, `cancelled`. Blocked is a pro
 Example content.
 ```
 
-Each outside action shows the policy decision (`allow`, `ask`, `deny`) and the six Guardian checks (`citations`, `consent`, `scope`, `budget`, `injection`, `rate_limit`) with pass or block and the reason code in plain words (section 6.2). Blocked actions are first-class rows with a filled red "Blocked" pill and the reason (GRD-02). Tailoring edits discarded by the verifier appear on the Writer's step with each discard reason. Injection attempts appear as a blocked row with the flagged source text quoted as data (CHT-04). Refused agent-token calls appear with the token name and the missing scope (NET-03). Step-through buttons and the step list move together; the selected step is URL state. **Phone.** The step list is the first screen; a step opens full screen with Previous and Next. **Requirements.** GRD-02, GRD-03, CHT-04, NET-03, TRU-03 (audit log rows link here).
+Each outside action shows the policy decision (`allow`, `ask`, `deny`) and the six Guardian checks (`citations`, `consent`, `scope`, `budget`, `injection`, `rate_limit`) with pass or block and the reason code in plain words (section 6.2). Blocked actions are first-class rows with a filled red "Blocked" pill and the reason (GRD-02). Tailoring edits discarded by the verifier appear on the Writer's step with each discard reason. Injection attempts appear as a blocked row with the flagged source text quoted as data (CHT-04). Refused agent-token calls appear with the token name and the missing scope (NET-03). Step-through buttons and the step list move together; the selected step is URL state. **As built,** the recorder opens one campaign (`?campaign_id=`) or one run (`?run_id=`, from Agent runs); with neither it lists the person's recent runs to choose from. A page fetch is summarised in plain words ("Read a public page.", or "A public page could not be read: the page took too long to answer."). **Phone.** The step list is the first screen; a step opens full screen with Previous and Next. **Requirements.** GRD-02, GRD-03, CHT-04, NET-03, TRU-03 (audit log rows link here).
 
 ### 3.20 Evals (`/control/evals`)
 
@@ -737,6 +752,8 @@ Wireframe placeholders. No values are implied.
 
 Each value shows its run id, date, commit and model. A metric without a run renders "Not measured yet", never a dash or zero. Personas are `cooperative` (the control), `silent`, `lowball`, `scam` and `hidden_instruction`. "Human minutes per interview" is always labelled as a proxy. **Phone.** Each group becomes a list of cards. **Requirements.** EVL-01 to EVL-05.
 
+**As built** ("Evals", `features/control/EvalsView.tsx`). Two tables, Gold sets and Wind tunnel, read from `GET /v1/control/evals`. Each value names its run by the start of its id (the whole id on hover), with date, commit and model; a replay run carries "Wiring check, not model quality"; a suite with no run reads "Not measured yet". The header gives the last live wind-tunnel run, or says none has been recorded. The matching benchmark is one row of Gold sets, not a table per method, and there is no page for one eval run: the run id is shown, not linked.
+
 ### 3.21 Costs (`/control/costs`)
 
 **Purpose.** The person's own model cost per campaign and per month (GRD-05). **Who.** The signed-in person, own costs only. **Data.** `/v1/control` (costs), `/v1/autonomy` (default campaign budget).
@@ -757,6 +774,8 @@ Example content.
 ```
 
 Bars are SVG with the percentage printed beside them; colour shifts to amber above 80% and red at 100%, and the words "near limit" or "budget reached" appear too. Ledger figures are labelled as measured operational data, not eval results (invariant 8). **Requirements.** GRD-05, PLT-04.
+
+**As built** (`features/control/CostsView.tsx`): two tables, By month and By task, with no month picker; a campaign's own cost against its budget is in that campaign's header. The API's per-campaign costs (`GET /v1/control/costs/campaigns`) have no table on this page yet.
 
 ### 3.22 Home (`/`)
 
@@ -1402,6 +1421,8 @@ web/
     e2e/                       Playwright flows, keyboard passes, axe checks
     visual/                    screenshot specs
 ```
+
+**As built** the tree differs in places: `proxy.ts` sits in `src/`; shared pieces are in `src/components/` (`ui/`, `shell/`, `icons/`) and `src/ui/patterns/`; the feature folders are `agent`, `applications`, `auth`, `autonomy`, `brief`, `campaigns`, `chat`, `consent`, `control`, `hiring`, `introductions`, `jobs`, `local`, `matches`, `onboarding`, `privacy`, `record`, `recorder`, `tailor` and `trust`, with tests beside the files they test; `app/app/` adds `agent/` and has no `twin/`, `hire/` has no `conversations/`, and local mode adds `setup/` and `local-session/`; `lib/` has no `events/` folder (the only stream the web opens is a chat reply's); there is no `tests/visual/`.
 
 The `app/app/` folder produces the `/app` URL prefix required by OVERVIEW.md; it looks odd but is plain Next.js routing. Features never import from each other's `components/`; shared pieces move to `ui/patterns/`.
 

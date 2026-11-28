@@ -600,11 +600,11 @@ Local mode only (1.2): `404` in server mode, `403` unless the `Host` header name
 
 | Method | Path | Purpose | Caller | Req | Phase |
 |---|---|---|---|---|---|
-| GET | `/v1/local/status` | What the web needs before it shows anything: `{mode: "local", has_owner, model: {provider, key_set, key_last4, source}}`. `provider` is the one in use (`anthropic`, `openai`, `openai_compatible` for a model server you run, or `fake` for recorded answers); `key_set` is true when it has a key (or needs none); `key_last4` is the last four characters; `source` is `environment` or `app`. Never the key | P (local mode) | PLT-05 | L |
+| GET | `/v1/local/status` | What the web shows about the model key (the sidebar's model cell and the Get started card on Today; nothing waits on it before a page opens): `{mode: "local", has_owner, model: {provider, key_set, key_last4, source}}`. `provider` is the one in use (`anthropic`, `openai`, `openai_compatible` for a model server you run, or `fake` for recorded answers); `key_set` is true when it has a key (or needs none); `key_last4` is the last four characters; `source` is `environment` or `app`. Never the key | P (local mode) | PLT-05 | L |
 | PUT | `/v1/settings/model-key` | Save the model key: `{provider: "anthropic" or "openai", api_key}`. The key is 8 to 512 visible ASCII characters (surrounding spaces are dropped), is stored sealed with the data keys (`APP_DATA_KEYS`) and is never returned or logged; the answer is the `model` object above. `409 conflict` (`details.state` is `set_in_environment`) when `LLM_PROVIDER` or an API key in the environment already settles the model, because the environment wins and a saved key would go unused. The owner only (`403` for any other account) | U (the owner) | PLT-05 | L |
 | DELETE | `/v1/settings/model-key` | Remove the saved key. `204`, also when there is none. The owner only | U (the owner) | PLT-05 | L |
 
-Both the API and the worker read the saved key, each at most once every ten seconds, so a key saved in the app reaches the worker within that time.
+The API and every worker process (`worker` and the `worker-ingest` copies) read the saved key, each at most once every ten seconds, so a key saved in the app reaches the workers within that time.
 
 ---
 

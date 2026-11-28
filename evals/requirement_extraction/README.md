@@ -172,7 +172,8 @@ message.
 ## What a live run measures
 
 Requirement extraction runs on any model that is configured: a passed run is not needed (AI_SYSTEM 2.2). The extraction
-sweep queues jobs whenever a model can be called (not with no key, no route, an unpriced model or the fake provider). A
+sweep queues jobs whenever a model can be called (not with no key, no route, an unpriced model or the fake provider),
+and under the same rule a match run reads its best-ranked unread jobs on the spot (`extract_now`, AI_SYSTEM 4). A
 real model with no passed `requirement_extraction` run on the test split, by the model method, naming the route's `model`
 and the current `prompt_version`, is served all the same, and the sweep's one log line says `status` `unproven` with the
 model's name. The replay CI records names no model and never counts.

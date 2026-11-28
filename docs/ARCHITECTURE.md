@@ -18,7 +18,7 @@
 - The code is a **modular monolith** of the fifteen canonical modules. Each module owns its tables and exposes a small interface; modules sit in layers, imports point only downward, and CI fails the build on an upward import.
 - **Correctness lives in the database where it can:** unique keys, triggers, append-only tables, row-level security and foreign keys that make deletion complete.
 - **Agents run inside a deterministic harness.** A campaign is a LangGraph graph, one thread per campaign, checkpointed in PostgreSQL and resumed by queue jobs; its routing reads our tables, which stay the source of truth (5.9). Every outside action passes two keys (the policy engine and the Guardian checks) when it is cleared and again when it runs, and is written to the flight recorder. An approved follow-up email waits ten minutes in the outbox so it can be undone.
-- **Models are reached only through the gateway** in `platform`, which records every call and enforces budgets. Embeddings run locally, so search works with no API key.
+- **Models are reached only through the gateway** in `platform`, which records every call and enforces budgets. Embeddings run locally unless the platform runs on an OpenAI key (then OpenAI's model makes them, AI_SYSTEM 3.1), so search works with no API key.
 
 ### 1.1 Why a modular monolith on one PostgreSQL
 
@@ -28,7 +28,7 @@
 | Invariant 1: constraint safety | One SQL constraint filter shared by matching, search, the hiring desk and `/mcp` | The rule re-implemented or called over the network |
 | Invariant 5: two keys, always logged | Policy decision, checks, recorder row and outbox row commit together | An action sent while its log write fails elsewhere |
 | Invariant 7: deletion is complete | `erase_user` deletes one `users` row; files and embeddings go with it | A deletion protocol across stores |
-| One-command install a maintainer can explain | Six containers, one deploy, one migration stream | A broker, a workflow server, a network boundary per feature |
+| One-command install a maintainer can explain | Seven containers (one of them the index worker, two copies by default), one deploy, one migration stream | A broker, a workflow server, a network boundary per feature |
 
 The expected bottleneck is model latency and cost (assumption). A bad release or slow query affects everything, mitigated by statement timeouts per role, separate API and worker pools, and separate queues.
 
@@ -37,7 +37,7 @@ The expected bottleneck is model latency and cost (assumption). A bad release or
 | Trigger (measured) | First response | Only then |
 |---|---|---|
 | Hybrid search p95 above 500 ms, or retrieval recall below its floor | Tune HNSW and full-text settings; a search read replica | A dedicated search engine |
-| Worker CPU above 70% through the nightly window | A second worker bound to some queues | Nothing further |
+| Worker CPU above 70% through the nightly window | More `worker-ingest` copies (`APP_INGEST_WORKERS`), or another worker bound to some queues | Nothing further |
 | Open event streams above 60% of the API's connection limit | A second API container (the per-IP sign-in counter moves into PostgreSQL, 6.1) | Nothing further |
 | Queue claim p95 above 1 s, or `queue_jobs` dead tuples above 20% after pruning | Prune harder, partition; revisit 5.1 | Move the queue |
 | Compensation logic in more than two places, or waits that park-and-resume cannot express | Factor the shared node code | Re-evaluate the workflow engine (5.2) |
@@ -89,7 +89,8 @@ flowchart TB
     proxy["proxy: Caddy, one origin"]
     webapp["web: Next.js"]
     api["api: FastAPI, /v1, SSE, /mcp"]
-    worker["worker: queue, scheduler, graph threads, outbox relay"]
+    worker["worker: queues default, interactive, llm; scheduler, graph threads, outbox relay"]
+    ingestw["worker-ingest: the ingest queue (2 copies by default)"]
     migrate["migrate: Alembic, runs once"]
     pg[("db: PostgreSQL 17 with pgvector")]
   end
@@ -104,14 +105,17 @@ flowchart TB
   webapp -->|"server-side calls to /v1"| api
   api --> pg
   worker --> pg
+  ingestw --> pg
   migrate --> pg
   api -->|"chat turns"| llm
   worker -->|"extraction, scoring, crew steps, Twin"| llm
   worker -->|"outbox relay"| smtp
   worker --> boards
+  ingestw --> boards
+  ingestw -->|"requirement extraction"| llm
 ```
 
-- The API and the worker share code and the database and never call each other; they communicate through rows (queue jobs, outbox rows, domain tables).
+- The API and the workers share code and the database and never call each other; they communicate through rows (queue jobs, outbox rows, domain tables). `worker` and `worker-ingest` run the same program (`python -m app.worker`) with a different `WORKER_QUEUES`: filling the job index (board fetches and requirement reading, the `ingest` queue) runs on `worker-ingest`, so a long first fill never makes an agent step, a match run or an email wait behind it. Every copy also ticks the scheduler and relays the outbox; both are safe to run more than once at a time, as the queue claim is.
 - The proxy routes `/v1/*` and `/mcp` to the API and everything else to the web app, so the cookie is first-party, with no cross-origin setup and no Next.js rewrite. Caddy flushes `text/event-stream` responses immediately ([Caddy reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), checked 2026-11-22); Phase 1 verifies this on the running stack. Proxy access logging is off, as it would record IP addresses and URLs.
 - Blocking route handlers are plain `def`, so FastAPI runs them in its thread pool and the event loop stays free for streams. Parsing, bulk embedding, rendering and graph threads run in the worker; query embeddings run in the API.
 
@@ -120,9 +124,10 @@ flowchart TB
 | Service | Image | Profile | Purpose | Notes |
 |---|---|---|---|---|
 | `db` | `pgvector/pgvector:pg17` (already in use) | default | PostgreSQL 17 with pgvector | Bound to `127.0.0.1`; volume `pgdata` |
-| `migrate` | backend image | default | `alembic upgrade head`, role setup, model registry sync, then exits | Bootstrap login that is a member of `app_owner`; `api` and `worker` wait for it |
+| `migrate` | backend image | default | `alembic upgrade head`, role setup, model registry sync, then exits | Bootstrap login that is a member of `app_owner`; `api`, `worker` and `worker-ingest` wait for it |
 | `api` | backend image | default | `uvicorn app.main:app` | Role `app_api` |
-| `worker` | backend image | default | `python -m app.worker` | Roles `app_worker`, and `app_match` for the match module |
+| `worker` | backend image | default | `python -m app.worker` on the `default`, `interactive` and `llm` queues | Roles `app_worker`, and `app_match` for the match module; mounts the `erasure` volume |
+| `worker-ingest` | backend image | default | `python -m app.worker` on the `ingest` queue only: board fetches and requirement extraction | The worker's settings with only `WORKER_QUEUES` changed; `APP_INGEST_WORKERS` copies (default 2) share the queue (each claim is `FOR UPDATE SKIP LOCKED`); no erasure volume, as it claims no erasure job. `docker-compose.demo.yml` runs none, because the demo fills no real index |
 | `web` | web image | default | Next.js server | Reaches `api` on the internal network |
 | `proxy` | `caddy` | default | One origin | Automatic TLS when `APP_DOMAIN` is public |
 | `mail` | `axllent/mailpit` | `dev` | Catches outgoing mail; UI on port 8025 | ([Mailpit](https://github.com/axllent/mailpit), checked 2026-11-22) |
@@ -336,7 +341,7 @@ sequenceDiagram
 
 1. No model sees candidate data before the `ai_processing` consent naming the providers (TRU-05), the classes of data each receives and what each says it keeps; without it AI features return `403 consent_required` while search and the record work. The file is stored as a Fernet token in `documents.content`, at most 10 MB (assumption). Hidden text is removed and the candidate is told (REC-06); contact details are masked before text reaches a model (AI_SYSTEM.md).
 2. Each fact cites its span (REC-01); status is derived from timestamps (`unconfirmed`, `confirmed`, `rejected`, `superseded`) and only confirmed facts are used (REC-02). Proposals become `profile_events` that only the candidate's confirmation applies (REC-03 to REC-05).
-3. The first run uses real-time calls and counts toward that day's five (MAT-02).
+3. The first run uses real-time calls and counts toward that day's five (MAT-02). On a fresh install the sweep has read few postings yet, so before scoring, a run reads on the spot the requirements of its best-ranked jobs that no model has read (4.3, note 4).
 
 ### 4.3 Nightly match and morning brief
 
@@ -353,7 +358,8 @@ sequenceDiagram
   W->>PG: candidates with something new, enqueue match.nightly per candidate
   W->>PG: match_runs row, unique per user and local date
   W->>PG: constraint filter and hybrid retrieval in one statement
-  W->>GW: evidence scoring per requirement
+  W->>GW: read requirements of the best-ranked jobs no model has read yet, 16 at a time
+  W->>GW: evidence scoring per job, 8 calls at a time
   W->>PG: match_evidence, trigger rejects unresolved citations
   W->>W: independent checker re-tests every job about to be shown
   W->>PG: decisions shown, withheld or filtered with reason codes
@@ -368,6 +374,7 @@ sequenceDiagram
 1. A candidate is planned only if the record changed, an eligible job opened or changed, or the cap withheld jobs last time; weekly and paused frequencies apply here (BRF-03). In v1 any edit to a posting counts as a change and may re-show it with a "what changed" note (owner decision G5, recommended default applied).
 2. Constraints compile to one SQL predicate fused with keyword and vector ranking (IDX-04). The second lock on invariant 1 is `match.api.violations`, a separately written checker run on every job about to be shown; a disagreement files the job as `filtered` with `hard_constraint` (the DATA_MODEL.md CHECK ties that reason to that outcome) and raises an alert (MAT-01). The same SQL functions are asked again whenever a decision is read (the list of matches, a match page, the morning brief and its email, which is written when it is sent), so a constraint confirmed after the run holds at once: a job it excludes is dropped from those reads and its decision reads as `filtered`. The stored decision is never edited. Outcomes are `shown`, `introduced`, `withheld` and `filtered`; reasons are DATA_MODEL.md's `match_reason` values, including `citation_unresolved` (MAT-05) and `injection_suspected`.
 3. Brief item kinds are `match`, `approval`, `introduction` and `activity` (BRF-02). Never twice: one brief per user, local date and channel, and outbox `dedupe_key` `brief:{brief_id}` (BRF-01). Email needs the `brief_email` consent and expires at local noon. Unsubscribe is a signed, expiring link; `POST /v1/briefs/unsubscribe` is also the one-click target.
+4. Before scoring, the run takes its best-ranked jobs within its scoring limit (`SCORE_LIMIT`, 40) that have no requirements yet and reads them at once (`ingest.api.extract_now`, 16 calls at a time, each in its own worker transaction, exactly the `ingest.extract` job), so they are scored in this run instead of waiting for the sweep. It adds at most that many reads to the run's spend, is skipped when no real model route can be called, and leaves a failed read to the sweep. The verdict calls then run 8 at a time (`SCORE_CONCURRENCY`; one at a time on the fake provider, which hands out recordings in call order), and their answers are read back in pre-rank order, so the outcome is the one a run making them one by one would reach.
 
 ### 4.4 Campaign lifecycle
 
@@ -411,7 +418,7 @@ sequenceDiagram
 ```
 
 1. The thread drives the work and the tables decide it. Every node returns to `route`, the only code that changes a stage (5.2); every wake-up commits its cause and enqueues `campaign.resume` in the same transaction (5.9).
-2. The Researcher reads only through `fetch_public` (7.6). Every dossier claim cites a confirmed fact, job text, or a quote stored with its URL and fetch time and checked against the fetched text before storing (CMP-02, invariant 2).
+2. The Researcher reads only through `fetch_public` (7.6), only from the hosts its job names (AI_SYSTEM 6.4), and stops after three fetches in a row that read nothing. Every dossier claim cites a confirmed fact, job text, or a quote stored with its URL and fetch time and checked against the fetched text before storing (CMP-02, invariant 2).
 3. The packet is the approval of a `submit_application` action, fixed at `ask_first` (CMP-03). Approval releases the submit kit; the action is `executed` when the candidate records `applied`; the system never submits.
 4. Follow-ups (owner decision G1, default applied): at most two, `send_follow_up` at `ask_first` or `never`, sent only after approval and the undo window, only to an address the candidate typed, `Reply-To` the candidate (CMP-04); first chase after 7 days (assumption).
 5. Interview preparation uses requirements marked `partly_met`, `not_met` or `no_evidence` and the dossier (CMP-05).
@@ -581,7 +588,7 @@ Procrastinate sources, checked 2026-11-22: [PyPI](https://pypi.org/project/procr
 | Claim | `status = 'queued' AND run_at <= now()` ordered by `priority, run_at`, `FOR UPDATE SKIP LOCKED`; polled every second (assumption) |
 | At-least-once | A claim sets `status = 'running'`, `locked_by`, `locked_at`; the lease is `locked_at + lease_seconds`; long jobs renew `locked_at`; a reaper returns expired leases to `queued`. Handlers are idempotent |
 | Retries and dead letters | `attempts` up to `max_attempts`, then `dead` (5.7) |
-| Named queues | `interactive` (parsing, onboarding runs, Twin threads), `llm` (extraction, scoring, campaign threads), `ingest`, `default` |
+| Named queues | `interactive` (resume parsing, a person's first match run), `llm` (nightly match runs, asking candidates for a published role), `ingest` (board discovery, board fetches and requirement extraction), `default` (everything else, campaign steps among them). In Compose, `worker` takes `default`, `interactive` and `llm`, and `worker-ingest` takes `ingest` (2.3); a worker with no `WORKER_QUEUES` takes every queue |
 | Visibility | `python -m app.cli queue list` and metrics |
 
 **Cost of being wrong.** A lease bug could run a job twice, which idempotent handlers and unique keys make harmless. Swapping in Procrastinate later touches `platform.queue` and one migration (1 to 2 days, assumption). **Revisit** after an incident Procrastinate would have prevented, past 400 lines of queue code, or at claim latency p95 above 1 s.
@@ -605,14 +612,14 @@ Sources, checked 2026-11-22: [DBOS on PyPI](https://pypi.org/project/dbos/), [DB
 - `campaigns`: `stage`, `paused_at` (NULL while running), `closed_reason`, `closed_at`, `lock_version`, `budget_microusd`, and the match decision or introduction that started it.
 - `campaign_steps`, written by nodes: `step_key` (`research`, `fit`, `packet_draft`, `packet`, `follow_up:1`, `follow_up:2`, `interview_prep`), `status` (`pending`, `running`, `waiting`, `done`, `failed`, `skipped`, `cancelled`), `due_at`, `attempts`, `waiting_for_approval_id`, `output`, unique `(campaign_id, step_key)`.
 - A thread parks for three things: **the candidate** (a step `waiting` with `waiting_for_approval_id`), **a human event** (an application status or an introduction answer), or **time** (a step `waiting` with a future `due_at` and a wake job due then).
-- `needs_you` is a stage only before `applied`; afterwards a pending approval is a badge and the stage stays.
+- `needs_you` is a stage only before `applied`; afterwards a pending approval is a badge and the stage stays. A packet waiting for approval moves the campaign there (`packet_waiting`), and so does a packet the Guardian blocked (`packet_blocked`): the candidate edits it or cancels. Left in `researching`, a blocked packet looked busy forever. A block that a resume will propose again is not theirs to act on and does not move it.
 - The Guardian pauses a campaign at its budget or on signs of a scam posting: `paused_at` is set and the state-change recorder row's `outcome_code` is `budget_exhausted` or `scam_suspected` (GRD-07), or `candidate` for the candidate's own pause. Raising the budget, resuming or cancelling resumes the thread.
 
 ```mermaid
 stateDiagram-v2
   [*] --> researching: candidate approves a match
   [*] --> applied: candidate accepts an introduction
-  researching --> needs_you: packet approval pending
+  researching --> needs_you: packet approval pending, or packet blocked
   needs_you --> researching: candidate asks for changes
   needs_you --> applied: candidate records applied
   applied --> talking: reply received or employer answers yes
@@ -976,7 +983,7 @@ Anthropic retention to state on `/trust` ([API and data retention](https://platf
 
 ### 9.3 Dashboards
 
-Mission control shows the signed-in person's own work: `/control/runs` (each agent's live status per campaign, GRD-06), `/control/recorder` (replay of inputs, evidence, cost and outcome per step, GRD-03) and `/control/costs` (cost per campaign and month, GRD-05). `/control/evals` (the scoreboard, read only from `eval_runs`) is readable by any signed-in user (EVL-04, EVL-05). Instance-wide views are deferred to v2 (owner decision G8, recommended default applied).
+Mission control shows the signed-in person's own work: `/control/runs` (each agent's status per campaign, GRD-06; the page as built reads the runs list when it opens and does not follow the stream, and the campaign's Crew tab asks again every 15 seconds), `/control/recorder` (replay of inputs, evidence, cost and outcome per step, GRD-03) and `/control/costs` (cost per campaign and month, GRD-05). `/control/evals` (the scoreboard, read only from `eval_runs`) is readable by any signed-in user (EVL-04, EVL-05). Instance-wide views are deferred to v2 (owner decision G8, recommended default applied).
 
 Live updates come from one per-user stream, `GET /v1/control/stream`, built from table rows, never from graph state: `snapshot`, `campaign.stage`, `step.status`, `recorder.step`, `approval.status`, `action.status`, `cost.updated`, `introduction.status`, `twin.message`, `error`. Event ids are `agent_actions.id` for recorder-backed events; a reconnect gets `snapshot`. Chat replies stream on their own endpoint (API.md). Brief ready, match run finished, extraction progress, export ready and eval finished are polled.
 
@@ -1009,15 +1016,16 @@ The `APP_` prefix stays neutral while the public name is undecided; user-facing 
 
 | Variable | Required | Read by | Meaning |
 |---|---|---|---|
-| `DATABASE_URL_MIGRATE`, `DATABASE_URL_API`, `DATABASE_URL_WORKER`, `DATABASE_URL_MATCH` | Yes | `migrate`, `api`, `worker` | One credential per role |
-| `APP_BASE_URL`, `APP_DOMAIN` | Yes, No | all, `proxy` | Public URL (links, cookie `Secure` flag); automatic TLS |
+| `DATABASE_URL_MIGRATE`, `DATABASE_URL_API`, `DATABASE_URL_WORKER`, `DATABASE_URL_MATCH` | Yes | `migrate`, `api`, `worker`, `worker-ingest` | One credential per role |
+| `APP_BASE_URL` | Yes | all | Public URL (links, cookie `Secure` flag). `APP_DOMAIN` and automatic TLS are design only: nothing reads `APP_DOMAIN`, and the proxy listens on plain HTTP (`Caddyfile`) |
+| `APP_MODE` | No; `server` | `api`, `worker`, `web` | `local` (one owner on this computer, no sign-in) or `server` (emailed codes) |
 | `APP_DATA_KEYS`, `APP_LOOKUP_KEY`, `APP_LINK_KEY` | Yes | `api`, `worker` | 7.3 |
 | `SMTP_URL`, `MAIL_FROM` | Yes (`dev` points them at Mailpit) | `worker` | Outgoing mail |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LLM_BASE_URL` | No | `api`, `worker` | Default `anthropic`; with no usable provider, AI features return `503 ai_disabled`  |
 | `APP_CAMPAIGN_BUDGET_USD`, `APP_MONTHLY_BUDGET_USD` | No; 0.75 and 5 | `api`, `worker` | 5.8; returned by `GET /v1/autonomy` |
-| `EMBEDDING_MODEL` | No; local, 384 dimensions | `api`, `worker` | 4.1 |
 | `EMBEDDING_PROVIDER` | No; `auto` | `api`, `worker` | `auto`, `local` or `openai`: which model makes the vectors (AI_SYSTEM 3.1) |
-| `WORKER_QUEUES` | No; all | `worker` | Bind a worker to some queues |
+| `WORKER_QUEUES` | No; all | `worker`, `worker-ingest` | Bind a worker to some queues. `docker-compose.yml` sets it per service (5.1) |
+| `APP_INGEST_WORKERS` | No; 2 | Compose | How many `worker-ingest` copies run |
 | `APP_PRODUCT_NAME` | No | `api`, `worker` | User-facing name |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | `api`, `worker` | Trace export |
 
@@ -1027,9 +1035,9 @@ The undo window is a per-user setting (`users.undo_window_minutes`, default 10),
 
 | Command | Starts |
 |---|---|
-| `docker compose up` | `db`, `migrate`, `api`, `worker`, `web`, `proxy`. The example `.env` sets `COMPOSE_PROFILES=dev`, so a fresh checkout also starts Mailpit and sign-in codes appear at `http://localhost:8025` (PLT-01) |
+| `docker compose up` | `db`, `migrate`, `api`, `worker`, `worker-ingest` (two copies), `web`, `proxy`. The example `.env` sets `COMPOSE_PROFILES=dev`, so a fresh checkout also starts Mailpit and sign-in codes appear at `http://localhost:8025` (PLT-01) |
 | `docker compose --profile local-llm up` | Adds Ollama; set `LLM_PROVIDER=openai_compatible` and `LLM_BASE_URL=http://llm:11434/v1` |
-| `docker compose run --rm worker python -m app.evals run <suite>` (or `windtunnel <scenario>`) | Runs gold sets or the wind tunnel in the worker image against the main database, using synthetic accounts on `example.test` that the relay never delivers to |
+| `docker compose run --rm worker python -m app.evals run <suite>` | Runs gold sets in the worker image against the main database, using synthetic accounts on `example.test` that the relay never delivers to. A `windtunnel <scenario>` command is design only: `app.evals` has `run` and `gate`, and the wind tunnel runs under pytest (`evals/wind_tunnel/README.md`) |
 
 ### 10.3 First run and seeding
 
