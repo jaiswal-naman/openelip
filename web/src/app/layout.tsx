@@ -3,11 +3,11 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Backdrop } from "@/components/shell/Backdrop";
-import { CommandSlotProvider } from "@/components/shell/commandSlot";
 import { Providers } from "@/components/shell/Providers";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
 import { authKeys, meQuery } from "@/features/auth/queries";
+import { CommandBarProvider } from "@/features/command/CommandBar";
 import { hasSessionCookie, serverApi } from "@/lib/api/server";
 import { PRODUCT_NAME } from "@/lib/product";
 import { makeQueryClient } from "@/lib/query";
@@ -54,7 +54,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Backdrop />
         <Providers>
           <HydrationBoundary state={dehydrate(queryClient)}>
-            <CommandSlotProvider>
+            <CommandBarProvider local={process.env.APP_MODE === "local"}>
               <div className="shell">
                 <SiteHeader />
                 <div className="sheet">
@@ -64,7 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <SiteFooter />
                 </div>
               </div>
-            </CommandSlotProvider>
+            </CommandBarProvider>
           </HydrationBoundary>
         </Providers>
       </body>

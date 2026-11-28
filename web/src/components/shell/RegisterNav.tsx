@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { useMe } from "@/features/auth/queries";
+import { useCommandBar } from "@/features/command/CommandBar";
 import { pendingApprovalsQuery } from "@/features/campaigns/queries";
 import { localStatusQuery } from "@/features/local/queries";
 import { useApi } from "@/lib/api/context";
@@ -30,7 +31,6 @@ import {
   TodayGlyph,
   TrustGlyph,
 } from "../icons/design";
-import { useCommandSlot } from "./commandSlot";
 import styles from "./header.module.css";
 import { NavLink } from "./NavLink";
 import { ThemeIconButton, ThemeSwitch } from "./ThemeToggle";
@@ -68,9 +68,9 @@ function ModelCell() {
   );
 }
 
-/** The Search ⌘K trigger. It opens the command bar through the shell's command slot. */
+/** The Search ⌘K trigger: it opens the command bar (features/command), which also answers ⌘K / Ctrl+K itself. */
 function SearchButton() {
-  const { open } = useCommandSlot();
+  const { open } = useCommandBar();
   return (
     <button type="button" className={styles.search} onClick={open} aria-keyshortcuts="Meta+K Control+K">
       <SearchGlyph />

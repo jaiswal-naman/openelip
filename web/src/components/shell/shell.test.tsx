@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import { INDEPENDENCE_STATEMENT, PRODUCT_NAME } from "@/lib/product";
 import { fail, ok, renderWithApi } from "@/test/render";
 import { SiteFooter } from "./SiteFooter";
-import { CommandSlotProvider, useCommandSlot } from "./commandSlot";
+import { CommandBarProvider, useCommandBar } from "@/features/command/CommandBar";
 import { RegisterNav } from "./RegisterNav";
 import { SiteHeader } from "./SiteHeader";
 import { ThemeIconButton, ThemeSwitch } from "./ThemeToggle";
@@ -64,7 +64,7 @@ describe("SiteHeader", () => {
   const signedOut = { "GET /v1/me": fail(401, "unauthenticated") };
 
   it("has the landmarks, the product name, the two links and a way to sign in", async () => {
-    renderWithApi(<SiteHeader />, signedOut);
+    renderWithApi(<CommandBarProvider><SiteHeader /></CommandBarProvider>, signedOut);
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `${PRODUCT_NAME} home` })).toHaveAttribute("href", "/");
     const nav = screen.getByRole("navigation", { name: "Main" });
@@ -74,13 +74,13 @@ describe("SiteHeader", () => {
   });
 
   it("marks the page you are on, for screen readers as well as the eye", () => {
-    renderWithApi(<SiteHeader />, signedOut);
+    renderWithApi(<CommandBarProvider><SiteHeader /></CommandBarProvider>, signedOut);
     expect(screen.getByRole("link", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Trust" })).not.toHaveAttribute("aria-current");
   });
 
   it("in local mode the product name opens Today, since there is no signed-out home to go back to", () => {
-    renderWithApi(<RegisterNav local />, signedOut);
+    renderWithApi(<CommandBarProvider><RegisterNav local /></CommandBarProvider>, signedOut);
     expect(screen.getByRole("link", { name: `${PRODUCT_NAME} home` })).toHaveAttribute("href", "/app/today");
   });
 
@@ -92,7 +92,7 @@ describe("SiteHeader", () => {
   });
 
   it("lists the Agent first in the Agents group", async () => {
-    renderWithApi(<RegisterNav local={false} />, signedIn());
+    renderWithApi(<CommandBarProvider><RegisterNav local={false} /></CommandBarProvider>, signedIn());
     const agents = within(await screen.findByRole("list", { name: "Agents" }));
     expect(agents.getAllByRole("link").map((link) => link.textContent)).toEqual(["Agent", "Agent runs", "Flight recorder"]);
     expect(agents.getByRole("link", { name: "Agent" })).toHaveAttribute("href", "/app/agent");
@@ -100,7 +100,7 @@ describe("SiteHeader", () => {
 
   it("counts what waits for approval on Today and shows a live dot while a run is going", async () => {
     const approval = { id: "a1", kind: "submit_application", status: "pending", campaign_id: "c1", summary: "", requested_at: "2026-11-29T09:00:00Z" };
-    renderWithApi(<RegisterNav local={false} />, signedIn([approval, { ...approval, id: "a2" }], [{ id: "r1", status: "running" }]));
+    renderWithApi(<CommandBarProvider><RegisterNav local={false} /></CommandBarProvider>, signedIn([approval, { ...approval, id: "a2" }], [{ id: "r1", status: "running" }]));
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
     expect(await nav.findByRole("link", { name: /^Today\s*2\s*waiting for you$/ })).toHaveAttribute("href", "/app/today");
     expect(await nav.findByRole("link", { name: /^Agent runs\s*, one is running$/ })).toHaveAttribute("href", "/control/runs");
@@ -108,16 +108,16 @@ describe("SiteHeader", () => {
 
   it("opens the command bar from Search, and from Cmd+K or Ctrl+K anywhere", async () => {
     const user = userEvent.setup();
-    let slot: ReturnType<typeof useCommandSlot> | undefined;
+    let slot: ReturnType<typeof useCommandBar> | undefined;
     function Probe() {
-      slot = useCommandSlot();
+      slot = useCommandBar();
       return null;
     }
     renderWithApi(
-      <CommandSlotProvider>
+      <CommandBarProvider>
         <RegisterNav local={false} />
         <Probe />
-      </CommandSlotProvider>,
+      </CommandBarProvider>,
       signedIn(),
     );
     await user.click(await screen.findByRole("button", { name: /Search/ }));
@@ -129,20 +129,20 @@ describe("SiteHeader", () => {
   });
 
   it("puts Today, Applications, Jobs and Record in the phone's tab bar", async () => {
-    renderWithApi(<RegisterNav local={false} />, signedIn());
+    renderWithApi(<CommandBarProvider><RegisterNav local={false} /></CommandBarProvider>, signedIn());
     const tabs = within(await screen.findByRole("navigation", { name: "Sections" }));
     expect(tabs.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/app/today", "/app/campaigns", "/jobs", "/app/record"]);
   });
 
   it("shows no search and no tab bar to someone signed out", async () => {
-    renderWithApi(<RegisterNav local={false} />, signedOut);
+    renderWithApi(<CommandBarProvider><RegisterNav local={false} /></CommandBarProvider>, signedOut);
     await screen.findByRole("link", { name: "Jobs" });
     expect(screen.queryByRole("button", { name: /Search/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Sections" })).not.toBeInTheDocument();
   });
 
   it("starts with a skip link to the main content", () => {
-    renderWithApi(<SiteHeader />, signedOut);
+    renderWithApi(<CommandBarProvider><SiteHeader /></CommandBarProvider>, signedOut);
     expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#main");
   });
 });
