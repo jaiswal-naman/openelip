@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenElip · Today · Why not</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/c3156c0b6c8dbafde6de39f4ebdeed1c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.page{gap:16px}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.hd .lead{max-width:540px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tab{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 14px;border-radius:999px;border:1px solid rgba(11,16,32,.09);background:rgba(255,255,255,.7);font-size:13.5px;font-weight:500;color:#1c2233;text-decoration:none;transition:border-color 160ms ease,background-color 160ms ease}
+.tab:hover{border-color:rgba(61,61,242,.4);background:#fff;color:#3d3df2}
+.tab.on{background:#0b1020;border-color:#0b1020;color:#fff}
+.tab em{font-style:normal;font-size:12px;font-weight:600;min-width:22px;text-align:center;padding:1px 7px;border-radius:999px;background:rgba(11,16,32,.06);color:#5b6275}
+.tab em.r{background:rgba(229,56,59,.1);color:#c7282b}
+.tab.on em{background:rgba(255,255,255,.16);color:#fff}
+.tab:focus-visible,.fb:focus-visible,.pg button:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.c-nm{--c:#e5383b}.c-wk{--c:#3d3df2}.c-bf{--c:#12a05c}.c-ns{--c:#aab0c2}
+.wn{display:grid;grid-template-columns:272px minmax(0,1fr);gap:14px;align-items:stretch}
+.side2{gap:12px;padding:18px}
+.donut{display:flex;align-items:center;justify-content:center;padding:2px 0}
+.donut circle{transition:opacity 200ms ease}
+.dn{fill:none;stroke-width:10;stroke:var(--c)}
+.dtx{fill:#0b1020}.dts{fill:#5b6275}
+.fbs{display:flex;flex-direction:column;gap:6px}
+.fb{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:9px 12px;border-radius:14px;border:1px solid rgba(11,16,32,.06);background:rgba(255,255,255,.55);font:inherit;text-align:left;color:#1c2233;cursor:pointer;transition:border-color 160ms ease,background-color 160ms ease,box-shadow 160ms ease}
+.fb:hover{background:#fff;border-color:rgba(61,61,242,.25)}
+.fb.on{background:#fff;border-color:rgba(61,61,242,.45);box-shadow:0 0 0 1px rgba(61,61,242,.25)}
+.fb > i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.fb .fl{font-size:13px;font-weight:500;line-height:1.3}
+.fb .fv{font-size:18px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fb .mtr{grid-column:2 / 4;height:4px;border-radius:99px;background:rgba(11,16,32,.07);overflow:hidden}
+.fb .mtr i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.side2 .pillbtn{align-self:flex-start;margin-top:auto}
+.listp{gap:10px;padding:18px 20px 14px}
+.lh{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px}
+.wl{display:flex;flex-direction:column;min-height:456px}
+.wr{display:grid;grid-template-columns:30px minmax(0,1.15fr) minmax(0,1fr) 96px;align-items:center;gap:14px;height:57px;padding:0 8px;margin:0 -8px;border-radius:12px;text-decoration:none;color:#0b1020;border-top:1px solid rgba(11,16,32,.05);transition:background-color 160ms ease}
+.wr:first-child{border-top:0}
+.wr:hover{background:rgba(61,61,242,.05)}
+.wr:hover .wt b{color:#3d3df2}
+.wr .lg{position:relative}
+.wr .lg > i{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:var(--c);border:2px solid #fff}
+.wt{min-width:0}
+.wr.ns .wt{grid-column:2 / 4}
+.wt b{display:block;font-size:13.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt small{display:block;font-size:12px;color:#5b6275}
+.ww{min-width:0;font-size:12.5px;line-height:1.4;color:#5b6275;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ww .nm{color:#c7282b}
+.ww .nm b{font-weight:600}
+.ne{justify-self:end;display:flex;align-items:center;gap:6px;font-size:12px;color:#5b6275;white-space:nowrap}
+.ne b{font-size:13px;font-weight:600;color:#1c2233;font-variant-numeric:tabular-nums}
+.lm{font-size:11.5px;font-weight:700;letter-spacing:-.02em}
+.pgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid rgba(11,16,32,.06)}
+.pgr > span{font-size:12.5px;color:#5b6275;font-variant-numeric:tabular-nums}
+.pg{display:flex;align-items:center;gap:4px}
+.pg button{min-width:30px;height:30px;padding:0 8px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:12.5px;font-weight:500;color:#1c2233;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pg button:hover{background:rgba(11,16,32,.06)}
+.pg button.on{background:#0b1020;color:#fff}
+.pg button[disabled]{opacity:.35;cursor:default;background:transparent}
+.pg .ic{width:14px;height:14px;stroke-width:2.2}
+.main .foot{padding-top:0}
+@media (max-width:1000px){.wn{grid-template-columns:1fr}}
+@media (max-width:860px){.wr{grid-template-columns:30px minmax(0,1fr) auto;height:auto;padding:10px 8px}.ww{grid-column:2 / 4;grid-row:2}.wl{min-height:0}}
+
+.rs:is(.dark:not(:has(> .themesw:checked)), :not(.dark):has(> .themesw:checked)){
+  .c-nm{--c:#f87171}.c-wk{--c:#d4d4d8}.c-bf{--c:#34d399}.c-ns{--c:#6b6b73}
+  .tab{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1);color:#d8d8dc}
+  .tab:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.3);color:#fff}
+  .tab.on{background:#f2f2f4;border-color:#f2f2f4;color:#000}
+  .tab em{background:rgba(255,255,255,.1);color:#c9c9cf}
+  .tab em.r{background:rgba(248,113,113,.14);color:#fca5a5}
+  .tab.on em{background:rgba(0,0,0,.1);color:#000}
+  .tab:focus-visible,.fb:focus-visible,.pg button:focus-visible{outline-color:#d4d4d8}
+  .dtx{fill:#ececee}.dts{fill:#9d9da5}
+  .fb{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);color:#d8d8dc}
+  .fb:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+  .fb.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(255,255,255,.2)}
+  .fb .fv{color:#ececee}
+  .fb .mtr{background:rgba(255,255,255,.08)}
+  .wr{color:#ececee;border-color:rgba(255,255,255,.06)}
+  .wr:hover{background:rgba(255,255,255,.05)}
+  .wr:hover .wt b{color:#fff}
+  .wr .lg > i{border-color:#111113}
+  .wt b{color:#ececee}
+  .wt small,.ww,.ne,.pgr > span{color:#9d9da5}
+  .ww .nm{color:#fca5a5}
+  .ne b{color:#ececee}
+  .pgr{border-color:rgba(255,255,255,.07)}
+  .pg button{color:#c9c9cf}
+  .pg button:hover{background:rgba(255,255,255,.08)}
+  .pg button.on{background:#f2f2f4;color:#000}
+  .k.knm{background:#f87171 !important}.k.kne{background:rgba(255,255,255,.35) !important}
+}
+</style>
+</helmet>
+<div class="rs" style="width: 100%; min-height: 900px">
+<input type="checkbox" id="theme-sw" class="themesw" aria-label="Dark mode">
+<div class="rs-bg" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="up u1"></i><i class="up u2"></i><i class="grain"></i></div>
+<div class="win" style="min-height: 868px">
+<aside class="side" aria-label="Menu">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"></rect><circle cx="12" cy="12" r="4.2"></circle></svg><span>OpenElip</span></div>
+<div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><span>Search</span><span class="kbd">⌘K</span></div>
+<nav class="grp" aria-label="Job search"><b>Job search</b>
+<a class="nv on" href="Main.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today<em>2</em></a>
+<a class="nv" href="08-applications-board.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Applications</a>
+<a class="nv" href="06-jobs-search.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"></rect><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path></svg>Jobs</a>
+<a class="nv" href="16-your-record.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4M9 12.5h6M9 16h6"></path></svg>Your record</a>
+</nav>
+<nav class="grp" aria-label="Agents"><b>Agents</b>
+<a class="nv" href="17-agent-runs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"></path></svg>Agent runs<i class="live" style="margin-left: auto"></i></a>
+<a class="nv" href="18-flight-recorder-list.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4.5V8h3.5"></path><path d="M12 8v4l2.5 2"></path></svg>Flight recorder</a>
+</nav>
+<nav class="grp" aria-label="Hiring"><b>Hiring</b>
+<a class="nv" href="20-hiring-roles.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="16" rx="2"></rect><path d="M9 5V3.5h6V5M9 11h6M9 15h4"></path></svg>Roles</a>
+<a class="nv" href="21-hiring-answers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"></path></svg>Answers</a>
+<a class="nv" href="22-hiring-team.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"></circle><path d="M3 19.5c0-3.2 2.6-5.3 6-5.3s6 2.1 6 5.3"></path><circle cx="17.2" cy="9.3" r="2.4"></circle><path d="M17 14.3c2.3.3 4 1.9 4 4.7"></path></svg>Team</a>
+</nav>
+<nav class="grp" aria-label="Control"><b>Control</b>
+<a class="nv" href="23-costs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"></rect><path d="M14.5 8.5h-3.2a1.6 1.6 0 0 0 0 3.2h1.4a1.6 1.6 0 0 1 0 3.2H9.5M12 7v10"></path></svg>Costs</a>
+<a class="nv" href="24-evals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5.5-10.5v-5"></path><path d="M7.5 14.5h9"></path></svg>Evals</a>
+<a class="nv" href="25-trust.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Trust</a>
+<a class="nv" href="26-settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="17" r="2"></circle></svg>Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(11,16,32,0.06)">
+<label class="modebtn" for="theme-sw"><svg class="ic i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg><span class="m-d">Dark mode</span><span class="m-l">Light mode</span><i class="sw" aria-hidden="true"></i></label>
+<div class="key"><i class="live"></i><div><small>Model key</small><code>openai ···a1b2</code></div></div>
+</div>
+</aside>
+
+<main class="main">
+<div class="page">
+<div class="eyebrow">TODAY · SATURDAY, NOV 28</div>
+<div class="hd">
+<h1 class="h1" style="margin-top: -10px">Why 45 roles didn't make it.</h1>
+<p class="lead">Every screened-out role keeps its reason. Pick a group to see the roles in it, the required item that is not met, and how many items your record has no evidence for yet.</p>
+</div>
+
+<nav class="tabs" aria-label="Today views">
+<a class="tab" href="Main.dc.html">Decisions<em class="r">2</em></a>
+<a class="tab" href="02-today-matches.dc.html">Matches<em>5</em></a>
+<a class="tab on" href="03-today-why-not.dc.html" aria-current="page">Why not<em>45</em></a>
+</nav>
+
+<div class="wn">
+<section class="pn side2" aria-label="Screened out, by reason">
+<span class="pn-t">Screened out, by reason<small>Choose a group to filter the list</small></span>
+<div class="donut">
+<svg viewBox="0 0 96 96" width="140" height="140" role="img" aria-label="45 roles screened out: 11 required item not met, 23 weak fit, 1 below today's five, 10 not scored"><g transform="rotate(-90 48 48)"><circle class="dn c-nm" r="34" cx="48" cy="48" stroke-dasharray="50.22 163.41" stroke-dashoffset="0" style="{{ fNm.seg }}"></circle><circle class="dn c-wk" r="34" cx="48" cy="48" stroke-dasharray="107.19 106.44" stroke-dashoffset="-52.22" style="{{ fWk.seg }}"></circle><circle class="dn c-bf" r="34" cx="48" cy="48" stroke-dasharray="2.75 210.88" stroke-dashoffset="-161.41" style="{{ fBf.seg }}"></circle><circle class="dn c-ns" r="34" cx="48" cy="48" stroke-dasharray="45.47 168.16" stroke-dashoffset="-166.16" style="{{ fNs.seg }}"></circle></g><text class="dtx" x="48" y="48" text-anchor="middle" font-size="22" font-weight="500" font-family="Instrument Sans, sans-serif">{{ centerN }}</text><text class="dts" x="48" y="61" text-anchor="middle" font-size="7.5" font-family="Instrument Sans, sans-serif">{{ centerLabel }}</text></svg>
+</div>
+<div class="fbs">
+<button type="button" class="{{ fNm.cls }}" aria-pressed="{{ fNm.pressed }}" onClick="{{ fNm.pick }}"><i></i><span class="fl">A required item is not met</span><span class="fv">11</span><span class="mtr"><i style="width: 24.4%"></i></span></button>
+<button type="button" class="{{ fWk.cls }}" aria-pressed="{{ fWk.pressed }}" onClick="{{ fWk.pick }}"><i></i><span class="fl">Weak fit</span><span class="fv">23</span><span class="mtr"><i style="width: 51.1%"></i></span></button>
+<button type="button" class="{{ fBf.cls }}" aria-pressed="{{ fBf.pressed }}" onClick="{{ fBf.pick }}"><i></i><span class="fl">Below today's five</span><span class="fv">1</span><span class="mtr"><i style="width: 2.2%"></i></span></button>
+<button type="button" class="{{ fNs.cls }}" aria-pressed="{{ fNs.pressed }}" onClick="{{ fNs.pick }}"><i></i><span class="fl">Not scored</span><span class="fv">10</span><span class="mtr"><i style="width: 22.2%"></i></span></button>
+</div>
+<button type="button" class="pillbtn ghost" onClick="{{ showAll }}" aria-pressed="{{ allPressed }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>Show all 45</button>
+</section>
+
+<section class="pn listp" aria-label="Screened-out roles">
+<div class="lh"><span class="pn-t">{{ listTitle }}<small>{{ listSub }}</small></span><span class="legend"><i class="k knm" style="background: #e5383b"></i>required, not met<i class="k kne" style="background: rgba(11,16,32,0.25)"></i>no evidence in your record</span></div>
+<div class="wl">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<a class="{{ r.rowCls }}" href="{{ r.href }}" title="{{ r.title }}">
+<span class="{{ r.lgCls }}">
+<sc-if value="{{ r.isDbx }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#FF3621" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 21 8.2 12 13.2 3 8.2z"></path><path d="M3 12.2l9 5 9-5"></path><path d="M3 16.2l9 5 9-5"></path></svg></sc-if>
+<sc-if value="{{ r.isChime }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#1EC677"></rect><path d="M15.2 9.4A4.2 4.2 0 1 0 15.2 14.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"></path></svg></sc-if>
+<sc-if value="{{ r.isAbnb }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#FF5A5F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.4c-1.7-2.1-3.1-4.1-3.1-5.9a3.1 3.1 0 0 1 6.2 0c0 1.8-1.4 3.8-3.1 5.9zm0 0c2.3 2.7 4.2 4.1 6.2 3.3 2.1-.9 2.3-3.4 1.1-5.8L15.6 6.5a4 4 0 0 0-7.2 0L4.7 14.9c-1.2 2.4-1 4.9 1.1 5.8 2 .8 3.9-.6 6.2-3.3z"></path></svg></sc-if>
+<sc-if value="{{ r.isMark }}" hint-placeholder-val="{{ true }}"><span class="lm" style="{{ r.markStyle }}" aria-hidden="true">{{ r.mark }}</span></sc-if>
+<i aria-hidden="true"></i>
+</span>
+<span class="wt"><b>{{ r.title }}</b><small>{{ r.sub }}</small></span>
+<sc-if value="{{ r.isNm }}" hint-placeholder-val="{{ true }}"><span class="ww"><span class="nm"><b>Not met:</b> {{ r.why }}</span></span></sc-if>
+<sc-if value="{{ r.isPlain }}" hint-placeholder-val="{{ false }}"><span class="ww">{{ r.why }}</span></sc-if>
+<sc-if value="{{ r.hasN }}" hint-placeholder-val="{{ true }}"><span class="ne"><b>{{ r.n }}</b>{{ r.nLabel }}</span></sc-if>
+<sc-if value="{{ r.isNs }}" hint-placeholder-val="{{ false }}"><span class="ne"><span class="tag">Not scored</span></span></sc-if>
+</a>
+</sc-for>
+</div>
+<div class="pgr">
+<span>{{ rangeText }}</span>
+<div class="pg" role="group" aria-label="Pages">
+<button type="button" aria-label="Previous page" disabled="{{ prevDisabled }}" onClick="{{ prev }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<sc-for list="{{ pages }}" as="p" hint-placeholder-count="2">
+<button type="button" class="{{ p.cls }}" aria-label="{{ p.label }}" aria-current="{{ p.current }}" onClick="{{ p.pick }}">{{ p.n }}</button>
+</sc-for>
+<button type="button" aria-label="Next page" disabled="{{ nextDisabled }}" onClick="{{ next }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</section>
+</div>
+
+<p class="foot">Independent open-source project. Not affiliated with Elip.</p>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":932}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { f: 'nm', page: 0 };
+  }
+  brand(c) {
+    const marks = {
+      'Anthropic': ['A', '#c15f3c'], 'Asana': ['as', '#f06a6a'], 'Datadog': ['dd', '#632ca6'],
+      'MongoDB': ['M', '#00684a'], 'Pinterest': ['P', '#e60023'], 'Scale AI': ['S', '#0b1020'],
+      'Figma': ['F', '#a259ff'], 'nubank': ['nu', '#820ad1'], 'Zscaler': ['Z', '#0090d0'],
+      'uipath': ['Ui', '#fa4616'], 'Instacart': ['ic', '#43b02a'], 'Discord': ['D', '#5865f2'],
+      'ramp': ['r', '#0b1020'], 'cohere': ['co', '#39594d'], 'Okta': ['O', '#007dc1'],
+      'Coinbase': ['C', '#0052ff'], 'Rubrik Job Board': ['R', '#00b2a9']
+    };
+    const isDbx = c === 'Databricks', isAbnb = c === 'Airbnb', isChime = c === 'Chime Financial, Inc';
+    const m = marks[c] || [c.charAt(0), '#5b6275'];
+    return { isDbx: isDbx, isAbnb: isAbnb, isChime: isChime, isMark: !(isDbx || isAbnb || isChime), mark: m[0], markStyle: 'color: ' + m[1] };
+  }
+  row(g, t, c, why, n) {
+    const names = { nm: 'Required item not met', wk: 'Weak fit', bf: "Below today's five", ns: 'Not scored' };
+    return Object.assign({
+      grp: g, groupName: names[g], title: t, company: c, why: why,
+      n: n === 0 ? '' : n, nLabel: n === 0 ? 'none listed' : 'no evidence',
+      isNm: g === 'nm', isPlain: g === 'wk' || g === 'bf', isNs: g === 'ns', hasN: g !== 'ns',
+      href: g === 'bf' ? '04-match-detail.dc.html' : '07-job-detail.dc.html',
+      lgCls: 'lg c-' + g,
+      rowCls: g === 'ns' ? 'wr ns' : 'wr'
+    }, this.brand(c));
+  }
+  all() {
+    const r = this.row.bind(this);
+    const nm = [
+      r('nm', 'Engineering Manager, Billing Platform', 'Anthropic', '8+ years of industry experience', 1),
+      r('nm', 'Head of Content Design', 'Asana', '10+ years of experience designing content for digital products', 9),
+      r('nm', 'Senior Software Engineer, Analytics Infrastructure', 'Airbnb', '8+ years of full-time, relevant industry experience, with expertise in building backend or fullstack applications', 1),
+      r('nm', 'Senior Design Manager - Design Systems', 'Datadog', '8+ years in product design', 9),
+      r('nm', 'Data Center Electrical Engineer – Design', 'Anthropic', '10+ years of electrical engineering experience in mission-critical facilities, with substantial time spent on data center or other high-availability electrical distribution design — from concept through construction documents and into commissioning support', 10),
+      r('nm', 'Staff Engineer - Business Systems (Integrations)', 'MongoDB', '12+ years of total enterprise integration experience, including significant time in lead/architect roles', 6),
+      r('nm', 'Staff Motion Designer, Design Innovation', 'Pinterest', 'Minimum 8 years of experience in motion design, product design, interaction design, or a closely related discipline, with a portfolio demonstrating exceptional motion craft in shipped digital products or platforms.', 7),
+      r('nm', 'Staff Software Engineer, Prototyping Platform (Full Stack)', 'Airbnb', '9+ years of industry experience', 3),
+      r('nm', 'Staff Software Engineer, Payments (AirCover Insurance Platform)', 'Airbnb', '9+ years of relevant software development experience in a fast-paced tech environment (or 7+ with an advanced degree).', 3),
+      r('nm', 'Staff Software Engineer - Hosting Services', 'Airbnb', '9+ years of software engineering experience, ideally within fast-paced, product-led technology environments, with a track record of delivering complex, high-impact solutions.', 5),
+      r('nm', 'Staff Frontier Agents Engineer (Applied AI)', 'Scale AI', '8+ years of software engineering, machine learning, or applied AI experience.', 5)
+    ];
+    const wk = [
+      r('wk', 'Software Engineer 3, Kubernetes Platform', 'MongoDB', 'This role can be based in our Dublin office, Cork office or remotely within Ireland.', 4),
+      r('wk', 'Frontier Agents Engineer (Applied AI)', 'Scale AI', 'Experience building production AI systems using LLMs.', 5),
+      r('wk', 'Senior Software Engineer, Experimentation Interfaces', 'Airbnb', 'Strong front-end skills: React and TypeScript fundamentals, state and data fetching, performance and testing, and a good eye for intuitive interfaces in data-rich or enterprise tools.', 3),
+      r('wk', 'Senior Software Engineer - Backend', 'Databricks', 'No items listed.', 0),
+      r('wk', 'Director, Product Design - Systems & Infrastructure', 'Figma', 'This is a full time role that can be held from one of our US hubs or remotely in the United States.', 7),
+      r('wk', 'AI Engineer, Design', 'nubank', 'a passion for design and experience architecting modern AI implementations', 7),
+      r('wk', 'Senior AI-Native Designer & Builder, Design System', 'Zscaler', 'Hybrid (3 days/week, Santa Clara HQ)', 6),
+      r('wk', 'Senior Frontier Agents Engineer (Applied AI)', 'Scale AI', 'Experience building production AI systems using LLMs.', 5),
+      r('wk', 'Senior Software Engineer, Experimentation Platform', 'Airbnb', 'Hands-on fluency with AI-assisted development: you use coding agents and LLM tools day to day and know how to verify what they produce.', 1),
+      r('wk', 'Senior Software Engineer, Service Tools', 'Airbnb', 'FLUENT IN ENGLISH (PROFESSIONAL LEVEL)', 7),
+      r('wk', 'Product Designer, Design Systems', 'Anthropic', 'Are as comfortable designing on canvas tools as you are building and prototyping within the product, and prefer to ship in days, not months.', 10),
+      r('wk', 'Senior Manager, Product Design', 'uipath', 'Proven experience leading product design teams, including at least two years managing a team of five or more designers, ideally including senior or principal-level individual contributors.', 9),
+      r('wk', 'Senior Product Designer II - Growth Systems & AI Workflows', 'Instacart', '7+ years of experience designing consumer-facing digital products across web and mobile', 3),
+      r('wk', 'Director, Finance Systems - Revenue Systems Engineering', 'Anthropic', 'Have extensive experience with enterprise billing platforms and revenue recognition requirements (ASC 606)', 5),
+      r('wk', 'Senior Web Engineer, Profile & Community', 'Airbnb', 'Experience integrating third-party/vendor SDKs', 4),
+      r('wk', 'Senior Product Designer II - Growth Systems & AI Workflows', 'Instacart', '7+ years of experience designing consumer-facing digital products across web and mobile', 4),
+      r('wk', 'Backend Software Engineer', 'Asana', 'based in our Reykjavik office', 5),
+      r('wk', 'Senior Product Designer, Design Systems', 'Discord', "You're a pattern and tooling expert who lives and breathes component building.", 13),
+      r('wk', 'Principal Product Designer, Design Systems Lead', 'ramp', 'Exceptional visual and interaction design skills. Your work shows a clear point of view, attention to detail, and an ability to make complex experiences feel simple.', 4),
+      r('wk', 'Engineering Manager, Finance Engineering', 'Anthropic', 'Work well across functions, with upstream engineering teams, finance and auditors, and explain technical trade-offs clearly to non-engineering partners, in writing and in the room', 2),
+      r('wk', 'Senior Software Engineer, Jade Awareness - AI Financial Partner', 'Chime Financial, Inc', 'Experience with modern front-end technologies, such as React Native, React, or TypeScript, with an emphasis on mobile development.', 2),
+      r('wk', 'Software Engineer, Jade Awareness - AI Financial Partner', 'Chime Financial, Inc', 'Experience with modern front-end technologies such as React Native, React, or Typescript', 1),
+      r('wk', 'Design Engineer', 'cohere', 'Strong command of Figma at a systems level: component architecture, variants, auto layout, variables and tokens, and library management, not just using components someone else built.', 5)
+    ];
+    const bf = [
+      r('bf', 'Senior Software Engineer - Backend', 'Databricks', 'Experience with software security and systems that handle sensitive data', 1)
+    ];
+    const ns = [
+      ['Senior Software Engineer - Backend', 'Databricks'],
+      ['Staff UX Designer', 'Okta'],
+      ['Software Engineer - Backend', 'Databricks'],
+      ['Staff+ Software Engineer, Backend', 'Anthropic'],
+      ['Senior Software Engineer, Backend (Consumer - Growth Foundations)', 'Coinbase'],
+      ['Senior AI Engineer - Enterprise Agentic Systems', 'Rubrik Job Board'],
+      ['Manager, Software Engineering - AI Design Systems', 'Figma'],
+      ['Staff Software Engineer - Backend', 'Databricks'],
+      ['Staff SRE for K8s Platform Team (AWS, Kubernetes, Platform Creation, Helm, Karpenter, Istio)', 'Okta'],
+      ['Staff Product Designer', 'Okta']
+    ].map((p) => r('ns', p[0], p[1], '', 0));
+    return { nm: nm, wk: wk, bf: bf, ns: ns };
+  }
+  renderVals() {
+    const PER = 8;
+    const f = this.state.f;
+    const groups = {
+      nm: { title: 'A required item is not met', sub: '11 roles · in red, the required item that is not met', n: '11', label: 'not met' },
+      wk: { title: 'Weak fit', sub: '23 roles · the first required item your record has no evidence for', n: '23', label: 'weak fit' },
+      bf: { title: "Below today's five", sub: '1 role', n: '1', label: 'below the five' },
+      ns: { title: 'Not scored', sub: '10 roles', n: '10', label: 'not scored' },
+      all: { title: 'All screened-out roles', sub: '45 roles across four reasons', n: '45', label: 'screened out' }
+    };
+    const g = groups[f];
+    const A = this.all();
+    const list = f === 'all' ? A.nm.concat(A.wk, A.bf, A.ns) : A[f];
+    const pageCount = Math.max(1, Math.ceil(list.length / PER));
+    const page = Math.min(this.state.page, pageCount - 1);
+    const start = page * PER;
+    const rows = list.slice(start, start + PER).map((x) => Object.assign({}, x, { sub: f === 'all' ? x.company + ' · ' + x.groupName : x.company }));
+    const pages = [];
+    for (let i = 0; i < pageCount; i++) {
+      pages.push({
+        n: String(i + 1),
+        label: 'Page ' + (i + 1),
+        cls: i === page ? 'on' : '',
+        current: i === page ? 'page' : 'false',
+        pick: () => this.setState({ page: i })
+      });
+    }
+    const mk = (key) => ({
+      cls: (f === key ? 'fb on' : 'fb') + ' c-' + key,
+      pressed: f === key ? 'true' : 'false',
+      seg: (f === 'all' || f === key) ? 'opacity: 1' : 'opacity: 0.18',
+      pick: () => this.setState({ f: this.state.f === key ? 'all' : key, page: 0 })
+    });
+    return {
+      fNm: mk('nm'), fWk: mk('wk'), fBf: mk('bf'), fNs: mk('ns'),
+      showAll: () => this.setState({ f: 'all', page: 0 }),
+      allPressed: f === 'all' ? 'true' : 'false',
+      centerN: g.n,
+      centerLabel: g.label,
+      listTitle: g.title,
+      listSub: g.sub,
+      rows: rows,
+      rangeText: (start + 1) + '–' + (start + rows.length) + ' of ' + list.length + ' roles',
+      pages: pages,
+      prevDisabled: page === 0,
+      nextDisabled: page >= pageCount - 1,
+      prev: () => this.setState({ page: Math.max(0, page - 1) }),
+      next: () => this.setState({ page: Math.min(pageCount - 1, page + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

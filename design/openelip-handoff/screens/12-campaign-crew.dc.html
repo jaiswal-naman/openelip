@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenElip · Campaign crew</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/c3156c0b6c8dbafde6de39f4ebdeed1c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a.pillbtn{text-decoration:none;color:#fff}a.pillbtn:hover{color:#fff}
+.pillbtn.ghost,a.pillbtn.ghost:hover{color:#0b1020}
+.chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.cid{display:flex;align-items:center;gap:16px;min-width:0;flex:1 1 420px}
+.lg.xl{width:54px;height:54px}
+.lg.xl svg{width:26px;height:26px}
+.cid .eyebrow{margin:0}
+.cid h1{margin:3px 0 0;font-size:32px;font-weight:500;letter-spacing:-.03em;line-height:1.12}
+.cact{display:flex;flex-wrap:wrap;gap:8px}
+.cstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:rgba(11,16,32,.06);border:1px solid rgba(11,16,32,.06);border-radius:18px;overflow:hidden}
+.cs{display:flex;flex-direction:column;gap:7px;padding:14px 18px;background:rgba(255,255,255,.86)}
+.cs > span{font-size:12px;font-weight:500;color:#5b6275}
+.cs small{font-size:12px;color:#5b6275}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.cs .segs{max-width:none}
+.cs .segs i.on{background:linear-gradient(180deg,#22b86e,#12a05c)}
+.amt{font-size:18px;font-weight:500;letter-spacing:-.02em;line-height:1}
+.mtr{height:6px;border-radius:99px;background:rgba(11,16,32,.07);overflow:hidden}
+.mtr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6d6df7,#3d3df2)}
+.ag{width:24px;height:24px;border-radius:50%;flex:none;display:inline-grid;place-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:600;background:#fff;border:1px solid rgba(11,16,32,.12);color:#1c2233}
+.ag.gd{color:#0b7a45;border-color:rgba(18,160,92,.35);background:rgba(18,160,92,.06)}
+.ag.op{color:#3d3df2;border-color:rgba(61,61,242,.3);background:rgba(61,61,242,.06)}
+.ag.wr{color:#7a3fd0;border-color:rgba(122,63,208,.3);background:rgba(122,63,208,.06)}
+.ag.an{color:#1f7fb8;border-color:rgba(31,127,184,.3);background:rgba(31,127,184,.06)}
+.ag.rsr{color:#a4610a;border-color:rgba(164,97,10,.3);background:rgba(164,97,10,.06)}
+.ag.lgx{width:38px;height:38px;font-size:12px}
+.ctabs{align-self:flex-start;max-width:100%}
+.ctabs a[aria-current]{pointer-events:none}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.prog .segs{flex:1 1 260px;max-width:none}
+.prog .segs i{height:10px}
+.prog .segs i.on{background:linear-gradient(180deg,#22b86e,#12a05c)}
+.prog .segs i.w{background:repeating-linear-gradient(135deg,rgba(201,138,18,.55) 0 4px,rgba(201,138,18,.25) 4px 8px)}
+.prog b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mb{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:rgba(255,255,255,.82);border:1px solid rgba(11,16,32,.06);animation:rs-rise 620ms cubic-bezier(.23,1,.32,1) both}
+.mb.wt{border-color:rgba(201,138,18,.3);background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(253,247,234,.85))}
+.mt{display:flex;align-items:center;gap:10px}
+.mt b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.mt small{display:block;font-size:11.5px;color:#7a82a0}
+.mt .tag{margin-left:auto}
+.tag.w{color:#8a5a00;background:rgba(201,138,18,.12)}
+.mb p{margin:0;font-size:13px;line-height:1.5;color:#5b6275}
+.out{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(18,160,92,.06);font-size:13.5px;line-height:1.45;color:#0b1020}
+.out .ic{margin-top:2px;color:#0b7a45;stroke-width:2.2}
+.mb.wt .out{background:rgba(201,138,18,.08)}
+.mb.wt .out .ic{color:#a46b00}
+.mb small.until{font-size:12.5px;color:#5b6275}
+.mb .lnk{margin-top:auto}
+.step{font-variant-numeric:tabular-nums}
+.num{position:absolute;top:14px;right:16px;font-size:11.5px;font-weight:600;color:#aab0c2;font-variant-numeric:tabular-nums}
+.mb p{min-height:58px}
+.rs:is(.dark:not(:has(> .themesw:checked)), :not(.dark):has(> .themesw:checked)){
+  .cstrip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08)}
+  .cs{background:#111113}
+  .cs > span,.cs small,.mt small,.mb p,.mb small.until{color:#9d9da5}
+  .who,.amt,.mt b,.prog b,.out{color:#ececee}
+  .cs .segs i.on,.prog .segs i.on{background:linear-gradient(180deg,#6ee7b7,#34d399)}
+  .prog .segs i.w{background:repeating-linear-gradient(135deg,rgba(234,190,110,.55) 0 4px,rgba(234,190,110,.2) 4px 8px)}
+  .mtr{background:rgba(255,255,255,.1)}.mtr i{background:linear-gradient(90deg,#9a9aa2,#f4f4f6)}
+  .ag{background:#161618;border-color:rgba(255,255,255,.18);color:#d4d4d8}
+  .ag.gd{color:#6ee7b7;border-color:rgba(110,231,183,.3);background:rgba(52,211,153,.08)}
+  .ag.op,.ag.wr,.ag.an,.ag.rsr{color:#e4e4e7;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+  .mb{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.08)}
+  .mb.wt{border-color:rgba(234,190,110,.3);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(234,190,110,.06))}
+  .tag.w{color:#f0cf8f;background:rgba(234,190,110,.13)}
+  .out{background:rgba(52,211,153,.08)}.out .ic{color:#6ee7b7}
+  .mb.wt .out{background:rgba(234,190,110,.09)}.mb.wt .out .ic{color:#f0cf8f}
+  .num{color:#6e6e76}
+  a.pillbtn,a.pillbtn:hover{color:#000}
+  .pillbtn.ghost,a.pillbtn.ghost:hover{color:#ececee}
+}
+</style>
+</helmet>
+<div class="rs" style="width: 100%; min-height: 900px">
+<input type="checkbox" id="theme-sw" class="themesw" aria-label="Dark mode">
+<div class="rs-bg" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="up u1"></i><i class="up u2"></i><i class="grain"></i></div>
+<div class="win" style="min-height: 868px">
+<aside class="side" aria-label="Menu">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"></rect><circle cx="12" cy="12" r="4.2"></circle></svg><span>OpenElip</span></div>
+<div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><span>Search</span><span class="kbd">⌘K</span></div>
+<nav class="grp" aria-label="Job search"><b>Job search</b>
+<a class="nv" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today<em>2</em></a>
+<a class="nv on" href="08-applications-board.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Applications</a>
+<a class="nv" href="06-jobs-search.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"></rect><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path></svg>Jobs</a>
+<a class="nv" href="16-your-record.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4M9 12.5h6M9 16h6"></path></svg>Your record</a>
+</nav>
+<nav class="grp" aria-label="Agents"><b>Agents</b>
+<a class="nv" href="17-agent-runs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"></path></svg>Agent runs<i class="live" style="margin-left: auto"></i></a>
+<a class="nv" href="18-flight-recorder-list.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4.5V8h3.5"></path><path d="M12 8v4l2.5 2"></path></svg>Flight recorder</a>
+</nav>
+<nav class="grp" aria-label="Hiring"><b>Hiring</b>
+<a class="nv" href="20-hiring-roles.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="16" rx="2"></rect><path d="M9 5V3.5h6V5M9 11h6M9 15h4"></path></svg>Roles</a>
+<a class="nv" href="21-hiring-answers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"></path></svg>Answers</a>
+<a class="nv" href="22-hiring-team.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"></circle><path d="M3 19.5c0-3.2 2.6-5.3 6-5.3s6 2.1 6 5.3"></path><circle cx="17.2" cy="9.3" r="2.4"></circle><path d="M17 14.3c2.3.3 4 1.9 4 4.7"></path></svg>Team</a>
+</nav>
+<nav class="grp" aria-label="Control"><b>Control</b>
+<a class="nv" href="23-costs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"></rect><path d="M14.5 8.5h-3.2a1.6 1.6 0 0 0 0 3.2h1.4a1.6 1.6 0 0 1 0 3.2H9.5M12 7v10"></path></svg>Costs</a>
+<a class="nv" href="24-evals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5.5-10.5v-5"></path><path d="M7.5 14.5h9"></path></svg>Evals</a>
+<a class="nv" href="25-trust.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Trust</a>
+<a class="nv" href="26-settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="17" r="2"></circle></svg>Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(11,16,32,0.06)">
+<label class="modebtn" for="theme-sw"><svg class="ic i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg><span class="m-d">Dark mode</span><span class="m-l">Light mode</span><i class="sw" aria-hidden="true"></i></label>
+<div class="key"><i class="live"></i><div><small>Model key</small><code>openai ···a1b2</code></div></div>
+</div>
+</aside>
+
+<main class="main">
+<div class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a href="08-applications-board.dc.html">Applications</a><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><path d="M9 6l6 6-6 6"></path></svg><span>Airbnb</span></nav>
+
+<div class="chead">
+<div class="cid">
+<span class="lg xl"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#FF5A5F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.4c-1.7-2.1-3.1-4.1-3.1-5.9a3.1 3.1 0 0 1 6.2 0c0 1.8-1.4 3.8-3.1 5.9zm0 0c2.3 2.7 4.2 4.1 6.2 3.3 2.1-.9 2.3-3.4 1.1-5.8L15.6 6.5a4 4 0 0 0-7.2 0L4.7 14.9c-1.2 2.4-1 4.9 1.1 5.8 2 .8 3.9-.6 6.2-3.3z"></path></svg></span>
+<div><div class="eyebrow">AIRBNB</div><h1>Software Engineer, Analytics Infrastructure</h1></div>
+</div>
+<div class="cact">
+<button type="button" class="pillbtn ghost" onClick="{{ togglePause }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"></path></svg>{{ pauseLabel }}</button>
+<button type="button" class="pillbtn ghost">Cancel…</button>
+</div>
+</div>
+
+<div class="cstrip" role="group" aria-label="Campaign status">
+<div class="cs"><span>Stage</span><span><span class="tag r"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>Needs you</span></span></div>
+<div class="cs"><span>Drawn by</span><span class="who"><span class="ag wr" aria-hidden="true">WR</span>Writer</span></div>
+<div class="cs"><span>Checked by</span><span class="who"><span class="ag gd" aria-hidden="true">GD</span>Guardian</span><span class="segs" role="img" aria-label="5 of 6 checks passed"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><small>5 of 6 checks passed</small></div>
+<div class="cs"><span>Cost so far</span><span class="amt">USD 0.04</span><span class="mtr" role="img" aria-label="USD 0.04 of USD 0.75 budget used"><i style="width:5.3%"></i></span><small>of USD 0.75 budget</small></div>
+</div>
+
+<nav class="seg ctabs" aria-label="Campaign sections">
+<a href="10-campaign-timeline.dc.html">Timeline</a>
+<a href="09-campaign-packet-approval.dc.html">Packet</a>
+<a href="11-campaign-dossier.dc.html">Dossier</a>
+<a class="on" href="12-campaign-crew.dc.html" aria-current="page">Crew</a>
+<a href="14-campaign-prep.dc.html">Prep</a>
+<a href="15-campaign-follow-ups.dc.html">Follow-ups</a>
+</nav>
+
+<section class="pn" aria-label="Crew">
+<div class="pn-h"><span class="pn-t">The crew on this campaign<small>Each agent does one job; the Guardian checks every outside action</small></span></div>
+<div class="prog"><span class="segs" role="img" aria-label="3 of 4 agents done, 1 waiting"><i class="on"></i><i class="on"></i><i class="on"></i><i class="w"></i></span><b>3 of 4 done</b><span class="tag w">1 waiting</span></div>
+
+<div class="crew">
+<article class="mb" style="animation-delay: 40ms">
+<span class="num">01</span>
+<div class="mt"><span class="ag rsr lgx" aria-hidden="true">RS</span><span><b>Researcher</b></span></div>
+<p>Reads the company's own pages and keeps only quotes found there word for word.</p>
+<span><span class="tag g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;stroke-width:2.4"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Done</span></span>
+<div class="out"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Company dossier ready.</div>
+<a class="lnk" href="11-campaign-dossier.dc.html">Open the dossier <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</article>
+<article class="mb" style="animation-delay: 90ms">
+<span class="num">02</span>
+<div class="mt"><span class="ag an lgx" aria-hidden="true">AN</span><span><b>Analyst</b></span></div>
+<p>Groups the job's requirements by the verdicts already stored. No model call.</p>
+<span><span class="tag g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;stroke-width:2.4"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Done</span></span>
+<div class="out"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Fit with the job's requirements assessed.</div>
+<a class="lnk" href="04-match-detail.dc.html">See the fit <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</article>
+<article class="mb" style="animation-delay: 140ms">
+<span class="num">03</span>
+<div class="mt"><span class="ag wr lgx" aria-hidden="true">WR</span><span><b>Writer</b></span></div>
+<p>Drafts the application packet from your record.</p>
+<span><span class="tag g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;stroke-width:2.4"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Done</span></span>
+<div class="out"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Application packet drafted.</div>
+<a class="lnk" href="09-campaign-packet-approval.dc.html">Read the packet <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</article>
+<article class="mb wt" style="animation-delay: 190ms">
+<span class="num">04</span>
+<div class="mt"><span class="ag op lgx" aria-hidden="true">OP</span><span><b>Operator</b></span></div>
+<p>Proposes each outside action for the Guardian to check.</p>
+<span><span class="tag w"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;stroke-width:2.2"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 2"></path></svg>Waiting</span></span>
+<div class="out"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 2"></path></svg>Your application packet is ready for review.</div>
+<small class="until">Waiting until 28 Nov 20:36 GMT+5:30</small>
+<a class="pillbtn" href="09-campaign-packet-approval.dc.html#approval" style="align-self:flex-start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Review packet</a>
+</article>
+</div>
+</section>
+
+<p class="foot" style="text-align:left">Independent open-source project. Not affiliated with Elip.</p>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":944}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { paused: false };
+  }
+  renderVals() {
+    const s = this.state;
+    return {
+      pauseLabel: s.paused ? 'Resume' : 'Pause',
+      togglePause: () => this.setState({ paused: !s.paused })
+    };
+  }
+}
+</script>
+</body>
+</html>

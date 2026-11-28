@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenElip · Match (phone)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/c3156c0b6c8dbafde6de39f4ebdeed1c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.phf{position:relative;display:flex;flex-direction:column;height:100%}
+.phh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 10px}
+.phh .ttl{font-size:15px;font-weight:600;color:#0b1020}
+.icb{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.6);color:#1c2233;cursor:pointer;text-decoration:none;padding:0;font:inherit}
+.icb:hover{color:#3d3df2;background:#fff}
+.icb.on{color:#3d3df2;background:#fff;border-color:rgba(61,61,242,.3)}
+.icb.on .ic{fill:rgba(61,61,242,.18)}
+.icb:focus-visible,.tab:focus-visible,.rqb:focus-visible,.fb:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.phs{flex:1;min-height:0;overflow-y:auto;padding:0 10px 12px}
+.phm{position:relative;display:flex;flex-direction:column;gap:16px;padding:20px 14px 18px;border-radius:24px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.72)}
+.phm::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:url(/_blob/b61214ebc9cca6cece842da42f892400);background-size:128px 128px;opacity:.3;mix-blend-mode:multiply}
+.phm > *{position:relative}
+.ph .eyebrow{margin-top:0}
+.ph .h1{font-size:28px;margin-top:-10px}
+.corow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:-6px;font-size:13.5px;color:#5b6275}
+.corow b{color:#0b1020;font-weight:600}
+.corow .sep{width:3px;height:3px;border-radius:50%;background:#aab0c2}
+.ph .lead{font-size:14.5px;color:#1c2233}
+.acts2{display:flex;flex-wrap:wrap;gap:8px}
+.acts2 .pillbtn{height:34px;text-decoration:none;color:#fff}
+.acts2 .pillbtn.ghost{color:#0b1020}
+.acts2 .primary{flex:1 1 100%;justify-content:center;height:40px;font-size:13.5px;background:#3d3df2}
+.acts2 .primary:hover{background:#2f2fd9}
+.ph .pn{padding:16px;gap:12px}
+.ph .pn-t{font-size:14.5px}
+.ring{display:flex;align-items:center;gap:16px}
+.ring svg{flex:none}
+.rl{flex:1;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#1c2233}
+.rl span{display:flex;align-items:center;gap:8px}
+.rl i{width:8px;height:8px;border-radius:50%;flex:none}
+.rl b{margin-left:auto;font-variant-numeric:tabular-nums}
+.vbar{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.vbar span{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:10.5px;color:#5b6275;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.vbar i{display:block;width:100%;height:8px;border-radius:3px}
+.c-met{background:linear-gradient(180deg,#6d6df7,#3d3df2)}
+.c-part{background:#e9a62c}
+.c-none{background:transparent;box-shadow:inset 0 0 0 1px rgba(11,16,32,.25)}
+.cons{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(11,16,32,.06);font-size:13px;color:#5b6275}
+.cons b{font-size:15px;font-weight:600;color:#0b1020}
+.tag.a{color:#8a5a00;background:rgba(233,166,44,.16)}
+.tag.n{color:#4a5168;background:transparent;box-shadow:inset 0 0 0 1px rgba(11,16,32,.16)}
+.tag .vd{width:6px;height:6px;border-radius:50%;background:currentColor}
+.facts{display:flex;flex-direction:column}
+.facts div{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(11,16,32,.06);font-size:13px}
+.facts div:first-child{border-top:0;padding-top:0}
+.facts .ic{color:#3d3df2}
+.facts span{color:#5b6275;min-width:92px}
+.facts b{font-weight:500;color:#0b1020}
+.fbar{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}
+.fb{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(11,16,32,.09);background:rgba(255,255,255,.7);font:inherit;font-size:12.5px;font-weight:500;color:#1c2233;cursor:pointer;white-space:nowrap}
+.fb em{font-style:normal;font-size:12px;color:#5b6275}
+.fb.on{background:#0b1020;border-color:#0b1020;color:#fff}
+.fb.on em{color:#c9cde0}
+.rqs{display:flex;flex-direction:column}
+.rqi{border-top:1px solid rgba(11,16,32,.06)}
+.rqi:first-child{border-top:0}
+.rqi.open{background:rgba(61,61,242,.045);border-radius:14px;margin:0 -8px;padding:0 8px;border-top-color:transparent}
+.rqb{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-areas:"n t" "n v";gap:6px 8px;width:100%;padding:12px 0;border:0;background:none;font:inherit;text-align:left;color:#0b1020;cursor:pointer;border-radius:10px}
+.rqb .num{grid-area:n;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#5b6275;padding-top:2px}
+.rqb .rqt{grid-area:t;font-size:14px;line-height:1.4}
+.rqb .rqv{grid-area:v;display:flex;align-items:center;gap:8px;font-size:12px;color:#5b6275}
+.evs{display:flex;flex-direction:column;gap:10px;padding:0 0 14px 32px}
+.ev q{display:block;font-size:13.5px;line-height:1.5;color:#1c2233;quotes:none}
+.ev small{display:block;margin-top:2px;font-size:12px;color:#5b6275}
+.noev{font-size:13.5px;color:#4a5168}
+.jt{max-height:360px;overflow-y:auto;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid rgba(11,16,32,.06);font-size:13.5px;line-height:1.55;color:#1c2233}
+.jt p{margin:0 0 8px}
+.jt p.h{font-weight:600;color:#0b1020}
+.crow{display:flex;flex-direction:column;gap:6px}
+.crow b{font-size:14px;font-weight:600}
+.crow span{font-size:13.5px;color:#1c2233}
+.ph .foot{text-align:center;margin:0}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px 16px;background:rgba(248,249,255,.74);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -12px 30px -22px rgba(40,50,120,.4)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 6px;border-radius:14px;font-size:11.5px;font-weight:500;color:#4a5168;text-decoration:none}
+.tab .ic{width:20px;height:20px}
+.tab:hover{color:#0b1020}
+.tab.on{color:#3d3df2;background:rgba(61,61,242,.08)}
+.secs{display:flex;gap:3px;padding:4px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid rgba(11,16,32,.06)}
+.sec{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 6px;border:0;border-radius:10px;background:none;font:inherit;font-size:12.5px;font-weight:500;color:#5b6275;cursor:pointer;white-space:nowrap}
+.sec em{font-style:normal;font-size:11px;font-weight:600;padding:0 6px;border-radius:99px;background:rgba(11,16,32,.06)}
+.sec.on{background:#fff;color:#0b1020;box-shadow:0 1px 2px rgba(11,16,32,.08),0 0 0 1px rgba(11,16,32,.04)}
+.sec:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.hr{display:flex;align-items:center;gap:8px}
+.d{width:8px;height:8px;border-radius:50%;flex:none}
+.d.met{background:#3d3df2}.d.part{background:#e9a62c}.d.none{background:#aab0c2}
+.rs:is(.dark:not(:has(> .themesw:checked)), :not(.dark):has(> .themesw:checked)){
+  .phh .ttl,.corow b,.cons b,.facts b,.rqb,.jt p.h,.crow b{color:#ececee}
+  .icb{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.1);color:#ececee}
+  .icb:hover{background:rgba(255,255,255,.14);color:#fff}
+  .icb.on{background:#f2f2f4;border-color:#f2f2f4;color:#000}.icb.on .ic{fill:rgba(0,0,0,.2)}
+  .icb:focus-visible,.tab:focus-visible,.rqb:focus-visible,.fb:focus-visible,.sec:focus-visible{outline-color:#d4d4d8}
+  .phm{background:rgba(14,14,15,.72);border-color:rgba(255,255,255,.08)}
+  .phm::before{mix-blend-mode:screen;opacity:.18}
+  .corow,.cons,.facts span,.fb em,.rqb .num,.rqb .rqv,.ev small,.vbar span{color:#9d9da5}
+  .corow .sep{background:#6a6a72}
+  .lead,.rl,.ev q,.noev,.crow span,.jt{color:#d8d8dc}
+  .acts2 .pillbtn{color:#000}.acts2 .pillbtn.ghost{color:#ececee}
+  .d.met{background:#d4d4d8}.d.part{background:#d6a54a}.d.none{background:#55555c}
+  [stroke="#e9a62c"]{stroke:#d6a54a}
+  [stroke="rgba(11,16,32,0.06)"]{stroke:rgba(255,255,255,.08)}
+  svg tspan{fill:#9d9da5}
+  .c-met{background:linear-gradient(180deg,#f4f4f6,#9a9aa2)}
+  .c-part{background:#d6a54a}
+  .c-none{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+  .cons,.facts div,.rqi{border-color:rgba(255,255,255,.07)}
+  .rqi.open{background:rgba(255,255,255,.06);border-top-color:transparent}
+  .tag.a{color:#e5c07b;background:rgba(214,165,74,.14)}
+  .tag.n{color:#d8d8dc;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+  .facts .ic{color:#c9c9cf}
+  .fb{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#d8d8dc}
+  .fb.on{background:#f2f2f4;border-color:#f2f2f4;color:#000}.fb.on em{color:#3f3f46}
+  .jt{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.08)}
+  .secs{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.08)}
+  .sec{color:#a8a8b0}.sec em{background:rgba(255,255,255,.1);color:#c9c9cf}
+  .sec.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+  .tabs{background:rgba(10,10,11,.82);border-top-color:rgba(255,255,255,.08);box-shadow:0 -12px 30px -22px rgba(0,0,0,.9)}
+  .tab{color:#a8a8b0}.tab:hover{color:#fff}
+  .tab.on{color:#fff;background:rgba(255,255,255,.1)}
+}
+</style>
+</helmet>
+<div class="rs ph" style="width: 390px; height: 844px; min-height: 0; padding: 0">
+<input type="checkbox" id="theme-sw" class="themesw" aria-label="Dark mode">
+<div class="rs-bg" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="up u1"></i><i class="up u2"></i><i class="grain"></i></div>
+<div class="phf">
+<header class="phh">
+<a class="icb" href="30-phone-today.dc.html" aria-label="Back to Today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span class="ttl">Match</span>
+<span class="hr"><label class="modeicon" for="theme-sw" aria-label="Switch light or dark mode"><svg class="ic i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg></label><button type="button" class="{{ saveCls }}" aria-pressed="{{ savedPressed }}" aria-label="Save this match" onClick="{{ toggleSave }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"></path></svg></button></span>
+</header>
+
+<div class="phs">
+<main class="phm">
+<div class="eyebrow">MATCH · SOURCE: GREENHOUSE</div>
+<h1 class="h1">Senior Software Engineer - Backend</h1>
+<div class="corow"><span class="lg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FF3621" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 21 8.2 12 13.2 3 8.2z"></path><path d="M3 12.2l9 5 9-5"></path><path d="M3 16.2l9 5 9-5"></path></svg></span><b>Databricks</b><i class="sep"></i><span>Mountain View, California</span></div>
+<p class="lead">Meets 6 of 9 required items. No evidence for Experience with software security and systems that handle sensitive data. Mountain View, United States.</p>
+<div class="acts2">
+<a class="pillbtn primary" href="09-campaign-packet-approval.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Start campaign</a>
+<a class="pillbtn ghost" href="05-tailor-resume.dc.html">Tailor resume</a>
+<a class="pillbtn ghost" href="07-job-detail.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"></path></svg>View posting</a>
+<sc-if value="{{ notDismissed }}" hint-placeholder-val="{{ true }}"><button type="button" class="pillbtn ghost" onClick="{{ dismiss }}">Dismiss…</button></sc-if>
+<sc-if value="{{ dismissed }}" hint-placeholder-val="{{ false }}"><button type="button" class="pillbtn ghost" onClick="{{ undoDismiss }}">Dismissed · Undo</button></sc-if>
+</div>
+
+<div class="secs" role="tablist" aria-label="Match sections">
+<sc-for list="{{ secs }}" as="t" hint-placeholder-count="4">
+<button type="button" role="tab" class="{{ t.cls }}" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ true }}"><em>{{ t.n }}</em></sc-if></button>
+</sc-for>
+</div>
+
+<sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+<section class="pn" style="animation-delay: 60ms" aria-label="Required met">
+<div class="pn-h"><span class="pn-t">Required met<small>Verdict per required item</small></span></div>
+<div class="ring">
+<svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="6 of 9 required items met, 2 partly met, 1 with no evidence"><circle r="34" cx="48" cy="48" fill="none" stroke="rgba(11,16,32,0.06)" stroke-width="9"></circle><g transform="rotate(-90 48 48)"><circle r="34" cx="48" cy="48" fill="none" stroke="#3d3df2" stroke-width="9" stroke-dasharray="140.42 73.21" stroke-dashoffset="0"></circle><circle r="34" cx="48" cy="48" fill="none" stroke="#e9a62c" stroke-width="9" stroke-dasharray="45.47 168.16" stroke-dashoffset="-142.42"></circle><circle r="34" cx="48" cy="48" fill="none" stroke="#aab0c2" stroke-width="9" stroke-dasharray="21.74 191.89" stroke-dashoffset="-189.89"></circle></g><text x="48" y="54" text-anchor="middle" font-size="24" font-weight="500" fill="#0b1020" font-family="Instrument Sans, sans-serif">6<tspan font-size="13" fill="#5b6275">/9</tspan></text></svg>
+<div class="rl"><span><i class="d met"></i>Met<b>6</b></span><span><i class="d part"></i>Partly met<b>2</b></span><span><i class="d none"></i>No evidence<b>1</b></span></div>
+</div>
+<div class="vbar" role="img" aria-label="01 met, 02 met, 03 met, 04 partly met, 05 met, 06 met, 07 no evidence, 08 partly met, 09 met"><span><i class="c-met"></i>01</span><span><i class="c-met"></i>02</span><span><i class="c-met"></i>03</span><span><i class="c-part"></i>04</span><span><i class="c-met"></i>05</span><span><i class="c-met"></i>06</span><span><i class="c-none"></i>07</span><span><i class="c-part"></i>08</span><span><i class="c-met"></i>09</span></div>
+<div class="cons"><span>Constraints verified</span><b>0 of 1</b></div>
+</section>
+
+<section class="pn" style="animation-delay: 100ms" aria-label="Posting facts">
+<div class="facts">
+<div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5"></path><path d="M6 10v9.5h12V10"></path></svg><span>Remote</span><b>Not stated</b></div>
+<div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="11" rx="2"></rect><circle cx="12" cy="12" r="2.4"></circle></svg><span>Pay</span><b>Not stated in the posting</b></div>
+<div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.8 0 6.5 2.6 6.5 6.5 0 3.9-2.7 6.5-6.5 6.5S5.5 13.9 5.5 10c0-3.9 2.7-6.5 6.5-6.5z"></path><path d="M12 16.5v4"></path></svg><span>Source</span><b>Greenhouse</b></div>
+<div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span>Verified open</span><b>28 Nov 19:46 GMT+5:30</b></div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isEvidence }}" hint-placeholder-val="{{ false }}">
+<section class="pn" style="animation-delay: 140ms" aria-label="Requirements and your evidence">
+<div class="pn-h"><span class="pn-t">Requirements and your evidence<small>Tap a requirement to see where your resume states it.</small></span></div>
+<div class="fbar" role="group" aria-label="Filter by verdict">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+<button type="button" class="{{ f.cls }}" aria-pressed="{{ f.pressed }}" onClick="{{ f.pick }}">{{ f.label }}<em>{{ f.n }}</em></button>
+</sc-for>
+</div>
+<div class="rqs">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="9">
+<div class="{{ r.cls }}">
+<button type="button" class="rqb" aria-expanded="{{ r.pressed }}" onClick="{{ r.pick }}"><span class="num">{{ r.n }}</span><span class="rqt">{{ r.t }}</span><span class="rqv"><span class="{{ r.tagCls }}"><i class="vd"></i>{{ r.verdict }}</span>Required</span></button>
+<sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}"><div class="evs">
+<sc-for list="{{ r.ev }}" as="e" hint-placeholder-count="2"><div class="ev"><q>{{ e.q }}</q><small>From your resume</small></div></sc-for>
+<sc-if value="{{ r.none }}" hint-placeholder-val="{{ false }}"><span class="noev">No evidence in your record</span></sc-if>
+</div></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isJob }}" hint-placeholder-val="{{ false }}">
+<section class="pn" style="animation-delay: 180ms" aria-label="Job text">
+<div class="pn-h"><span class="pn-t">Job text</span><a class="lnk" href="07-job-detail.dc.html">Full posting <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div>
+<div class="jt" tabindex="0" aria-label="Job text">
+<p>P-78</p>
+<p>At Databricks, we are passionate about enabling data teams to solve the world's toughest problems — from making the next mode of transportation a reality to accelerating the development of medical breakthroughs. We do this by building and running the world's best data and AI infrastructure platform so our customers can use deep data insights to improve their business. Founded by engineers — and customer obsessed — we leap at every opportunity to tackle technical challenges, from designing next-gen UI/UX for interfacing with data to scaling our services and infrastructure across millions of virtual machines. And we're only getting started.</p>
+<p class="h">The Impact You Will Have</p>
+<p>Design, build, and operate scalable distributed systems that power the Databricks platform</p>
+<p>Take ownership of complex technical projects from design through delivery and production operation</p>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isCons }}" hint-placeholder-val="{{ false }}">
+<section class="pn" style="animation-delay: 220ms" aria-label="Your hard constraints">
+<div class="pn-h"><span class="pn-t">Your hard constraints</span></div>
+<div class="crow"><b>Remote policy</b><span>You will only see hybrid or remote jobs.</span><span><span class="tag n">This job: not stated (unverified)</span></span></div>
+<a class="lnk" href="00-onboarding-05-constraints.dc.html">Edit constraints <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</section>
+</sc-if>
+
+<p class="foot">Independent open-source project. Not affiliated with Elip.</p>
+</main>
+</div>
+
+<nav class="tabs" aria-label="Main">
+<a class="tab on" href="30-phone-today.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today</a>
+<a class="tab" href="08-applications-board.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Applications</a>
+<a class="tab" href="06-jobs-search.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"></rect><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path></svg>Jobs</a>
+<a class="tab" href="16-your-record.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4M9 12.5h6M9 16h6"></path></svg>Record</a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sec: 'overview', f: 'all', sel: '', saved: false, dismissed: false };
+  }
+  reqs() {
+    return [
+      { n: '01', t: '5+ years of software engineering experience', v: 'met', ev: ['“Senior Backend Engineer, Example Fintech Pvt Ltd (invented), Bengaluru, 2022 to present”', '“Backend Engineer, Sample Logistics (invented), Pune, 2019 to 2022”'] },
+      { n: '02', t: 'Experience designing, building, and operating large-scale distributed systems in production environments', v: 'met', ev: ['“Built a payments reconciliation service in Python (FastAPI) and PostgreSQL that processes 2 million transactions a day.”', '“Moved 30 services from virtual machines to Kubernetes on AWS (EKS) with Terraform.”', '“Wrote Go microservices for shipment tracking with Kafka event streams and Redis caching.”'] },
+      { n: '03', t: 'Experience with one or more programming languages including Java, Scala, C++, or Go', v: 'met', ev: ['“Wrote Go microservices for shipment tracking with Kafka event streams and Redis caching.”', '“Go”'] },
+      { n: '04', t: 'Strong understanding of data structures, algorithms, and system design principles', v: 'partly', ev: ['“system design”'] },
+      { n: '05', t: 'Experience with cloud technologies including AWS, Azure, GCP, Docker, or Kubernetes', v: 'met', ev: ['“Moved 30 services from virtual machines to Kubernetes on AWS (EKS) with Terraform.”', '“Kubernetes”', '“Docker”', '“AWS”'] },
+      { n: '06', t: 'Experience working on SaaS platforms or with service-oriented architectures', v: 'met', ev: ['“Summary: Backend engineer with 6 years building Python and Go services, PostgreSQL data platforms and Kubernetes deployments for B2B SaaS products.”'] },
+      { n: '07', t: 'Experience with software security and systems that handle sensitive data', v: 'none', ev: [] },
+      { n: '08', t: 'Strong communication skills and ability to work effectively across teams', v: 'partly', ev: ['“Led a team of four engineers and introduced code review and on-call practices.”'] },
+      { n: '09', t: 'B.S. in Computer Science, Engineering, or a related field, or equivalent practical experience', v: 'met', ev: ['“B.Tech in Computer Science, Example Institute of Technology (invented), 2019”'] }
+    ];
+  }
+  renderVals() {
+    const s = this.state;
+    const V = { met: { label: 'Met', cls: 'tag g' }, partly: { label: 'Partly met', cls: 'tag a' }, none: { label: 'No evidence', cls: 'tag n' } };
+    const filters = [
+      { k: 'all', label: 'All', n: 9 },
+      { k: 'met', label: 'Met', n: 6 },
+      { k: 'partly', label: 'Partly met', n: 2 },
+      { k: 'none', label: 'No evidence', n: 1 }
+    ].map((f) => ({
+      label: f.label, n: f.n,
+      cls: s.f === f.k ? 'fb on' : 'fb',
+      pressed: s.f === f.k ? 'true' : 'false',
+      pick: () => this.setState({ f: f.k })
+    }));
+    const rows = this.reqs().filter((r) => s.f === 'all' || r.v === s.f).map((r) => {
+      const on = s.sel === r.n;
+      return {
+        n: r.n, t: r.t,
+        verdict: V[r.v].label, tagCls: V[r.v].cls,
+        ev: r.ev.map((q) => ({ q: q })),
+        none: r.ev.length === 0,
+        open: on,
+        cls: on ? 'rqi open' : 'rqi',
+        pressed: on ? 'true' : 'false',
+        pick: () => this.setState({ sel: on ? '' : r.n })
+      };
+    });
+    const secs = [
+      { k: 'overview', label: 'Overview', n: '' },
+      { k: 'evidence', label: 'Evidence', n: '9' },
+      { k: 'job', label: 'Job text', n: '' },
+      { k: 'cons', label: 'Constraints', n: '' }
+    ].map((t) => ({
+      label: t.label, n: t.n, hasN: t.n !== '',
+      cls: s.sec === t.k ? 'sec on' : 'sec',
+      selected: s.sec === t.k ? 'true' : 'false',
+      pick: () => this.setState({ sec: t.k })
+    }));
+    return {
+      secs: secs,
+      isOverview: s.sec === 'overview',
+      isEvidence: s.sec === 'evidence',
+      isJob: s.sec === 'job',
+      isCons: s.sec === 'cons',
+      filters: filters,
+      rows: rows,
+      saveCls: s.saved ? 'icb on' : 'icb',
+      savedPressed: s.saved ? 'true' : 'false',
+      toggleSave: () => this.setState({ saved: !s.saved }),
+      notDismissed: !s.dismissed,
+      dismissed: s.dismissed,
+      dismiss: () => this.setState({ dismissed: true }),
+      undoDismiss: () => this.setState({ dismissed: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
