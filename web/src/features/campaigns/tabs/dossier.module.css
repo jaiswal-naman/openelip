@@ -1,0 +1,366 @@
+/* The campaign Dossier tab (design 11-campaign-dossier): topic filters, claim cards in columns, a footer with the source. */
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warn-mark);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 13px;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.topicList {
+  display: flex;
+  flex: 1 1 480px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 96px;
+  padding: 8px 12px 9px;
+  border: 1px solid var(--chip-line);
+  border-radius: 12px;
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.topic:hover {
+  border-color: var(--line-strong);
+}
+
+.topic[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.topic:focus-visible,
+.cite:focus-visible,
+.more:focus-visible,
+.quote summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.topicName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.topicName .count {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.topic[aria-pressed="true"] .topicName .count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.bar {
+  display: flex;
+  gap: 3px;
+}
+
+.bar i {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--chart-off);
+}
+
+.bar i[data-on] {
+  background: var(--chart-on);
+}
+
+.topic[aria-pressed="true"] .bar i {
+  background: color-mix(in srgb, var(--on-primary) 22%, transparent);
+}
+
+.topic[aria-pressed="true"] .bar i[data-on] {
+  background: var(--on-primary);
+}
+
+.topic[data-all] .bar {
+  visibility: hidden;
+}
+
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  margin-left: auto;
+}
+
+.missingLabel {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.missingTag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: var(--redline-soft);
+  color: var(--redline);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* The claims: cards in balanced columns */
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 4 200px;
+  column-gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 12px 13px 11px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  break-inside: avoid;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cite {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+a.cite:hover {
+  background: var(--accent-line);
+}
+
+.text {
+  margin: 0;
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.flag {
+  margin: 0;
+  color: var(--redline);
+  font-size: 12.5px;
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.host {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.host span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glyph {
+  flex: none;
+}
+
+.quote[open] {
+  flex-basis: 100%;
+}
+
+.quote summary {
+  width: max-content;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quote summary:hover {
+  color: var(--text);
+}
+
+.qt {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent-line);
+  border-radius: 0 12px 12px 0;
+  background: var(--accent-soft);
+}
+
+.qt p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.qt small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.more {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--chip-line);
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The footer: the source, who built it, and the count */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.footItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.footItem .strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.footItem .strong.mono {
+  font-size: 13px;
+}
+
+.footItem small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.footIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-solid);
+  color: var(--muted);
+}
+
+.round > span {
+  border-radius: 50%;
+}
+
+.big {
+  width: 32px;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .missing {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .topic {
+    min-width: 0;
+  }
+}
