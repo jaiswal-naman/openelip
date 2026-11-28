@@ -32,13 +32,13 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Platform and web shell** - One-command stack, sign-in, costed model gateway, queue, CI with eval gate, and a public jobs page
 - [x] **Phase 2: Searchable job index** - Search by meaning, source and freshness on every job, scheduled refresh, requirements extracted with spans
-- [ ] **Phase 3: Career Record** - AI-processing consent, resume to confirmed facts with source lines, typed constraints, change log, export and deletion
-- [ ] **Phase 4: Matches and morning brief** - At most five constraint-safe matches a day with cited evidence tables, "why not", and a daily brief
-- [ ] **Phase 5: Chat, tailoring and applications** - Cited chat with propose-and-confirm, resume tailoring that cannot invent, packets and a tracker
-- [ ] **Phase 6: Hiring desk** - Roles, anonymous preview, consent-first introductions, said-yes shortlist, answer clock, interest signals
-- [ ] **Phase 7: Campaigns under the Guardian** - Durable done-for-you campaigns run by the agent crew, gated by autonomy settings, two keys, an undo window, and budget and scam pauses
-- [ ] **Phase 8: Mission control and wind tunnel** - Live agent status, cost meter, simulated market with five-of-five scenarios, scoreboard, measured README
-- [ ] **Phase 9: Twin, agent network and release** - Cited Twin answers inside consent scopes, MCP server, decision audit log, full app, ten-minute demo
+- [x] **Phase 3: Career Record** - AI-processing consent, resume to confirmed facts with source lines, typed constraints, change log, export and deletion
+- [x] **Phase 4: Matches and morning brief** - At most five constraint-safe matches a day with cited evidence tables, "why not", and a daily brief
+- [x] **Phase 5: Chat, tailoring and applications** - Cited chat with propose-and-confirm, resume tailoring that cannot invent, packets and a tracker
+- [x] **Phase 6: Hiring desk** - Roles, anonymous preview, consent-first introductions, said-yes shortlist, answer clock, interest signals
+- [x] **Phase 7: Campaigns under the Guardian** - Durable done-for-you campaigns run by the agent crew, gated by autonomy settings, two keys, an undo window, and budget and scam pauses
+- [ ] **Phase 8: Mission control and wind tunnel** - Live agent status, cost meter, simulated market with five-of-five scenarios, scoreboard, measured README (partly built; see Progress)
+- [ ] **Phase 9: Twin, agent network and release** - Cited Twin answers inside consent scopes, MCP server, decision audit log, full app, ten-minute demo (partly built; see Progress)
 
 ## Phase Details
 
@@ -209,10 +209,15 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 |-------|----------------|--------|-----------|
 | 1. Platform and web shell | 7/7 | Complete | 2026-11-23 |
 | 2. Searchable job index | 8/8 | Complete | 2026-11-23 |
-| 3. Career Record | 0/TBD | Not started | - |
-| 4. Matches and morning brief | 0/TBD | Not started | - |
-| 5. Chat, tailoring and applications | 0/TBD | Not started | - |
-| 6. Hiring desk | 0/TBD | Not started | - |
-| 7. Campaigns under the Guardian | 0/TBD | Not started | - |
-| 8. Mission control and wind tunnel | 0/TBD | Not started | - |
-| 9. Twin, agent network and release | 0/TBD | Not started | - |
+| 3. Career Record | 7 merged (03-01 to 03-07) | Complete | 2026-11-23 |
+| 4. Matches and morning brief | 7 merged (04-01 to 04-07) | Complete | 2026-11-23 |
+| 5. Chat, tailoring and applications | 7 merged (05-01 to 05-07) | Complete | 2026-11-23 |
+| 6. Hiring desk | 7 merged (06-01 to 06-07) | Complete | 2026-11-23 |
+| 7. Campaigns under the Guardian | 7 merged (07-01 to 07-07) | Complete | 2026-11-28 |
+| 8. Mission control and wind tunnel | 4 merged (08-01 to 08-04); the web pages after them | Partly built | - |
+| 9. Twin, agent network and release | 2 merged (09-01, 09-02) | Partly built | - |
+
+The plan numbers and dates are those of the merge commits on `main`; the total number of plans in Phases 3 to 9 is not recorded here. Built state, feature by feature, is in [OVERVIEW.md](OVERVIEW.md) (Current state) and [TESTING.md](TESTING.md).
+
+- **Phase 8, built:** the runs list (`/control/runs`, Agent runs), cost per campaign and per month (`/control/costs`), the flight recorder by campaign or by run, the scoreboard API and its page (`/control/evals`, Evals), the live event stream endpoint, and the wind tunnel with its six violation graders, five attempts per scenario and two invented cooperative scenarios. **Not yet:** live status on `/control/runs` (the page reads the list when it opens, and no screen uses the stream), scenarios for the silent, lowball, scam and hidden-instruction personas, and the CI check that every published number traces to a recorded run (EVL-05).
+- **Phase 9, built:** the Twin and agent-token tables, the Twin's question intake and its answer logic, and the audit-log reader API (`GET /v1/privacy/audit-log`, no screen). **Not yet:** any Twin route or screen (`/app/twin`, `/hire/conversations`), the MCP server at `/mcp` and agent tokens in use, and the full-app and ten-minute-demo criteria.
