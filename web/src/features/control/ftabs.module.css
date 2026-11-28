@@ -1,0 +1,69 @@
+/* The small filter tabs of the costs and evals screens (design .ftabs in 23-costs and 24-evals). Colours from tokens. */
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+
+@media (max-width: 63.99rem) {
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78125rem; /* 12.5px */
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.big .tab {
+  height: 32px;
+  padding: 0 15px;
+  font-size: 0.8125rem;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-pressed="true"],
+.tab[aria-selected="true"] {
+  background: var(--seg-on);
+  box-shadow: var(--seg-on-shadow);
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tab em {
+  color: var(--muted);
+  font-size: 0.71875rem; /* 11.5px */
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}

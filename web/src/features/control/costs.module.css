@@ -1,52 +1,313 @@
-/* The costs ledger: the total sits in the page header, each table is a hairline ledger with mono figures (ledger.module.css). */
+/* My model cost (design 23-costs.dc.html): the total card, where the cost goes, and the ledger table. Colours from tokens. */
 
-.sub {
-  display: block;
-  margin-block-start: var(--sp-2);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-data);
-  font-weight: 500;
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
-/* A numeric column's head keeps the lettering of the other heads; only its figures are mono */
-table thead th.numHead {
-  font-family: var(--font-sans);
+.row2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-@media (min-width: 40rem) {
-  table thead th.numHead {
-    text-align: end;
+.total {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.where {
+  flex: 1.15 1 380px;
+  min-width: 0;
+}
+
+.skeleton {
+  min-height: 260px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse 1.4s ease-in-out infinite alternate;
   }
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
+@keyframes pulse {
+  to {
+    opacity: 0.55;
+  }
 }
 
-/* "provider/model-name" has no spaces to wrap at, so a narrow column breaks it instead of pushing the table wider */
-.models {
+/* ---- total ---- */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.hero b {
+  color: var(--text);
+  font-size: 2.875rem; /* 46px */
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.hero b small {
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.hero span {
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.mgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.mg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-strong);
+}
+
+.mg dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.mg dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.tok {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tokRow {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78125rem;
+}
+
+.tokRow b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mchips > li > span {
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.share {
-  display: grid;
-  grid-template-columns: minmax(4rem, 1fr) 3.25rem;
+/* ---- where the cost goes ---- */
+.lgnd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lgnd li {
+  display: flex;
   align-items: center;
-  gap: var(--sp-8);
-  min-width: 11rem;
+  gap: 9px;
+  padding: 5px 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
 }
 
-.percent {
-  text-align: end;
+.lgnd li > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
-@media (max-width: 39.99rem) {
-  .percent {
-    text-align: start;
+.lgnd code {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+  overflow-wrap: anywhere;
+}
+
+.lgnd b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.lgnd em {
+  flex: none;
+  width: 84px;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- the ledger table ---- */
+/* The ledger's head wraps: on a narrow screen the switches go under the title and scroll sideways */
+.ledger > div:first-child {
+  flex-wrap: wrap;
+}
+
+.controls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+@media (max-width: 63.99rem) {
+  .controls {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
   }
+}
+
+.col table td,
+.col table tbody th {
+  padding: 9px 10px;
+  vertical-align: middle;
+}
+
+/* A row's name is a row header for screen readers; it does not stick to the top as the column heads do */
+.col table tbody th {
+  position: static;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text);
+  font-size: inherit;
+}
+
+.col table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.col table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.col table tbody th.task {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.col table td.mods {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  line-height: 1.45;
+}
+
+.mods span {
+  display: block;
+  white-space: nowrap;
+}
+
+.col table td.money {
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+}
+
+.col .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.shr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+}
+
+.track {
+  flex: 1;
+  overflow: hidden;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--chart-off);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--chart-on);
+}
+
+.shr b {
+  width: 34px;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.shr b[data-small] {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.legend a {
+  color: var(--accent);
 }
 
 .hint {
@@ -57,4 +318,14 @@ table thead th.numHead {
   font-family: var(--font-mono);
   font-size: var(--fs-data);
   overflow-wrap: anywhere;
+}
+
+.lgnd b.restNote {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* The table's scroll box holds its sr-only caption too: without a positioned box the caption escapes it and widens the page */
+.col [role="region"] {
+  position: relative;
 }
