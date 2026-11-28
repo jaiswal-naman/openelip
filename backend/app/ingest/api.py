@@ -5,6 +5,7 @@ app.ingest is part of that interface.
 """
 
 from .direct import DirectRequirement, close_direct_job, publish_direct_job
+from .extraction import extract_now
 from .liveness import unchecked_apply_links, verify_live
 from .normalize import parse_location
 from .requirements.rules import extract as rules_extract
@@ -24,6 +25,7 @@ __all__ = [
     "SearchPage",
     "ValidationResult",
     "close_direct_job",
+    "extract_now",
     "extract_requirements",
     "get_job",
     "parse_location",

@@ -70,6 +70,12 @@ services:
       DATABASE_URL_MIGRATE: postgresql://app:app_local_only@db:5432/app_demo_test
       WORKER_QUEUES: default,interactive,llm
 
+  # The demo never fills a real job index (see `worker` above), so the index worker does not run here.
+  worker-ingest:
+    image: openelip-demo-backend:dev
+    deploy:
+      replicas: 0
+
   web:
     image: openelip-demo-web:dev
     environment:

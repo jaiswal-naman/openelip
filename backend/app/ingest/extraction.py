@@ -8,19 +8,23 @@ When eval_runs holds no passed requirement_extraction run on the test split, by 
 route's model and the current prompt version, the sweep's one log line says so (status "unproven"). ingest.extract
 asks the gateway (task job.requirements.extract) and, in the one transaction the queue gives a handler, stores the
 rows, marks the version done and clears the job's vector, so the embed sweep re-embeds it from its requirement texts
-(AI_SYSTEM 3.2).
+(AI_SYSTEM 3.2). A match run reads its best-ranked unread jobs on the spot with extract_now, the same read several at
+once.
 
 The text of a version never changes (jobs_version_guard), so a row stored for version v quotes version v for good. A
 posting that changes while the model works is left for the next sweep.
 """
 
+import contextvars
 import logging
 import time
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from sqlalchemy import Connection, text
 
-from app.platform import config, log
+from app.platform import config, db, log
 from app.platform.llm import AIDisabled, ProviderUnavailable, SchemaInvalid, registry
 from app.platform.queue import NonRetryable, enqueue
 
@@ -29,6 +33,9 @@ from .requirements import task
 # Jobs queued by one sweep: it bounds what a burst of new postings can spend (T-02-31). An assumption, to tune after
 # measuring. ponytail: a fixed number; make it a setting if the cadence ever needs tuning.
 SWEEP_LIMIT = 200
+# Model calls extract_now makes at once. Each is one posting's independent request, so a match run's reads take about
+# as long as one call. An assumption, to tune after measuring.
+EXTRACT_NOW_CONCURRENCY = 16
 
 # Oldest change first. A job whose extraction was ever queued keeps its queue key until the queue prunes the row, so one
 # whose answer was unusable is not asked again, and does not hold up the jobs behind it either.
@@ -167,6 +174,31 @@ def _unproven(conn: Connection) -> dict[str, str]:
     route = registry.route(task.TASK, config.get())
     measured = conn.execute(ROUTE_IS_PROVEN, {"model": route.model, "prompt_version": task.PROMPT_VERSION}).scalar_one()
     return {} if measured else {"status": "unproven", "model": route.model}
+
+
+def _read_one(job: tuple[int, int]) -> None:
+    """One job (job id, content version) read as the ingest.extract job reads it, in its own worker transaction. A
+    failure is logged and never raised: the sweep reads the job later."""
+    try:
+        with db.transaction(role="worker") as conn:
+            extract(conn, {"job_id": job[0], "content_version": job[1]})
+    except Exception as error:
+        log.event("ingest.extract_now", level=logging.WARNING, job_id=job[0], outcome="failed", error=error)
+
+
+def extract_now(jobs: Sequence[tuple[int, int]], *, concurrency: int = EXTRACT_NOW_CONCURRENCY) -> int:
+    """Read the requirements of these jobs (job id, content version) with the model now, several at once, instead of
+    waiting for the sweep to reach them. A match run calls it for its best-ranked unread jobs, so a person's first
+    matches do not wait for the whole index to be read. Each job is exactly the ingest.extract job (safe to run twice; a
+    version already read is skipped). Returns how many jobs were tried: 0 when no real model route is usable, since the
+    fake provider holds no recordings for live postings. A job that fails is logged and left to the sweep; it never
+    fails the caller."""
+    if not jobs or _unavailable() is not None:
+        return 0
+    # The model ledger's role lives in a context variable, which a new thread does not inherit: each call gets a copy.
+    with ThreadPoolExecutor(max_workers=max(1, min(concurrency, len(jobs)))) as pool:
+        list(pool.map(lambda job: contextvars.copy_context().run(_read_one, job), jobs))
+    return len(jobs)
 
 
 def extract_sweep(conn: Connection, payload: dict[str, Any]) -> None:
