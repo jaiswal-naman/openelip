@@ -91,7 +91,12 @@ export function sourceLabel(ats: string): string {
   return (ATS_LABELS as Record<string, string>)[ats] ?? ats;
 }
 
-export type SearchParams = { q: string; country: string | null; remote: boolean | null };
+/** A job board the index reads, as `/v1/jobs?source=` and `meta.sources` name it. */
+export type Ats = Job["source"]["ats"];
+export const ATS_VALUES: readonly Ats[] = ["greenhouse", "lever", "ashby", "direct"];
+const isAts = (value: string): value is Ats => (ATS_VALUES as readonly string[]).includes(value);
+
+export type SearchParams = { q: string; country: string | null; remote: boolean | null; source: Ats | null };
 
 /** The three states of the remote filter, as they appear in the URL. */
 export type RemoteFilter = "any" | "true" | "false";
@@ -110,10 +115,12 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
 export function parseSearch(raw: RawParams): SearchParams {
   const country = first(raw.country)?.trim().toUpperCase() ?? "";
   const remote = first(raw.remote);
+  const source = first(raw.source)?.trim().toLowerCase() ?? "";
   return {
     q: (first(raw.q) ?? "").trim().slice(0, MAX_QUERY_LENGTH),
     country: isCountryCode(country) ? country : null,
     remote: remote === "true" ? true : remote === "false" ? false : null,
+    source: isAts(source) ? source : null,
   };
 }
 
@@ -127,7 +134,61 @@ export function searchToQueryString(params: SearchParams): string {
   if (params.q !== "") query.set("q", params.q);
   if (params.country !== null) query.set("country", params.country);
   if (params.remote !== null) query.set("remote", String(params.remote));
+  if (params.source !== null) query.set("source", params.source);
   return query.toString();
 }
 
 export const hasFilters = (params: SearchParams): boolean => searchToQueryString(params) !== "";
+
+/** The address of this search with some of its filters changed: the links of the filter column. */
+export function searchHref(params: SearchParams, change: Partial<SearchParams>): string {
+  const query = searchToQueryString({ ...params, ...change });
+  return query === "" ? "/jobs" : `/jobs?${query}`;
+}
+
+/** One board's open jobs, as `meta.sources` gives them. */
+export type SourceCount = { ats: Ats; count: number };
+
+/** `meta.sources`, read with checks: rows that are not a known board with a whole count are left out; no list is `null`. */
+export function parseSources(value: unknown): SourceCount[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((row) =>
+    isRecord(row) && typeof row.ats === "string" && isAts(row.ats) && typeof row.count === "number" && Number.isInteger(row.count) && row.count >= 0
+      ? [{ ats: row.ats, count: row.count }]
+      : [],
+  );
+}
+
+export type CompanyCount = { name: string; count: number };
+
+/** How many of the loaded rows each company has, most first, then by name: the "Companies in these N" bars. */
+export function companyCounts(rows: Pick<Job, "company_name">[]): CompanyCount[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = companyName(row.company_name);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** The company as the posting names it, or "Company not stated". */
+export function companyName(name: string): string {
+  return name.trim() === "" ? "Company not stated" : name.trim();
+}
+
+export const VIEW_PAGE_SIZE = 10; // cards on one page of the results grid; each Load more adds two pages
+
+/** "28 Nov": the day of a time in the viewer's zone, with the year when it is not this one ("3 Mar 2025"). */
+export function dayText(iso: string, viewer: { locale: string; timeZone: string }, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+  const year = (at: Date) => new Intl.DateTimeFormat(viewer.locale, { timeZone: viewer.timeZone, year: "numeric" }).format(at);
+  const parts = new Intl.DateTimeFormat(viewer.locale, {
+    timeZone: viewer.timeZone,
+    day: "numeric",
+    month: "short",
+    ...(year(date) === year(now) ? {} : { year: "numeric" }),
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return [part("day"), part("month"), part("year")].filter((piece) => piece !== "").join(" ");
+}

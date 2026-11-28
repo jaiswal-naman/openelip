@@ -32,8 +32,9 @@ test("search in plain English, see where each result came from, load more, and o
   await expect(page).toHaveURL(SEARCH_ADDRESS);
 
   const results = page.getByRole("region", { name: "Results" });
-  const cards = results.getByRole("listitem");
-  await expect(cards).toHaveCount(20);
+  const cards = results.getByRole("list").first().getByRole("listitem");
+  await expect(cards).toHaveCount(10); // ten cards a page over the first twenty rows
+  await expect(results.getByText("Showing 1–10 of 20 jobs")).toBeVisible();
   await expect(results).toHaveAttribute("aria-busy", "false");
 
   // Every result says which board it came from and when it was last seen open, with the time as a <time> element.
@@ -55,7 +56,7 @@ test("search in plain English, see where each result came from, load more, and o
   const nextPage = page.waitForRequest((r) => r.url().includes("/v1/jobs?") && r.url().includes("cursor="));
   await results.getByRole("button", { name: "Load more" }).click();
   expect(new URL((await nextPage).url()).searchParams.get("q")).toBe(QUERY);
-  await expect.poll(() => cards.count()).toBeGreaterThan(20);
+  await expect(results.getByText(/^Showing 21–\d+ of \d+ jobs$/)).toBeVisible(); // it turns to the first new page
   await expect(page).toHaveURL(SEARCH_ADDRESS);
 
   // Open the first result: its own page says the same about where it came from, and shows its text.
@@ -64,15 +65,17 @@ test("search in plain English, see where each result came from, load more, and o
   await heading.getByRole("link").click();
   await expect(page).toHaveURL(/\/jobs\/\d+$/);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText(/^Source: (Greenhouse|Lever|Ashby)$/)).toBeVisible();
-  await expect(page.getByText(/^Verified open/)).toBeVisible();
+  await expect(page.getByText(/^Open job · Verified open/)).toBeVisible();
+  await page.getByRole("tab", { name: /Facts/ }).click();
+  await expect(page.getByRole("tabpanel")).toContainText(/Source(Greenhouse|Lever|Ashby)/);
+  await page.getByRole("tab", { name: /Description/ }).click();
   await expect(page.getByRole("region", { name: "Job description" })).toBeVisible();
 });
 
 test("a job whose place could not be read says Location: unknown, and not a guess", async ({ page }) => {
   test.skip(seeded === null, "needs the invented jobs, which are not added to an index that holds real ones (E2E_SEED_JOBS=always overrides)");
   await page.goto("/jobs?q=Quokka+Platform+Engineer");
-  const card = page.getByRole("region", { name: "Results" }).getByRole("listitem").filter({ hasText: "Quokka Platform Engineer" });
+  const card = page.getByRole("region", { name: "Results" }).getByRole("list").first().getByRole("listitem").filter({ hasText: "Quokka Platform Engineer" });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Location: unknown");
   await expect(card).toContainText("Remote: not stated");
@@ -85,12 +88,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("the results have no axe violations, before and after Load more", async ({ page }) => {
       await page.goto("/jobs?q=software+engineer");
       const results = page.getByRole("region", { name: "Results" });
-      await expect(results.getByRole("listitem")).toHaveCount(20);
+      await expect(results.getByText("Showing 1–10 of 20 jobs")).toBeVisible();
       await expect(results).toHaveAttribute("aria-busy", "false");
       await expectNoAxeViolations(page);
 
       await results.getByRole("button", { name: "Load more" }).click();
-      await expect.poll(() => results.getByRole("listitem").count()).toBeGreaterThan(20);
+      await expect(results.getByText(/^Showing 21–/)).toBeVisible();
       await expect(results).toHaveAttribute("aria-busy", "false");
       await expectNoAxeViolations(page);
     });
