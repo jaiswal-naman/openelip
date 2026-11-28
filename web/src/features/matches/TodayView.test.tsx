@@ -44,8 +44,8 @@ describe("Today: the decisions", () => {
     renderWithApi(<TodayView />, routes());
     expect(await screen.findByRole("heading", { level: 1, name: "Today, Mon 23 Nov" })).toBeInTheDocument();
     expect(screen.getByText("1 decision needs you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("tab", { name: "Why not" })).toBeInTheDocument();
     expect(screen.getByText(/^Brief emailed/)).toBeInTheDocument();
   });
@@ -98,16 +98,16 @@ describe("Today: the decisions", () => {
 
   it("says plainly that nothing needs the person when the brief holds no decision, and opens on the matches", async () => {
     renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [] })) }));
-    expect(await screen.findByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { level: 1, name: "Today's one match." })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (0)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(0\)$/ })).toBeInTheDocument();
   });
 
   it("opens another day's matches when Home's link carries ?date=, and keeps the day when the tab changes", async () => {
     const user = userEvent.setup();
     nav.search = "view=matches&date=2026-11-28";
     const { calls } = renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [] })) }));
-    expect(await screen.findByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     expect(calls.some((call) => new URL(call.url).pathname === "/v1/matches" && new URL(call.url).searchParams.get("date") === "2026-11-28")).toBe(true);
     await user.click(screen.getByRole("tab", { name: /^Why not/ }));
     expect(nav.push).toHaveBeenCalledWith("/app/today?view=why-not&date=2026-11-28", { scroll: false });
@@ -130,7 +130,7 @@ describe("Today: the decisions", () => {
       }),
     );
     expect(await screen.findByText("1 decision needs you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     const section = await screen.findByRole("region", { name: "Waiting for your approval" });
     expect(await within(section).findByText("Globex Demo: your application packet is ready for review.")).toBeInTheDocument();
     expect(within(section).getByRole("link", { name: "Review" })).toHaveAttribute("href", "/app/campaigns/c1?tab=packet");
@@ -255,7 +255,7 @@ describe("Today: the matches", () => {
     expect(await within(glance).findByRole("link", { name: /Screened out\s*1/ })).toHaveAttribute("href", "/app/today?view=why-not");
     expect(within(glance).getByRole("link", { name: /Needs you\s*1/ })).toHaveAttribute("href", "/app/today?view=decisions");
     expect(glance).toHaveTextContent("Delivered");
-    expect(await screen.findByRole("tab", { name: "Why not (1)" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: /^Why\snot\s*\(1\)$/ })).toBeInTheDocument();
   });
 
   it("takes a dismissal back with Undo dismiss, through undismiss", async () => {
@@ -498,7 +498,7 @@ describe("Today: the tabs are URL state", () => {
   it.each(["", "nonsense", "DECISIONS", "matches;"])("falls back to the first useful tab for ?view=%j", async (value) => {
     nav.search = `view=${value}`;
     renderWithApi(<TodayView />, routes());
-    expect(await screen.findByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -520,7 +520,7 @@ describe("Today: introductions (Phase 6)", () => {
     );
     expect(await screen.findByRole("article", { name: "Halden Demo asks about Backend engineer" })).toBeInTheDocument();
     expect(await screen.findByText("2 decisions need you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(2\)$/ })).toBeInTheDocument();
     const lines = screen.getByRole("region", { name: "Introductions in this brief" });
     expect(within(lines).getByText(/Old role/)).toBeInTheDocument();
     expect(within(lines).queryByText(/Backend engineer/)).not.toBeInTheDocument();
@@ -544,13 +544,13 @@ describe("Today: introductions (Phase 6)", () => {
       }),
     );
     const card = await screen.findByRole("article", { name: "Halden Demo asks about Backend engineer" });
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     await user.click(within(card).getByRole("button", { name: "Review and accept" }));
     await user.click(await screen.findByRole("button", { name: "Accept and share" }));
 
     const accepted = await screen.findByRole("region", { name: "Introductions you accepted" });
     expect(accepted).toHaveTextContent("Halden Demo: Backend engineer");
-    expect(screen.getByRole("tab", { name: "Decisions (0)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(0\)$/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("?decision=<introduction id> opens the consent sheet, not a match", async () => {
