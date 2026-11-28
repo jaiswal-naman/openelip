@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CampaignCard } from "@/features/chat/CampaignCard";
 import { ProposalCard } from "@/features/chat/ProposalCard";
 import type { CampaignProposal } from "@/features/chat/reply";
@@ -21,6 +21,25 @@ const STARTERS = [
   "What is missing from my record for my top match?",
   "Find remote backend jobs in India",
 ];
+
+/**
+ * A question handed over in the address (`/app/agent?q=…`, from the command bar): sent once, then dropped from the address
+ * so a reload does not ask it again.
+ */
+function AskFromAddress({ send }: { send: (text: string) => void }) {
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    const url = new URL(window.location.href);
+    const question = url.searchParams.get("q")?.trim();
+    if (!question) return;
+    url.searchParams.delete("q");
+    window.history.replaceState(window.history.state, "", url);
+    send(question);
+  }, [send]);
+  return null;
+}
 
 /** What the agent proposed in this turn, drawn under its answer with the buttons the panel had: nothing happens until a press. */
 function proposalsOf(turn: Turn) {
@@ -126,6 +145,7 @@ function Screen({ past }: { past: PastSession[] }) {
             </div>
           ) : (
             <div className="empty">
+              <AskFromAddress send={send} />
               <h2 className={styles.emptyTitle}>Ask about your search</h2>
               <p>The agent reads your record, your matches, your applications and the job index, and cites what it used.</p>
               <div className="prompts">

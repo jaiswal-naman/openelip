@@ -94,6 +94,17 @@ describe("AgentScreen", () => {
     expect(confirm).toHaveBeenCalledTimes(1);
   });
 
+  it("sends a question handed over in the address once (from the command bar), and drops it from the address", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => sse(frame("message.start", { message_id: "m1", session_id: "s-new" }, 1), frame("text.delta", { text: "Here it is." }, 2), frame("message.end", { message_id: "m1", finish_reason: "complete" }, 3))));
+    window.history.replaceState(null, "", "/app/agent?q=Which%20match%20fits%20best%3F");
+    const { calls } = renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes });
+    expect(await screen.findByText("Which match fits best?", { selector: ".user" })).toBeInTheDocument();
+    expect(await screen.findByText(/Here it is\./)).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+    expect(calls.filter((call) => call.method === "POST" && new URL(call.url).pathname === "/v1/chat/sessions/s-new/messages")).toHaveLength(1);
+    window.history.replaceState(null, "", "/");
+  });
+
   it("lists no empty chat next to the real one after a starter prompt, and New chat reuses the empty one", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn(async () => sse(frame("text.delta", { text: "An answer. " }, 1), frame("message.end", { finish_reason: "complete" }, 2))));
