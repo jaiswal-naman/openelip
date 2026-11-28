@@ -79,6 +79,8 @@ def test_the_list_changes_when_the_toml_changes(serve):
     before = serve(PING_ONLY).json()["data"]["items"][0]
     after = serve(SECOND_TASK).json()["data"]["items"][0]
     assert before["tasks"] == ["ping"] and after["tasks"] == ["ping", "read_jobs"]
+    # one description per task, in the tasks' order, so a page can pair each code with its own words
+    assert len(after["task_purposes"]) == 2 and " ".join(after["task_purposes"]) == after["purpose"]
     assert RECEIVES["public"] in after["receives"] and RECEIVES["public"] not in before["receives"]
 
 

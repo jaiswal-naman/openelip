@@ -59,6 +59,7 @@ class Subprocessor(BaseModel):
     purpose: str
     receives: str  # in plain words, what is sent to it
     tasks: list[str]  # the model tasks it serves; empty for an email host
+    task_purposes: list[str]  # each task's own description, in the order of tasks (purpose joins them); empty for email
     data_classes: list[str]  # the classes of data its tasks send (AI_SYSTEM 2.6), sorted; empty for an email host
     retention_note: str | None  # the provider's own note from config/models.toml; null for an email host
     terms: ProviderTermsFacts | None  # null for an email host and for a provider the file gives no terms (a local one)
@@ -85,6 +86,7 @@ def _model_providers(settings: config.Settings) -> list[Subprocessor]:
                 purpose=" ".join(r.description for r in routes),
                 receives=" ".join([*(RECEIVES[c] for c in classes), routes[0].retention_note]),
                 tasks=[r.task for r in routes],
+                task_purposes=[r.description for r in routes],
                 data_classes=sorted(classes),
                 retention_note=routes[0].retention_note,
                 terms=None if terms is None else ProviderTermsFacts.model_validate(terms, from_attributes=True),
@@ -101,6 +103,7 @@ def _email_host(settings: config.Settings) -> Subprocessor:
         purpose="Delivers the sign-in codes this installation emails.",
         receives="Email addresses and the sign-in codes sent to them.",
         tasks=[],
+        task_purposes=[],
         data_classes=[],
         retention_note=None,
         terms=None,

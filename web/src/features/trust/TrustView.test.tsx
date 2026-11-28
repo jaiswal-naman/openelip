@@ -18,6 +18,7 @@ const PROVIDER = {
   data_classes: ["identified", "public", "synthetic"],
   retention_note: "Kept up to 30 days by the provider for abuse monitoring.",
   terms: { read_on: "2026-11-28", trains_on_data: false, log_retention_days: 30, zero_data_retention: "on_approval" as const },
+  task_purposes: [],
 };
 const EMAIL = {
   name: "mail.example.test",
@@ -28,6 +29,7 @@ const EMAIL = {
   data_classes: [],
   retention_note: null,
   terms: null,
+  task_purposes: [],
 };
 const STATEMENT = "Copies made outside this system, for example an email that has already been delivered to someone else, cannot be reached by deletion.";
 
@@ -137,6 +139,11 @@ describe("reading the server's words", () => {
       rest: "Kept up to 30 days by the provider for abuse monitoring.",
     });
     expect(splitReceives("Something else entirely.")).toEqual({ classes: [], rest: "Something else entirely." });
+  });
+
+  it("pairs each task with its own description when the server sends them", () => {
+    const own = { ...PROVIDER, task_purposes: TASKS.map((code) => `What ${code} does. In two sentences.`) };
+    expect(pairTasks(own)[1]).toEqual({ code: TASKS[1], text: `What ${TASKS[1]} does. In two sentences.` });
   });
 
   it("pairs tasks with sentences only when the counts match, and never guesses", () => {

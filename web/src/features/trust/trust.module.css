@@ -492,6 +492,19 @@
   white-space: nowrap;
 }
 
+.provNote summary {
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.provNote p {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .skeleton {
   height: 14rem;
   margin-top: 14px;

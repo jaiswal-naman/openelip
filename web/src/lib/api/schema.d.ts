@@ -5546,6 +5546,8 @@ export interface components {
             receives: string;
             /** Tasks */
             tasks: string[];
+            /** Task Purposes */
+            task_purposes: string[];
             /** Data Classes */
             data_classes: string[];
             /** Retention Note */

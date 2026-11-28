@@ -255,7 +255,7 @@ function ProviderTerms({ terms, note, provider }: { terms: Terms; note: string; 
       </div>
       <div>
         <dt>Abuse-monitoring logs</dt>
-        <dd>{note || (days === null ? "Not one fixed period." : days === 0 ? "Not kept." : `Kept up to ${days} days by default.`)}</dd>
+        <dd>{days === null ? "Not one fixed period: read the provider's note below." : days === 0 ? "Not kept." : `Kept up to ${days} days by default.`}</dd>
         {days !== null && days > 0 && (
           <div className={styles.ret} role="img" aria-label={`Kept up to ${days} days by default`}>
             <span className={styles.bar30} aria-hidden="true">
@@ -271,6 +271,12 @@ function ProviderTerms({ terms, note, provider }: { terms: Terms; note: string; 
         <dt>Zero data retention</dt>
         <dd>{ZDR[terms.zero_data_retention](provider)}</dd>
       </div>
+      {note !== "" && (
+        <details className={styles.provNote}>
+          <summary>The provider&apos;s note, word for word</summary>
+          <p>{note}</p>
+        </details>
+      )}
     </>
   );
 }

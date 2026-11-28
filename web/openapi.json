@@ -17658,6 +17658,13 @@
             "type": "array",
             "title": "Tasks"
           },
+          "task_purposes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Task Purposes"
+          },
           "data_classes": {
             "items": {
               "type": "string"
@@ -17694,6 +17701,7 @@
           "purpose",
           "receives",
           "tasks",
+          "task_purposes",
           "data_classes",
           "retention_note",
           "terms"

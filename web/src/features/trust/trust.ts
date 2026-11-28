@@ -38,12 +38,13 @@ export function splitReceives(receives: string): ReceivesSplit {
 }
 
 /**
- * Pair each task code with its own sentence when that can be done without guessing. `purpose` is the tasks' descriptions
- * joined with spaces; when it splits into exactly as many sentences as there are tasks, each description is one sentence
- * and the order is the tasks' order, so they pair. Otherwise the codes are listed alone and the purpose is shown whole.
- * TODO(backend): a description per task on GET /v1/privacy/subprocessors would make this exact.
+ * Each task code with its own description: the API sends them as task_purposes, in the order of tasks. An older server
+ * without them is read the earlier way: `purpose` is the descriptions joined with spaces, and when it splits into exactly as
+ * many sentences as there are tasks they pair; otherwise the codes are listed alone and the purpose is shown whole.
  */
 export function pairTasks(item: Subprocessor): { code: string; text: string | null }[] {
+  const own = item.task_purposes ?? [];
+  if (own.length === item.tasks.length && own.length > 0) return item.tasks.map((code, index) => ({ code, text: own[index] }));
   const sentences = item.purpose
     .split(/(?<=[.!?])\s+(?=[A-Z])/)
     .map((sentence) => sentence.trim())
