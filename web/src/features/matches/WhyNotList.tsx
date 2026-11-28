@@ -23,12 +23,11 @@ const GROUP_ORDER: Reason[] = [
 const reasonOf = (decision: DecisionView): Reason => decision.reason_codes[0] ?? "not_scored";
 
 /**
- * Everything held back on a day, grouped by reason with counts, each row opening the job (MAT-06, FRONTEND_UI 3.3). A job
- * the constraints filtered shows the constraint that removed it; a job that was scored and withheld shows the requirements
- * it fell short on. The same job in two runs of one day is listed once. `run` is the day's latest finished run: its
- * `filtered` counts every job the constraints removed, of which the ledger stores only the best-ranked few.
+ * Everything held back on a day, grouped by its main reason in the order a person wants to read it: the same job in two runs
+ * of one day counts once. `total` is the true count of a group: only the filtered group can be larger than what the ledger
+ * lists, since the run counts every job the constraints removed and the ledger keeps the best-ranked few.
  */
-export function WhyNotList({ rows, run }: { rows: DecisionView[]; run: TodayMatches["run"] }) {
+export function groupWhyNot(rows: DecisionView[], run: TodayMatches["run"]): { reason: Reason; listed: DecisionView[]; total: number }[] {
   const seen = new Set<string>();
   const groups = new Map<Reason, DecisionView[]>();
   for (const decision of rows) {
@@ -37,17 +36,29 @@ export function WhyNotList({ rows, run }: { rows: DecisionView[]; run: TodayMatc
     seen.add(key);
     groups.set(reasonOf(decision), [...(groups.get(reasonOf(decision)) ?? []), decision]);
   }
-  const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
+  return [...groups.keys()]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((reason) => {
+      const listed = groups.get(reason) ?? [];
+      const total = reason === "hard_constraint" && run !== null ? Math.max(run.filtered, listed.length) : listed.length;
+      return { reason, listed, total };
+    });
+}
+
+/**
+ * Everything held back on a day, grouped by reason with counts, each row opening the job (MAT-06, FRONTEND_UI 3.3). A job
+ * the constraints filtered shows the constraint that removed it; a job that was scored and withheld shows the requirements
+ * it fell short on. `run` is the day's latest finished run.
+ */
+export function WhyNotList({ rows, run }: { rows: DecisionView[]; run: TodayMatches["run"] }) {
+  const order = groupWhyNot(rows, run);
 
   if (order.length === 0) {
     return <p className={mine.held}>{run === null ? "No match run has finished for this day yet." : "Nothing was held back on this day."}</p>;
   }
   return (
     <div className={`${styles.groups} ${mine.held}`}>
-      {order.map((reason) => {
-        const listed = groups.get(reason) ?? [];
-        // Only the filtered group has a larger true count than it lists: the run counts every violator, the ledger keeps the best few.
-        const total = reason === "hard_constraint" && run !== null ? Math.max(run.filtered, listed.length) : listed.length;
+      {order.map(({ reason, listed, total }) => {
         return (
           <section key={reason} aria-labelledby={`why-${reason}`} className={styles.group}>
             <h2 id={`why-${reason}`} className="t-section">

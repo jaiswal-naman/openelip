@@ -1,0 +1,327 @@
+/* Today's Home (design Main.dc.html and 30-phone-today.dc.html). Colours from tokens only. */
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: var(--home-max);
+  margin: 0 auto;
+}
+
+.eyebrow {
+  margin-top: 6px;
+}
+
+.greet {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 2.375rem; /* 38px */
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* "2 decisions need you.": the phone shows it under the greeting (30-phone-today); the desktop says it in Needs you */
+.sub {
+  display: none;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+@media (max-width: 63.99rem) {
+  .col {
+    gap: 16px;
+  }
+
+  .eyebrow {
+    margin-top: 0;
+  }
+
+  .greet {
+    margin-top: 6px;
+    font-size: 2rem;
+  }
+
+  .sub {
+    display: block;
+  }
+}
+
+.row2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.fit {
+  flex: 1.55 1 430px;
+}
+
+.screened {
+  flex: 1 1 290px;
+}
+
+@media (max-width: 63.99rem) {
+  .fit,
+  .screened {
+    flex-basis: 100%;
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.empty a {
+  color: var(--accent-strong);
+  font-weight: 500;
+}
+
+/* ---- Fit across today's five ---- */
+.frows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.frow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .frow:hover {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+}
+
+.ft {
+  flex: 0 0 190px;
+  min-width: 0;
+}
+
+.ft b {
+  display: block;
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ft small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meter {
+  flex: 1 1 auto;
+  max-width: 140px;
+}
+
+.fn {
+  min-width: 34px;
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.fn em {
+  color: var(--faint);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.none {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+@media (max-width: 63.99rem) {
+  .frow {
+    display: grid;
+    grid-template-areas:
+      "l t n"
+      "l s n";
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0 -6px;
+    padding: 8px 6px;
+  }
+
+  .frow > :first-child {
+    grid-area: l;
+  }
+
+  .ft {
+    grid-area: t;
+  }
+
+  .ft small {
+    font-size: 0.8125rem;
+    white-space: normal;
+  }
+
+  .meter {
+    grid-area: s;
+    width: calc(var(--cells) / var(--widest) * 100%);
+    max-width: none;
+  }
+
+  .fn {
+    grid-area: n;
+  }
+}
+
+/* ---- Screened out ---- */
+.donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.legend {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.reason:hover {
+  color: var(--accent-strong);
+}
+
+.reason i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.reason span {
+  flex: 1;
+  min-width: 0;
+}
+
+.reason b {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 63.99rem) {
+  .donut {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .donut svg {
+    width: 112px;
+    height: 112px;
+  }
+
+  .legend {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .reason {
+    padding: 4px 0;
+    font-size: var(--fs-small);
+  }
+}
+
+/* ---- Needs you ---- */
+.dgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.dcard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface-strong);
+}
+
+.dmid {
+  flex: 1;
+  min-width: 0;
+}
+
+.dmid b {
+  display: block;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dmid small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 63.99rem) {
+  .dgrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .dcard {
+    gap: 10px;
+    padding: 10px 10px 10px 12px;
+  }
+
+  .dmid small {
+    white-space: normal;
+  }
+}
