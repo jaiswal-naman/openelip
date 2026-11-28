@@ -138,7 +138,9 @@ const CASES: Case[] = [
   { path: "/onboarding?step=constraints", state: "agreed", ready: (page) => page.getByRole("heading", { level: 3, name: "Location" }) },
   { path: "/onboarding?step=preferences", state: "agreed", ready: (page) => page.getByRole("button", { name: "Add", exact: true }) },
   { path: "/onboarding?step=matches", state: "agreed", ready: (page) => page.getByText(/Your brief arrives by 07:00 in/) },
-  { path: "/app/record", state: "agreed", ready: (page) => page.getByRole("heading", { level: 2, name: "Change log" }) },
+  { path: "/app/record", state: "agreed", ready: (page) => page.getByRole("tab", { name: /^Facts/ }) },
+  { path: "/app/record?tab=constraints", state: "agreed", ready: (page) => page.getByRole("heading", { level: 3, name: "Location" }) },
+  { path: "/app/record?tab=log", state: "agreed", ready: (page) => page.getByRole("heading", { level: 2, name: "Change log" }) },
   { path: "/app/settings?section=privacy", state: "agreed", ready: (page) => page.getByRole("button", { name: "Delete account" }) },
 ];
 
@@ -182,14 +184,17 @@ test.describe("the candidate pages", () => {
     await expect(page.getByRole("button", { name: /Choose a PDF or DOCX/ })).toHaveCount(0);
 
     // The record works with no AI and no consent: a fact typed by hand is kept and logged.
-    await page.goto("/app/record");
+    await page.goto("/app/record?tab=documents");
     await expect(page.getByRole("heading", { level: 1, name: "Your record" })).toBeVisible();
     await expect(page.getByText(/Turn on AI processing to use this|AI features are off on this installation/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Upload new" })).toHaveCount(0);
+    await page.getByRole("tab", { name: /^Facts/ }).click();
+    await page.getByRole("button", { name: "Add a fact" }).click();
     await page.getByLabel("Kind", { exact: true }).selectOption("skill");
     await page.getByRole("textbox", { name: "The fact, in your words" }).fill("PostgreSQL");
     await page.getByRole("button", { name: "Add fact" }).click();
-    await expect(page.getByRole("button", { name: "Edit: PostgreSQL" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Remove Record \d+: PostgreSQL$/ })).toBeVisible();
+    await page.getByRole("tab", { name: /^Change log/ }).click();
     await expect(page.getByRole("table", { name: "Change log, newest first" }).getByRole("row").filter({ hasText: "Added fact" })).toBeVisible();
     await context.close();
   });
@@ -338,15 +343,18 @@ test.describe("the phase demo", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Time zone and first matches" })).toBeVisible();
     });
 
-    await test.step("the record shows it all on one page, and the account menu leads there", async () => {
+    await test.step("the record shows it all in five tabs, and the account menu leads there", async () => {
       await account.click();
       await page.getByRole("menuitem", { name: "Your record" }).click();
       await expect(page).toHaveURL(/\/app\/record$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your record" })).toBeVisible();
-      await expect(page.getByText("You will never see jobs that pay less than INR 30,00,000 a year.").first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Edit Record \d+: Senior Backend Engineer, Globex Example Ltd/ })).toBeVisible();
+      await page.getByRole("tab", { name: /^Preferences/ }).click();
       await expect(page.getByRole("list", { name: "Your preferences" })).toContainText("No heavy travel");
+      await page.getByRole("tab", { name: /^Documents/ }).click();
       await expect(page.getByRole("list", { name: "Uploaded documents" })).toContainText("invented-resume.pdf");
-      await expect(page.getByRole("button", { name: /^Edit: Senior Backend Engineer, Globex Example Ltd/ })).toBeVisible();
+      await page.getByRole("tab", { name: /^Constraints/ }).click();
+      await expect(page.getByText("You will never see jobs that pay less than INR 30,00,000 a year.").first()).toBeVisible();
       for (const scheme of SCHEMES) {
         await page.emulateMedia({ colorScheme: scheme });
         await expectNoViolations(page);
@@ -359,6 +367,7 @@ test.describe("the phase demo", () => {
       await page.getByRole("textbox", { name: "Amount" }).fill("3500000");
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
       await expect(page.getByText("You will never see jobs that pay less than INR 35,00,000 a year.").first()).toBeVisible();
+      await page.getByRole("tab", { name: /^Change log/ }).click();
       const row = page.getByRole("table", { name: "Change log, newest first" }).getByRole("row").filter({ hasText: "Changed salary floor" });
       await expect(row).toContainText("INR 30,00,000");
       await expect(row).toContainText("INR 35,00,000");

@@ -48,6 +48,7 @@ export function FactsTab({ facts, toReview, document }: Props) {
       )}
 
       <Panel
+        className={styles.wrapHead}
         title="Experience, skills and education"
         sub={factsSub(facts.length)}
         aside={
