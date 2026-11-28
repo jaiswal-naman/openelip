@@ -657,8 +657,9 @@ export interface paths {
         put?: never;
         /**
          * Give Feedback
-         * @description Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the
-         *     person confirms it through /v1/me/events.
+         * @description Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing
+         *     until the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not
+         *     dismissed): the match is then neither dismissed nor saved.
          */
         post: operations["give_feedback_v1_matches__decision_id__feedback_post"];
         delete?: never;
@@ -3639,7 +3640,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "save" | "unsave" | "dismiss";
+            kind: "save" | "unsave" | "dismiss" | "undismiss";
             /** Reason */
             reason?: ("not_interested_role" | "not_interested_company" | "seniority_mismatch" | "compensation" | "location" | "skills_mismatch" | "already_applied" | "explanation_wrong" | "duplicate" | "job_closed" | "other") | null;
             /** Comment */

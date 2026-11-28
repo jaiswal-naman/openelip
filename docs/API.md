@@ -275,7 +275,7 @@ These are the shared values agreed in the design review. They appear in requests
 | Decision `reason_codes` | `top_ranked`, `material_change`, `selected_for_role`, `weak_fit`, `required_not_met`, `below_daily_cap`, `citation_unresolved`, `already_shown`, `job_closed`, `liveness_unverified`, `not_scored`, `not_retrieved`, `hard_constraint`, `injection_suspected` |
 | Unverified flag | `location_not_stated`, `arrangement_not_stated`, `arrangement_ambiguous`, `salary_not_stated`, `salary_currency_differs`, `employment_type_not_stated`, `seniority_not_stated` |
 | Evidence `verdict` | `met`, `partly_met`, `not_met`, `no_evidence` |
-| Feedback `kind` / dismiss `reason` | `save`, `unsave`, `dismiss` / `not_interested_role`, `not_interested_company`, `seniority_mismatch`, `compensation`, `location`, `skills_mismatch`, `already_applied`, `explanation_wrong`, `duplicate`, `job_closed`, `other` |
+| Feedback `kind` / dismiss `reason` | `save`, `unsave`, `dismiss`, `undismiss` / `not_interested_role`, `not_interested_company`, `seniority_mismatch`, `compensation`, `location`, `skills_mismatch`, `already_applied`, `explanation_wrong`, `duplicate`, `job_closed`, `other` |
 | Brief `frequency` | `daily`, `weekly`, `paused` |
 | Brief item `kind` | `match`, `approval`, `activity`, `introduction` |
 | Chat session `kind` | `onboarding`, `open` |
@@ -379,7 +379,7 @@ Consents with purpose `introduction` and `agent_access` are not set through `PAT
 |---|---|---|---|---|---|
 | GET | `/v1/matches` | Matches shown for `?date=` (default the candidate's today): zero to five, ranked, each with the requirement evidence table, `unverified` flags and a change note when a job is shown again | C | MAT-02, MAT-03, MAT-07, IDX-05 | 3 |
 | GET | `/v1/matches/{decision_id}` | One shown match with its full evidence table, spans for highlighting and current feedback | C | MAT-03, MAT-04 | 3 |
-| POST | `/v1/matches/{decision_id}/feedback` | Save, unsave or dismiss with a reason. A dismissal reason may create a record-change proposal, which changes nothing until confirmed | C | MAT-08 | 3 |
+| POST | `/v1/matches/{decision_id}/feedback` | Save, unsave or dismiss with a reason, or undismiss (take a dismissal back). A dismissal reason may create a record-change proposal, which changes nothing until confirmed | C | MAT-08 | 3 |
 
 Approving a match is starting a campaign: `POST /v1/campaigns` (2.11).
 
@@ -903,6 +903,8 @@ A match is checked against the candidate's hard constraints every time it is rea
 ```
 
 `not_interested_company` proposes adding the company to the excluded companies, `not_interested_role` a `target_title` preference at weight -2, and `seniority_mismatch` and `location` a preference at -2 only when the posting states the seniority or the place; every other reason proposes nothing.
+
+`{"kind": "undismiss"}` takes a dismissal back (the Undo after Dismiss): `201` with `{"is_saved": false, "is_dismissed": false, "proposal_event_id": null}`, and the match reads as not dismissed again everywhere. It is refused with `409 conflict`, `details.state: "not_dismissed"`, when the match is not dismissed, and it takes no `reason`. A save that the dismissal replaced is not brought back. A proposal the dismissal made is not withdrawn: it still changes nothing until the person confirms it, and `POST /v1/me/events/{id}/decline` turns it down.
 
 ### 3.4 The decision ledger and "why not"
 

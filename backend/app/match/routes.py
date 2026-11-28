@@ -2,7 +2,8 @@
 
     GET  /v1/matches                          the matches shown on a date (default: the caller's local today)
     GET  /v1/matches/{decision_id}            one match with the posting text and its constraint checks
-    POST /v1/matches/{decision_id}/feedback   save, unsave or dismiss with a reason (a reason may propose a change)
+    POST /v1/matches/{decision_id}/feedback   save, unsave, dismiss with a reason (a reason may propose a change), or
+                                              undismiss: take a dismissal back
     GET  /v1/decisions                        the ledger: withheld and filtered jobs with their reasons ("why not")
     GET  /v1/decisions/counts                 how many decisions of a run or a date read as each outcome and reason
     GET  /v1/decisions/{decision_id}          one decision with its evidence, its constraint or its gaps
@@ -320,8 +321,9 @@ def one_match(decision_id: UUID, principal: Signed) -> dict[str, Any]:
 
 @router.post("/v1/matches/{decision_id}/feedback", status_code=201, response_model=Envelope[FeedbackRecorded])
 def give_feedback(decision_id: UUID, body: FeedbackBody, write: Idempotent) -> Response:
-    """Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the
-    person confirms it through /v1/me/events."""
+    """Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing
+    until the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not
+    dismissed): the match is then neither dismissed nor saved."""
 
     def effect(conn: Connection) -> dict[str, Any]:
         result = feedback.record_feedback(conn, write.user_id, decision_id, body.kind, body.reason, body.comment)

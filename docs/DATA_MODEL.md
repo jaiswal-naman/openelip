@@ -308,7 +308,7 @@ CREATE TYPE unverified_flag     AS ENUM ('location_not_stated', 'arrangement_not
                                          'salary_currency_differs', 'employment_type_not_stated',
                                          'seniority_not_stated');
 CREATE TYPE evidence_verdict    AS ENUM ('met', 'partly_met', 'not_met', 'no_evidence');
-CREATE TYPE feedback_kind       AS ENUM ('save', 'unsave', 'dismiss');
+CREATE TYPE feedback_kind       AS ENUM ('save', 'unsave', 'dismiss', 'undismiss');
 CREATE TYPE dismiss_reason      AS ENUM ('not_interested_role', 'not_interested_company', 'seniority_mismatch',
                                          'compensation', 'location', 'skills_mismatch', 'already_applied',
                                          'explanation_wrong', 'duplicate', 'job_closed', 'other');
@@ -922,7 +922,7 @@ CREATE TABLE match_evidence (
 );
 CREATE INDEX match_evidence_decision_idx ON match_evidence (match_decision_id);
 
--- Save and dismiss (MAT-08). Append-only; current state is the latest row per job.
+-- Save, dismiss and undo a dismissal (MAT-08). Append-only; current state is the latest row per job.
 CREATE TABLE feedback_events (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id           uuid          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -937,6 +937,8 @@ CREATE TABLE feedback_events (
 );
 CREATE INDEX feedback_events_job_idx ON feedback_events (user_id, job_id, created_at DESC);
 ```
+
+Amendment, revision `r1_feedback_undismiss` (2026-11-29): `feedback_kind` gains `undismiss`, the redesign's Undo after Dismiss. It is one more row; the API accepts it only while the job's latest row is `dismiss`, and after it the job is neither dismissed nor saved (a save that the dismissal replaced is not brought back). A proposal the dismissal made stays waiting for the person. The downgrade rebuilds the type without the value and turns each `undismiss` row into `unsave`, which leaves the job in the same state.
 
 ### 3.7 brief: briefs and the outbox
 

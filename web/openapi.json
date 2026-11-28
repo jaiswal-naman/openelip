@@ -2018,7 +2018,7 @@
     "/v1/matches/{decision_id}/feedback": {
       "post": {
         "summary": "Give Feedback",
-        "description": "Save, unsave or dismiss a match. A dismissal reason may propose a record change; it changes nothing until the\nperson confirms it through /v1/me/events.",
+        "description": "Save, unsave, dismiss or undismiss a match. A dismissal reason may propose a record change; it changes nothing\nuntil the person confirms it through /v1/me/events. Undismiss takes a dismissal back (409 when the match is not\ndismissed): the match is then neither dismissed nor saved.",
         "operationId": "give_feedback_v1_matches__decision_id__feedback_post",
         "parameters": [
           {
@@ -11959,7 +11959,8 @@
             "enum": [
               "save",
               "unsave",
-              "dismiss"
+              "dismiss",
+              "undismiss"
             ],
             "title": "Kind"
           },
