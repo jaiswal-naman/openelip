@@ -50,7 +50,7 @@
     "/v1/jobs": {
       "get": {
         "summary": "Search Jobs",
-        "description": "Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.\n\nmeta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.\nWith apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;\nit needs a session (401 otherwise) and the person is always the session's, never a parameter.",
+        "description": "Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.\n\nmeta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.\nmeta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters\nallow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are\napplied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always\nthe session's, never a parameter.",
         "operationId": "search_jobs_v1_jobs_get",
         "parameters": [
           {
@@ -156,6 +156,25 @@
               "default": "hybrid",
               "title": "Mode"
             }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boards to keep, a comma list of: greenhouse, lever, ashby, direct.",
+              "title": "Source"
+            },
+            "description": "Boards to keep, a comma list of: greenhouse, lever, ashby, direct."
           },
           {
             "name": "apply_constraints",

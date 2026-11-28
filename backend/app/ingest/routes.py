@@ -18,7 +18,7 @@ from app.platform.api import Envelope, envelope
 from app.platform.errors import ApiError
 from app.platform.sessions import current_user
 
-from .search import MODES, STATED_REMOTE, InvalidCursor, get_job, search
+from .search import MODES, SOURCES, STATED_REMOTE, InvalidCursor, get_job, search
 
 router = APIRouter()
 
@@ -125,6 +125,9 @@ def search_jobs(
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = Query(None, max_length=512),
     mode: str = Query("hybrid", json_schema_extra={"enum": list(MODES)}),
+    source: str | None = Query(
+        None, max_length=60, description="Boards to keep, a comma list of: greenhouse, lever, ashby, direct."
+    ),
     apply_constraints: bool = Query(
         False, description="Signed in only: leave out jobs that break your hard constraints."
     ),
@@ -132,11 +135,16 @@ def search_jobs(
     """Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.
 
     meta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.
-    With apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;
-    it needs a session (401 otherwise) and the person is always the session's, never a parameter.
+    meta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters
+    allow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are
+    applied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always
+    the session's, never a parameter.
     """
     if mode not in MODES:
         raise ApiError(400, "invalid_request", "mode must be hybrid or keyword.")
+    sources = [value.strip() for value in (source or "").split(",") if value.strip()]
+    if any(value not in SOURCES for value in sources):
+        raise ApiError(400, "invalid_request", f"source holds a value that is not one of: {', '.join(SOURCES)}.")
     person = current_user(request).user_id if apply_constraints else None
     viewer = person or (_signed_in(request) if q.strip() and mode == "hybrid" else None)
     try:
@@ -152,12 +160,19 @@ def search_jobs(
                 mode=mode,
                 constrained_for=person,
                 viewer=viewer,
+                sources=sources,
             )
     except InvalidCursor:
         raise ApiError(400, "invalid_request", "That cursor does not belong to this search. Start the search again.")
     applied = {"constraints_applied": True} if person else {}  # absent otherwise: the answer is as it always was
     return envelope(
-        page.rows, count=len(page.rows), limit=limit, mode=page.mode, next_cursor=page.next_cursor, **applied
+        page.rows,
+        count=len(page.rows),
+        limit=limit,
+        mode=page.mode,
+        next_cursor=page.next_cursor,
+        sources=page.sources,
+        **applied,
     )
 
 

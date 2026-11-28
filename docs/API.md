@@ -365,9 +365,11 @@ Consents with purpose `introduction` and `agent_access` are not set through `PAT
 
 | Method | Path | Purpose | Caller | Req | Phase |
 |---|---|---|---|---|---|
-| GET | `/v1/jobs` | Search open, de-duplicated, listed jobs. Existing parameters `q`, `country`, `remote`, `limit` keep their meaning; added `cursor`, `mode` (`hybrid` default, `keyword`), `city`, and for a signed-in caller `apply_constraints=true` to apply their hard constraints. Results carry no fit claims | P (C for `apply_constraints`) | IDX-04, IDX-05, IDX-06, CHT-02 | 1 |
+| GET | `/v1/jobs` | Search open, de-duplicated, listed jobs. Existing parameters `q`, `country`, `remote`, `limit` keep their meaning; added `cursor`, `mode` (`hybrid` default, `keyword`), `city`, `source` (a comma list of boards: `greenhouse`, `lever`, `ashby`, `direct`), and for a signed-in caller `apply_constraints=true` to apply their hard constraints. `meta.sources` counts the jobs of each board. Results carry no fit claims | P (C for `apply_constraints`) | IDX-04, IDX-05, IDX-06, CHT-02 | 1 |
 | GET | `/v1/jobs/{job_id}` | One job: typed fields, plain-text description, source board, last verified time, extracted requirements with spans. A closed job returns `200` with `status: "closed"` and `closed_at`. An open role on the hiring desk is an unlisted job, readable by any signed-in person who knows its id | P (U for unlisted) | IDX-02, IDX-05, IDX-08, MAT-04 | 1 |
 | GET | `/v1/stats` | Index counts (existing; unchanged). Each count is read from the index at request time | P | IDX-01 | 1 |
+
+`source` keeps only jobs read from those boards; a value outside the list is `400 invalid_request`, and a cursor is good only for the boards it was made with. `meta.sources` is `[{"ats": "greenhouse", "count": 812}, ...]`, the largest first and only boards with a job: the open jobs of each board among those the other filters (`country`, `city`, `remote`, `apply_constraints`) allow, **before the query text and the `source` filter**, so the Source filter can list every board with its count, and picking one does not shrink the list to that one. It is one grouped count over the filtered jobs, made on every search.
 
 `hybrid` falls back to `keyword` and says so in `meta.mode` when no embeddings exist yet, so search works with no model key; the public `/jobs` page reads `meta.mode`. Job objects carry `work_arrangements` (the stored array) and, for existing clients, `is_remote`: `true` when the array contains `remote`, `null` when it is empty, otherwise `false`. The `remote` filter applies the same rule.
 

@@ -50,8 +50,10 @@ export interface paths {
          * @description Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.
          *
          *     meta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.
-         *     With apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;
-         *     it needs a session (401 otherwise) and the person is always the session's, never a parameter.
+         *     meta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters
+         *     allow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are
+         *     applied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always
+         *     the session's, never a parameter.
          */
         get: operations["search_jobs_v1_jobs_get"];
         put?: never;
@@ -5600,6 +5602,8 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 mode?: "hybrid" | "keyword";
+                /** @description Boards to keep, a comma list of: greenhouse, lever, ashby, direct. */
+                source?: string | null;
                 /** @description Signed in only: leave out jobs that break your hard constraints. */
                 apply_constraints?: boolean;
             };
