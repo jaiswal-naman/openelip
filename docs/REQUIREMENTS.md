@@ -141,6 +141,12 @@ Requirements for the first release. Each maps to exactly one roadmap phase. Item
 - [ ] **UI-02**: Every screen works at phone width and passes WCAG 2.2 AA automated checks and a keyboard pass
 - [ ] **UI-03**: The app has light and dark themes
 
+How the interface redesign of 2026-11-29 meets these as built ([FRONTEND_UI.md](FRONTEND_UI.md) sections 2.3, 3, 5 and 8). Statuses are unchanged; the redesign does not tick a requirement.
+
+- UI-01: the candidate app has Today, Applications (the campaign board), Jobs, Your record, the Agent and Settings, and onboarding; the hiring desk has Roles (with intake and the shortlist), Answers and Team; mission control has Agent runs, Flight recorder, Evals and Costs, plus Trust. "Campaigns" is labelled Applications. Twin and Conversations are not built, so UI-01 is not met yet. A ⌘K command bar reaches every page.
+- UI-02: every screen has a phone layout (header, one sheet, a bottom tab bar of Today, Applications, Jobs and Record) and the axe scans run in both themes; the browser specs have not been re-run against the redesigned screens (TESTING.md), so UI-02 is not shown to pass.
+- UI-03: a light theme and a black-and-silver dark theme, switched at the foot of the sidebar or by the phone header's button, stored in the browser and following the system until a choice is made, with no flash on load.
+
 ### Documentation
 
 - [ ] **DOC-01**: The README explains setup, architecture and eval results, and states that the project is independent and not affiliated with Elip
@@ -315,4 +321,4 @@ Which phases cover which requirements. Filled in during roadmap creation; update
 
 ---
 *Requirements defined: 2026-11-22*
-*Last updated: 2026-11-22 after the design review*
+*Last updated: 2026-11-29 with notes on the interface redesign (Web App)*
