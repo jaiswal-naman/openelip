@@ -601,7 +601,7 @@ Each item of `GET /v1/privacy/subprocessors` is `{name, kind, purpose, receives,
 
 Each of these was considered and left out because no v1 requirement needs it: deleting a single document or chat session (account deletion covers it), sharing resume files with employers (the frozen preview is shared instead), employer search over candidates, a consent endpoint group (consents are given through `PATCH /v1/me` or by the action that needs them), instance-wide operator views and any operator endpoint (G8; the instance operator uses the command line), an API trigger for eval runs, an OAuth flow at `/mcp` (v2), and operator endpoints for board import (IDX-09 is the existing discovery command).
 
-**Count:** 111 endpoints under `/v1` (two of them, `GET /v1/jobs` and `GET /v1/stats`, already exist and stay compatible), plus `GET /healthz` and `POST /mcp` with 6 tools. The four local-mode endpoints of 2.2 and 2.23 exist only with `APP_MODE=local` and are not in the count.
+**Count:** 114 endpoints under `/v1` (three added by the redesign: `GET /v1/decisions/counts`, `GET /v1/control/evals/suites/{suite}/history` and `GET /v1/logos/{sha256}`) (two of them, `GET /v1/jobs` and `GET /v1/stats`, already exist and stay compatible), plus `GET /healthz` and `POST /mcp` with 6 tools. The four local-mode endpoints of 2.2 and 2.23 exist only with `APP_MODE=local` and are not in the count.
 
 ### 2.23 `/v1/local` and `/v1/settings`: local mode
 
@@ -2482,7 +2482,7 @@ Resend's exact signed-content format and event names were not confirmed on its o
 | IDX-01 | `GET /v1/stats`, `GET /v1/jobs` (ingest itself has no endpoint) |
 | IDX-02 | `GET /v1/jobs/{job_id}` (`status`, `closed_at`); `410 job_closed` on actions |
 | IDX-03 | `GET /v1/jobs` returns canonical jobs only |
-| IDX-04 | `GET /v1/jobs?mode=hybrid` with `country` and `remote` |
+| IDX-04 | `GET /v1/jobs?mode=hybrid` with `country`, `remote` and `source` (`meta.sources` counts each board) |
 | IDX-05 | `source` and `last_verified_at` on every job object |
 | IDX-06 | `country` and `city` on job objects, `null` when unknown; `GET /v1/jobs?city=` |
 | IDX-07 | No endpoint (scheduler); `last_verified_at` shows the re-check |
@@ -2500,9 +2500,9 @@ Resend's exact signed-content format and event names were not confirmed on its o
 | MAT-03 | `evidence` in `GET /v1/matches`, `GET /v1/matches/{id}` |
 | MAT-04 | Spans in evidence; `GET /v1/jobs/{id}` description; `GET /v1/me/documents/{id}?include=text` |
 | MAT-05 | Withheld decisions with `citation_unresolved` in `GET /v1/decisions` |
-| MAT-06 | `GET /v1/decisions`, `GET /v1/decisions/{id}`, `?job_id=` |
+| MAT-06 | `GET /v1/decisions`, `GET /v1/decisions/{id}`, `?job_id=`, `GET /v1/decisions/counts` |
 | MAT-07 | `change_note` on matches |
-| MAT-08 | `POST /v1/matches/{id}/feedback`; proposals at `/v1/me/events` |
+| MAT-08 | `POST /v1/matches/{id}/feedback` (`undismiss` takes a dismissal back); proposals at `/v1/me/events` |
 | BRF-01 | `GET /v1/briefs`, `GET /v1/briefs/{id}` (`delivery`); `POST /v1/webhooks/email/{provider}` |
 | BRF-02 | `decisions` and `done_since_last_brief` in `GET /v1/briefs/{id}`; `/v1/approvals`; `/v1/introductions` |
 | BRF-03 | `PATCH /v1/me` (frequency, `brief_email` consent); `POST /v1/briefs/unsubscribe` |
@@ -2527,7 +2527,7 @@ Resend's exact signed-content format and event names were not confirmed on its o
 | CMP-02 | `dossier` in `GET /v1/campaigns/{id}` |
 | CMP-03 | `packet` in `GET /v1/campaigns/{id}`; `submit_application` approval |
 | CMP-04 | `send_follow_up` approvals; `follow_up_after_days` and `follow_up_email` on `PATCH /v1/campaigns/{id}` |
-| CMP-05 | `interview_prep` in `GET /v1/campaigns/{id}` |
+| CMP-05 | `prep` (typed `InterviewPrep`, 3.8) in `GET /v1/campaigns/{id}` |
 | CMP-06 | No endpoint (durability); `GET /v1/campaigns/{id}` shows that state survives |
 | CMP-07 | `POST /v1/campaigns/{id}/pause`, `/resume`, `/cancel` |
 | GRD-01 | `GET` and `PUT /v1/autonomy` (`422 autonomy_not_allowed`) |
@@ -2535,7 +2535,7 @@ Resend's exact signed-content format and event names were not confirmed on its o
 | GRD-03 | `GET /v1/control/recorder`, `GET /v1/control/recorder/{entry_id}` |
 | GRD-04 | `undo_until` on follow-ups; `POST /v1/control/actions/{id}/undo`; `undo_window_minutes` |
 | GRD-05 | `GET /v1/control/costs` (`month=`), `GET /v1/control/costs/campaigns`; `spent_usd` and `budget_usd` on campaigns; `cost.updated` |
-| GRD-06 | `GET /v1/control/runs`, `GET /v1/control/stream` (`step.status`, `campaign.stage`) |
+| GRD-06 | `GET /v1/control/runs` (with `waiting_for_approval`), `GET /v1/control/stream` (`step.status`, `campaign.stage`) |
 | GRD-07 | `pause_reason` `budget_exhausted` or `scam_suspected` on campaigns and `campaign.stage` events; `PATCH /v1/campaigns/{id}` to raise the budget; `/resume` (`409 budget_exhausted`); `/cancel` |
 | TWN-01 | `POST /v1/twin/questions`; tool `ask_twin` |
 | TWN-02 | `waiting_for_candidate`; `twin_answer` approvals approved with `reply`; tool `get_twin_answer` |
@@ -2547,12 +2547,12 @@ Resend's exact signed-content format and event names were not confirmed on its o
 | EVL-01 | `GET /v1/control/evals/runs/{id}` (runs come from CI) |
 | EVL-02 | `GET /v1/control/evals/runs/{id}` for benchmark runs |
 | EVL-03 | `GET /v1/control/evals/runs/{id}` for wind-tunnel runs, including the cooperative control persona |
-| EVL-04 | `GET /v1/control/evals` |
+| EVL-04 | `GET /v1/control/evals`, `GET /v1/control/evals/suites/{suite}/history` |
 | EVL-05 | `eval_run_id` on every quality number; operational figures labelled (section 7, row 8) |
 | TRU-01 | `POST /v1/privacy/exports`, `GET /v1/privacy/requests/{id}`, `.../download` |
-| TRU-02 | `POST /v1/privacy/deletion` (the eraser test is below the API) |
+| TRU-02 | `POST /v1/privacy/deletion`, emailed `code` in server mode or `confirm: "DELETE"` in local mode (the eraser test is below the API) |
 | TRU-03 | `GET /v1/privacy/audit-log`, `GET /v1/decisions` |
-| TRU-04 | `GET /v1/privacy/subprocessors` |
+| TRU-04 | `GET /v1/privacy/subprocessors` (with `data_classes`, `retention_note` and structured `terms`) |
 | TRU-05 | `ai_processing` consent through `PATCH /v1/me`, shown in `GET /v1/me` with the providers named, the data classes each receives and its retention note; `403 consent_required` on AI features without it |
 | UI-01 | The groups behind each screen: Today (`/v1/matches`, `/v1/approvals`, `/v1/briefs`, `/v1/introductions`), Campaigns (`/v1/campaigns`), Record (`/v1/me`), Twin (`/v1/twin`, `/v1/approvals`), Settings (`/v1/me`, `/v1/autonomy`, `/v1/me/agent-tokens`, `/v1/privacy`); Roles, Shortlist, Conversations, Answers, Team (`/v1/roles`, `/v1/introductions`, `/v1/twin`, `/v1/orgs`); Runs, Recorder, Evals, Costs (`/v1/control`) |
 | UI-02 | No endpoint |
