@@ -297,7 +297,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-height: 260px;
+  max-height: 180px; /* about seven rows; the rest scroll, so the page fits one screen */
   overflow-y: auto;
 }
 

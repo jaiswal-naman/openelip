@@ -142,6 +142,21 @@
   font-size: var(--fs-small);
 }
 
+.nextupArrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nextupArrow svg {
+  color: var(--accent);
+}
+
+.nextupArrow b {
+  color: var(--text);
+  font-weight: 500;
+}
+
 /* A hairline panel (design .pn) for a step's content */
 .panel {
   display: flex;

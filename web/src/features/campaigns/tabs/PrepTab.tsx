@@ -15,8 +15,8 @@ const FIRST = 3;
 
 const PrepGlyph = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z" />
-    <path d="M9 9.5h6M9 12.5h4" />
+    <rect x="9" y="3.5" width="6" height="11" rx="3" />
+    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6" />
   </svg>
 );
 
