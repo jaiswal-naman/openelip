@@ -1,0 +1,53 @@
+/*
+ * The Agent page: the vendored chat module fills the page beside OpenElip's sidebar. On a phone the sidebar is a bar above
+ * the page, so the frame is the rest of the screen; from 64rem it is the whole height. Tokens only.
+ */
+
+.frame {
+  height: calc(100dvh - var(--header-h));
+  min-height: 28rem;
+}
+
+@media (min-width: 64rem) {
+  .frame {
+    height: 100dvh;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-height: 4rem;
+  padding-inline: var(--sp-24);
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.notice {
+  margin-inline-start: var(--sp-16);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.loading {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--muted);
+}
+
+/* The empty state's heading: the module's own, as an h2, since the page's h1 is "Agent" */
+.emptyTitle {
+  margin: 0 0 var(--sp-8);
+  font-size: 1.75rem;
+  font-weight: 520;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+/* What the agent proposed, under its answer */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
