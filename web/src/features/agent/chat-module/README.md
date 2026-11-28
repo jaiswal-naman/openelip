@@ -1,6 +1,6 @@
 # Chat module (vendored)
 
-The Agent screen's chat UI: a chat list, a centred thread, per-turn activity rows ("Thought", one row per tool call that
+The Agent screen's chat UI: a list of earlier chats, a centred thread, per-turn activity rows ("Thought", one row per tool call that
 opens to its log, file rows), the answer as Markdown, and a large composer.
 
 - Source: the owner's private repo `jaiswal-naman/chat-module`, branch `v2`, commit `ade0787`
@@ -38,6 +38,13 @@ Kept to what OpenElip's TypeScript and lint settings, its look, or its host need
 - The grid has `grid-template-rows: minmax(0, 1fr)`, so the thread scrolls inside the page's height.
 - The composer shows a focus ring when the textarea has focus.
 
-## Not done
-
-On a screen under 800px the module hides its chat list (its own rule); a phone shows the current chat only.
+Redesign (design/openelip-handoff/screens/29-ask-the-agent.dc.html), on top of the changes above:
+- Layout: one column (host head, a row of chat controls, the thread as `role="log"`, a dock) instead of the sidebar grid. The
+  `sidebar`, `brand` and `aside` props are gone; the earlier chats are behind an "Earlier chats" button (a list that opens
+  under it, closed by a pick, Escape or a click elsewhere; the open chat has `aria-current`). New chat sits beside it and
+  still reuses the empty chat. A phone now reaches the chat list too.
+- New optional props: `bar` (host content left of the controls), `avatar` and `answerHeader` (beside and at the top of each
+  answer, which is an `<article aria-label="Agent answer">` panel), `renderLink` (how a Markdown link in an answer is drawn:
+  OpenElip draws citation chips), `suggestions` (chips over the prompt box: a pick fills the box, it is not sent), `note`
+  (the line under the box), `label` (the box's accessible name).
+- `styles.css` is rewritten to the redesign's panel, user bubble, question chips and prompt box, tokens only.

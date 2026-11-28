@@ -9,7 +9,7 @@
   flex-direction: column;
   width: 100%;
   max-width: var(--home-max);
-  height: calc(100dvh - var(--header-h) - 132px);
+  height: calc(100dvh - var(--header-h) - 176px);
   min-height: 30rem;
   margin-inline: auto;
 }
@@ -57,6 +57,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A phone: the bottom bar already leads to Today, and what the agent reads scrolls in one row */
+@media (max-width: 63.99rem) {
+  .back {
+    display: none;
+  }
+
+  .scope {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
 
 /* The agent's mark beside each answer (design .orb) */

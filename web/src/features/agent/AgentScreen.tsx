@@ -53,9 +53,11 @@ function Head({ notice }: { notice?: ReactNode }) {
       <p className={`t-eyebrow muted ${styles.eyebrow}`}>Ask the agent</p>
       <div className={styles.top}>
         <h1 className="t-page">Your agent, with sources.</h1>
-        <LinkButton href="/app/today" variant="secondary" size="sm">
-          <ArrowLeft size={14} aria-hidden /> Back to Today
-        </LinkButton>
+        <span className={styles.back}>
+          <LinkButton href="/app/today" variant="secondary" size="sm">
+            <ArrowLeft size={14} aria-hidden /> Back to Today
+          </LinkButton>
+        </span>
       </div>
       {notice}
     </div>
