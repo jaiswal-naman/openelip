@@ -740,6 +740,10 @@
     grid-template-columns: 1fr;
   }
 
+  .skgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .acts {
     margin-left: 0;
   }
