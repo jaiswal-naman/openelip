@@ -93,7 +93,10 @@ export function AiCard() {
           )}
           {on && (
             <div className={styles.row}>
-              <Button isPending={withdraw.isPending} onPress={() => withdraw.mutate()}>
+              <Button size="sm" isPending={withdraw.isPending} onPress={() => withdraw.mutate()}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon15}>
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
                 Withdraw
               </Button>
               <TrustLink />

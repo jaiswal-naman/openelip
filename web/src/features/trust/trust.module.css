@@ -3,11 +3,33 @@
  * per outside service. Values from the screen's helmet <style>; colours from tokens.css only, so dark mode needs nothing extra.
  */
 
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.head :global(.t-eyebrow) {
+  margin: 0 0 var(--sp-4);
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.lead {
+  max-width: 900px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-lede);
+  line-height: 1.5;
+}
+
 .page {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: var(--sp-20);
+  margin-top: 14px;
 }
 
 .panel {
@@ -444,7 +466,7 @@
 
 .skeleton {
   height: 14rem;
-  margin-top: var(--sp-20);
+  margin-top: 14px;
   border-radius: var(--r-panel);
   background: var(--surface-2);
 }

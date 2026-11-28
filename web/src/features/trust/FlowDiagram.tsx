@@ -45,21 +45,26 @@ export function FlowDiagram({ items }: { items: Subprocessor[] }) {
     <svg viewBox={`0 0 720 ${height}`} role="img" aria-label={label} className={styles.flow}>
       {items.map((item, index) => {
         const y = TOP + index * ROW + NODE_H / 2;
+        return (
+          <path
+            key={serviceKey(item)}
+            className={item.kind === "model_provider" ? styles.fA : styles.fB}
+            d={`M196 ${mid} C 320 ${mid}, 340 ${y}, 462 ${y}`}
+            fill="none"
+            strokeWidth="1.6"
+            strokeDasharray="4 4"
+          />
+        );
+      })}
+      {items.map((item, index) => {
+        const y = TOP + index * ROW + NODE_H / 2;
         const text = flowLabel(item);
-        const width = Math.max(64, text.length * 6.6 + 22);
-        const curveY = (mid + y) / 2;
+        const width = Math.max(64, text.length * 6.4 + 22);
         const lead = item.kind === "model_provider";
         return (
           <g key={serviceKey(item)}>
-            <path
-              className={lead ? styles.fA : styles.fB}
-              d={`M196 ${mid} C 320 ${mid}, 340 ${y}, 462 ${y}`}
-              fill="none"
-              strokeWidth="1.6"
-              strokeDasharray="4 4"
-            />
-            <rect className={lead ? styles.pa : styles.pb} x={338 - width / 2} y={curveY - 11} width={width} height="22" rx="11" />
-            <text className={lead ? styles.paT : styles.pbT} x="338" y={curveY + 4} textAnchor="middle" fontSize="11.5" fontWeight="500">
+            <rect className={lead ? styles.pa : styles.pb} x={338 - width / 2} y={y - 11} width={width} height="22" rx="11" />
+            <text className={lead ? styles.paT : styles.pbT} x="338" y={y + 4} textAnchor="middle" fontSize="11.5" fontWeight="500">
               {text}
             </text>
           </g>
