@@ -9,7 +9,9 @@ export type Message = components["schemas"]["MessageView"];
 export type PastSession = { id: string; at: string; messages: Message[] | null };
 
 /** The newest chats come with their messages (a chat is named after its first one); older ones load when opened. */
-const WITH_MESSAGES = 20;
+// Eight: the screen waits for these before it draws, and each is one request; the list is folded under "Earlier chats",
+// so an older chat is named by its date until it is opened.
+const WITH_MESSAGES = 8;
 
 export const transcript = (api: Api, sessionId: string, signal?: AbortSignal) =>
   unwrap(api.GET("/v1/chat/sessions/{session_id}/messages", { params: { path: { session_id: sessionId } }, signal }));
