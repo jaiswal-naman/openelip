@@ -59,7 +59,7 @@ export function NotSetUp({ art }: { art: "answers" | "team" }) {
       art={art}
       title="Create your organization on the Roles page first."
       action={
-        <LinkButton href="/hire/roles" variant="primary">
+        <LinkButton href="/hire/roles" variant="primary" size="sm">
           <PlusGlyph />
           Set up your hiring desk
         </LinkButton>

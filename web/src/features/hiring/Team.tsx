@@ -119,9 +119,9 @@ function TeamOf({ orgId, orgName, synthetic }: { orgId: string; orgName: string;
           <tbody>
             {members.map((member) => (
               <tr key={member.member_id}>
-                <td className={styles.cellTitle}>{member.display_name ?? "-"}</td>
-                <td className={styles.cellTitle}>{member.email ?? "-"}</td>
-                <td>
+                <td className={`${styles.cellTitle} ${styles.nowrap}`}>{member.display_name ?? "-"}</td>
+                <td className={styles.nowrap}>{member.email ?? "-"}</td>
+                <td className={styles.roleCell}>
                   {canManage && member.role !== "owner" ? (
                     <NativeSelect
                       label={`Role of ${member.email ?? member.display_name ?? "member"}`}
@@ -153,7 +153,8 @@ function RemoveButton({ member, onRemove }: { member: Member; onRemove: () => Pr
   const who = member.email ?? member.display_name ?? "this member";
   return (
     <ConfirmDialog
-      trigger={pending ? `Revoke invitation for ${who}` : `Remove ${who}`}
+      trigger={pending ? "Revoke" : "Remove"}
+      triggerLabel={pending ? `Revoke invitation for ${who}` : `Remove ${who}`}
       title={pending ? "Revoke this invitation?" : "Remove this member?"}
       confirm={pending ? "Revoke" : "Remove"}
       onConfirm={onRemove}

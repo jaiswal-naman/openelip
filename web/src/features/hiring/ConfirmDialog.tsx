@@ -14,12 +14,15 @@ import styles from "./hiring.module.css";
  */
 export function ConfirmDialog({
   trigger,
+  triggerLabel,
   title,
   children,
   confirm,
   onConfirm,
 }: {
   trigger: string;
+  /** A fuller accessible name for the trigger when its visible word needs its object ("Remove" → "Remove ana@example.com"). */
+  triggerLabel?: string;
   title: string;
   children: ReactNode;
   confirm: string;
@@ -44,7 +47,9 @@ export function ConfirmDialog({
 
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-      <AriaButton className={buttonClass("secondary", "sm")}>{trigger}</AriaButton>
+      <AriaButton className={buttonClass("secondary", "sm")} aria-label={triggerLabel}>
+        {trigger}
+      </AriaButton>
       <ModalOverlay className={styles.overlay} isDismissable>
         <Modal className={styles.modal}>
           <Dialog className={styles.dialog}>

@@ -79,7 +79,7 @@ export function CreateOrganization({
             </p>
           )}
           <div className={styles.acts}>
-            <Button type="submit" variant="primary" isPending={create.isPending}>
+            <Button type="submit" variant="primary" size="sm" isPending={create.isPending}>
               <PlusGlyph />
               Create organization
             </Button>

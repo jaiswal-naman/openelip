@@ -23,15 +23,10 @@ export function HiringShell({ children }: { children: ReactNode }) {
     <div className={`container page ${designed ? "narrow" : ""}`}>
       {!designed && (
         <div className={styles.strip}>
-          <p className="t-eyebrow">
-            Hiring{membership ? ` · ${membership.name}` : ""}
-            {membership?.is_synthetic && (
-              <>
-                {" "}
-                <Tag>Demo (invented)</Tag>
-              </>
-            )}
-          </p>
+          <div className={styles.stripOrg}>
+            <p className="t-eyebrow">Hiring{membership ? ` · ${membership.name}` : ""}</p>
+            {membership?.is_synthetic && <Tag>Demo (invented)</Tag>}
+          </div>
           <HiringNav />
         </div>
       )}
