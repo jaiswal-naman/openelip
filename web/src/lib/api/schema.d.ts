@@ -4685,6 +4685,27 @@ export interface components {
             /** Retention Note */
             retention_note: string;
         };
+        /**
+         * ProviderTermsFacts
+         * @description A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They
+         *     restate retention_note, which is the wording people agree to; nothing here is checked against the provider.
+         */
+        ProviderTermsFacts: {
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /** Trains On Data */
+            trains_on_data: boolean;
+            /** Log Retention Days */
+            log_retention_days: number | null;
+            /**
+             * Zero Data Retention
+             * @enum {string}
+             */
+            zero_data_retention: "default" | "on_approval" | "not_stated";
+        };
         /** ReasonCount */
         ReasonCount: {
             /**
@@ -5485,6 +5506,11 @@ export interface components {
             receives: string;
             /** Tasks */
             tasks: string[];
+            /** Data Classes */
+            data_classes: string[];
+            /** Retention Note */
+            retention_note: string | null;
+            terms: components["schemas"]["ProviderTermsFacts"] | null;
         };
         /** Subprocessors */
         Subprocessors: {

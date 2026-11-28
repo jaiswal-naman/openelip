@@ -9,7 +9,7 @@ The models are the contract: the web types are generated from them.
 """
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -43,12 +43,25 @@ RECEIVES = {
 }
 
 
+class ProviderTermsFacts(BaseModel):
+    """A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They
+    restate retention_note, which is the wording people agree to; nothing here is checked against the provider."""
+
+    read_on: date  # the day the terms were read
+    trains_on_data: bool  # false: API data is not used for training unless the account agrees
+    log_retention_days: int | None  # how long real-time calls are kept by default; 0 not kept; null not one number
+    zero_data_retention: Literal["default", "on_approval", "not_stated"]
+
+
 class Subprocessor(BaseModel):
     name: str
     kind: str  # "model_provider" or "email"
     purpose: str
     receives: str  # in plain words, what is sent to it
     tasks: list[str]  # the model tasks it serves; empty for an email host
+    data_classes: list[str]  # the classes of data its tasks send (AI_SYSTEM 2.6), sorted; empty for an email host
+    retention_note: str | None  # the provider's own note from config/models.toml; null for an email host
+    terms: ProviderTermsFacts | None  # null for an email host and for a provider the file gives no terms (a local one)
 
 
 class Subprocessors(BaseModel):
@@ -64,6 +77,7 @@ def _model_providers(settings: config.Settings) -> list[Subprocessor]:
     items = []
     for routes in by_provider.values():
         classes = dict.fromkeys(r.data_class for r in routes)
+        terms = routes[0].terms
         items.append(
             Subprocessor(
                 name=routes[0].label,
@@ -71,6 +85,9 @@ def _model_providers(settings: config.Settings) -> list[Subprocessor]:
                 purpose=" ".join(r.description for r in routes),
                 receives=" ".join([*(RECEIVES[c] for c in classes), routes[0].retention_note]),
                 tasks=[r.task for r in routes],
+                data_classes=sorted(classes),
+                retention_note=routes[0].retention_note,
+                terms=None if terms is None else ProviderTermsFacts.model_validate(terms, from_attributes=True),
             )
         )
     return sorted(items, key=lambda item: item.name)
@@ -84,6 +101,9 @@ def _email_host(settings: config.Settings) -> Subprocessor:
         purpose="Delivers the sign-in codes this installation emails.",
         receives="Email addresses and the sign-in codes sent to them.",
         tasks=[],
+        data_classes=[],
+        retention_note=None,
+        terms=None,
     )
 
 

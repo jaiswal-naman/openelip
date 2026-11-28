@@ -120,3 +120,41 @@ def test_the_embed_task_does_not_change_the_ai_processing_wording_people_already
     monkeypatch.setattr(registry, "table", lambda: [r for r in every_route() if r.task != "embed"])
 
     assert consent.ai_processing_text_version() == with_embed
+
+
+def test_each_provider_carries_its_terms_as_fields_for_the_public_trust_page(serve):
+    anthropic = serve(LLM_PROVIDER="anthropic", ANTHROPIC_API_KEY="sk-secret-123").json()["data"]["items"][0]
+    assert anthropic["terms"] == {
+        "read_on": "2026-11-22",
+        "trains_on_data": False,
+        "log_retention_days": 0,
+        "zero_data_retention": "not_stated",
+    }
+    assert anthropic["retention_note"].startswith("Provider terms as read on 2026-11-22")
+    assert "identified" in anthropic["data_classes"] and anthropic["data_classes"] == sorted(anthropic["data_classes"])
+    openai = serve(LLM_PROVIDER="openai", OPENAI_API_KEY="sk-secret-456").json()["data"]["items"][0]
+    assert openai["name"] == "OpenAI"
+    assert (openai["terms"]["log_retention_days"], openai["terms"]["zero_data_retention"]) == (30, "on_approval")
+    fake, email = serve().json()["data"]["items"]
+    assert fake["terms"] is None and fake["retention_note"]  # a local provider has no third-party terms
+    assert (email["terms"], email["retention_note"], email["data_classes"]) == (None, None, [])
+
+
+@pytest.mark.parametrize(
+    "terms",
+    [
+        'read_on = "2026-11-22"\ntrains_on_data = false\nzero_data_retention = "default"',  # a string, not a date
+        "read_on = 2026-11-22\ntrains_on_data = false",  # no zero_data_retention
+        'read_on = 2026-11-22\ntrains_on_data = "no"\nzero_data_retention = "default"',
+        'read_on = 2026-11-22\ntrains_on_data = false\nzero_data_retention = "maybe"',
+        'read_on = 2026-11-22\ntrains_on_data = false\nzero_data_retention = "default"\nlog_retention_days = -1',
+        'read_on = 2026-11-22\ntrains_on_data = false\nzero_data_retention = "default"\nshared = true',
+    ],
+)
+def test_a_terms_table_that_does_not_fit_stops_the_file_from_loading(monkeypatch, tmp_path, terms):
+    (tmp_path / "models.toml").write_text(
+        PING_ONLY.replace("[tasks.ping]", f"[providers.fake.terms]\n{terms}\n[tasks.ping]"), encoding="utf-8"
+    )
+    monkeypatch.setattr(registry, "PATH", tmp_path / "models.toml")
+    with pytest.raises(registry.ModelConfigError):
+        registry.table()

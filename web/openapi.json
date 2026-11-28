@@ -15088,6 +15088,48 @@
         "title": "ProviderTerms",
         "description": "What one model provider receives and says it keeps, as the AI processing wording shows it (TRU-05)."
       },
+      "ProviderTermsFacts": {
+        "properties": {
+          "read_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Read On"
+          },
+          "trains_on_data": {
+            "type": "boolean",
+            "title": "Trains On Data"
+          },
+          "log_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Retention Days"
+          },
+          "zero_data_retention": {
+            "type": "string",
+            "enum": [
+              "default",
+              "on_approval",
+              "not_stated"
+            ],
+            "title": "Zero Data Retention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "read_on",
+          "trains_on_data",
+          "log_retention_days",
+          "zero_data_retention"
+        ],
+        "title": "ProviderTermsFacts",
+        "description": "A model provider's terms as the maintainer read them (config/models.toml), as fields the Trust page shows. They\nrestate retention_note, which is the wording people agree to; nothing here is checked against the provider."
+      },
       "ReasonCount": {
         "properties": {
           "outcome": {
@@ -17484,6 +17526,34 @@
             },
             "type": "array",
             "title": "Tasks"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Classes"
+          },
+          "retention_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Note"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTermsFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17492,7 +17562,10 @@
           "kind",
           "purpose",
           "receives",
-          "tasks"
+          "tasks",
+          "data_classes",
+          "retention_note",
+          "terms"
         ],
         "title": "Subprocessor"
       },

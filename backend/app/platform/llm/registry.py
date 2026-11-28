@@ -32,10 +32,24 @@ NO_KEY = "not-needed"  # the openai SDK insists on a key string; a local server 
 # The values of reasoning_effort in the Chat Completions reference (read 2026-11-28). Which of them a model takes is on
 # its own page, so models.toml names one per route and the first live call shows a refusal.
 REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+# What a provider's terms say about zero data retention: given to every account, given only once the provider approves
+# the account, or the terms read do not say.
+ZERO_DATA_RETENTION = ("default", "on_approval", "not_stated")
 
 
 class ModelConfigError(RuntimeError):
     """models.toml is malformed. The message names a task and a key, never a value."""
+
+
+@dataclass(frozen=True)
+class ProviderTerms:
+    """The [providers.<name>.terms] table: a provider's terms as a maintainer read them, in fields /trust can show. It
+    restates retention_note, which stays the wording people agree to; nothing here is checked against the provider."""
+
+    read_on: date  # the day the terms were read
+    trains_on_data: bool  # whether API data is used for training without the account agreeing to it
+    log_retention_days: int | None  # how long real-time calls are kept by default (0: not kept); None: not one number
+    zero_data_retention: str  # one of ZERO_DATA_RETENTION
 
 
 @dataclass(frozen=True)
@@ -65,6 +79,7 @@ class Route:
         "chat"  # "embedding" for the embed task: max_tokens is then the input limit of one text, not an output cap
     )
     dimensions: int | None = None  # the length of the vectors an embedding route asks for
+    terms: ProviderTerms | None = None  # None for a provider whose file entry has no terms (a local one)
     api_key: str | None = field(default=None, repr=False)
 
     @property
@@ -87,6 +102,26 @@ def _when(value: Any) -> datetime | None:
     if isinstance(value, date):
         return datetime.combine(value, time.min, tzinfo=timezone.utc)
     return None
+
+
+def _terms(where: str, entry: Any) -> ProviderTerms | None:
+    """A provider's terms table, checked; None when the provider has none."""
+    if entry is None:
+        return None
+    keys = {"read_on", "trains_on_data", "log_retention_days", "zero_data_retention"}
+    found = entry if isinstance(entry, dict) else {}
+    read_on, days = found.get("read_on"), found.get("log_retention_days")
+    if (
+        not found
+        or set(found) - keys
+        or not isinstance(read_on, date)
+        or isinstance(read_on, datetime)
+        or not isinstance(found.get("trains_on_data"), bool)
+        or not (days is None or (isinstance(days, int) and not isinstance(days, bool) and days >= 0))
+        or found.get("zero_data_retention") not in ZERO_DATA_RETENTION
+    ):
+        raise ModelConfigError(f"{where}: terms need read_on, trains_on_data and zero_data_retention, well typed")
+    return ProviderTerms(read_on, found["trains_on_data"], days, found["zero_data_retention"])
 
 
 def table() -> list[Route]:
@@ -132,6 +167,7 @@ def table() -> list[Route]:
                         reasoning_effort=effort,
                         kind=kind,
                         dimensions=dimensions,
+                        terms=_terms(f"models.toml: provider {name}", p.get("terms")),
                     )
                 )
             except KeyError as missing:
