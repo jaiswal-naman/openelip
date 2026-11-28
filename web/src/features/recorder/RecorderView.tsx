@@ -13,7 +13,7 @@ import { TitleBlock, type TitleCell } from "@/components/ui/TitleBlock";
 import { LocalTime } from "@/components/ui/Viewer";
 import { useApi } from "@/lib/api/context";
 import { ACTION_STATUS_LABELS, ACTION_TYPE_LABELS, AGENT_ROLE_LABELS, CHECK_KIND_LABELS, POLICY_DECISION_LABELS, reasonText } from "@/lib/labels";
-import { blockedReasonCode, recorderEntryQuery, recorderQuery, type RecorderRow } from "./queries";
+import { blockedReasonCode, recordedSummary, recorderEntryQuery, recorderQuery, recorderRunQuery, type RecorderRow } from "./queries";
 import styles from "./recorder.module.css";
 
 const KIND_LABELS: Record<RecorderRow["kind"], string> = {
@@ -50,7 +50,7 @@ function Entry({ id }: { id: number }) {
     <article className={styles.stack} aria-label="Selected step">
       <h2 className={`t-section ${styles.heading}`}>
         <CrewPlate role={data.agent_role} />
-        <span>{data.summary}</span>
+        <span>{recordedSummary(data)}</span>
       </h2>
       <dl className={styles.defs}>
         <Fact label="Proposed">
@@ -135,22 +135,28 @@ function cellsOf(list: RecorderRow[]): TitleCell[] {
 
 /**
  * The flight recorder (GRD-03, FRONTEND_UI 3.19): the campaign's steps in order, one selected in `?step=`, with first, previous,
- * next and last. A blocked row carries a Blocked chip and the reason in words. On a phone the list is the first screen.
+ * next and last. It replays one campaign (`campaignId`) or one run (`runId`). A blocked row carries a Blocked chip and the reason in words. On a phone the list is the first screen.
  * ponytail: no duration bars. A row carries one moment (`created_at`); an action's `executed_at` includes the hours it waited
  * for the person, so there is no real start and end per step to draw to scale.
  */
-export function RecorderView({ campaignId }: { campaignId: string }) {
+export function RecorderView(props: { campaignId: string } | { runId: string }) {
+  const campaignId = "campaignId" in props ? props.campaignId : undefined;
+  const runId = "runId" in props ? props.runId : undefined;
   const api = useApi();
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
-  const rows = useQuery(recorderQuery(api, campaignId));
+  // Hooks cannot be called conditionally, so both queries are built and only the one asked for is enabled
+  const byCampaign = useQuery({ ...recorderQuery(api, campaignId ?? ""), enabled: campaignId !== undefined });
+  const byRun = useQuery({ ...recorderRunQuery(api, runId ?? ""), enabled: runId !== undefined });
+  const rows = campaignId !== undefined ? byCampaign : byRun;
+  const scope = campaignId !== undefined ? `campaign_id=${campaignId}` : `run_id=${runId}`;
   const title = (
     <TitleBlock
       title="Flight recorder"
       lines={
         <p>
-          <Link href={`/app/campaigns/${campaignId}`}>Back to the campaign</Link>
+          {campaignId !== undefined ? <Link href={`/app/campaigns/${campaignId}`}>Back to the campaign</Link> : <Link href="/control/runs">Back to agent runs</Link>}
         </p>
       }
       cells={rows.data !== undefined && rows.data.length > 0 ? cellsOf(rows.data) : []}
@@ -175,7 +181,7 @@ export function RecorderView({ campaignId }: { campaignId: string }) {
     return (
       <>
         {title}
-        <p className="muted">Nothing was recorded for this campaign yet.</p>
+        <p className="muted">Nothing was recorded for this {campaignId !== undefined ? "campaign" : "run"} yet.</p>
       </>
     );
 
@@ -202,7 +208,7 @@ export function RecorderView({ campaignId }: { campaignId: string }) {
                 <li key={row.id}>
                   <Link
                     className={styles.entryLink}
-                    href={`${path}?campaign_id=${campaignId}&step=${row.id}`}
+                    href={`${path}?${scope}&step=${row.id}`}
                     aria-current={n === index ? "true" : undefined}
                     scroll={false}
                   >
@@ -215,7 +221,7 @@ export function RecorderView({ campaignId }: { campaignId: string }) {
                         <span className="t-small muted">{KIND_LABELS[row.kind]}</span>
                         {row.status === "blocked" && <Pill tone="bad">Blocked</Pill>}
                       </span>
-                      <span className="t-small">{row.summary}</span>
+                      <span className="t-small">{recordedSummary(row)}</span>
                       {reason !== null && <span className="t-small">{reasonText(reason)}</span>}
                     </span>
                   </Link>

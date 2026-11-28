@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_MESSAGES, messageFor, waitPhrase } from "./labels";
+import { ERROR_MESSAGES, fetchFailureClause, FETCH_FAILURE_LABELS, messageFor, reasonText, UNKNOWN_REASON, waitPhrase } from "./labels";
 
 // Every code API.md 1.11 lets a Phase 1 request return, plus the two the client invents for a call with no answer.
 // Kept as a literal here on purpose: if a code is added to a screen's reach and not to labels.ts, this list is the check.
@@ -64,5 +64,20 @@ describe("waitPhrase", () => {
     expect(waitPhrase(3540)).toBe("59 minutes");
     expect(waitPhrase(3600)).toBe("1 hour");
     expect(waitPhrase(3601)).toBe("2 hours");
+  });
+});
+
+describe("why a public page could not be read", () => {
+  it.each(["off_allowlist", "redirect_off_allowlist", "robots", "not_found", "timeout", "too_large", "unreadable_type", "duplicate", "invalid_url"])("has plain words for %s", (code) => {
+    expect(Object.keys(FETCH_FAILURE_LABELS)).toContain(code);
+    expect(fetchFailureClause(code)).not.toContain("_");
+    expect(reasonText(code)).toMatch(/^[A-Z].*\.$/);
+    expect(reasonText(code)).not.toBe(UNKNOWN_REASON);
+  });
+
+  it("words an HTTP status code and a code nobody has named without showing the code", () => {
+    expect(reasonText("status_404")).toBe("The site answered with the error 404.");
+    expect(fetchFailureClause("something_new")).toBe("the page could not be opened");
+    expect(reasonText("something_new")).toBe(UNKNOWN_REASON);
   });
 });

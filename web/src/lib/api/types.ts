@@ -4,6 +4,9 @@ import type { components } from "./schema";
 export type Me = components["schemas"]["Me"];
 export type Costs = components["schemas"]["Costs"];
 export type CostRow = components["schemas"]["CostRow"];
+export type Runs = components["schemas"]["Runs"];
+export type Run = components["schemas"]["Run"];
+export type Scoreboard = components["schemas"]["Scoreboard"];
 export type Subprocessors = components["schemas"]["Subprocessors"];
 export type Subprocessor = components["schemas"]["Subprocessor"];
 

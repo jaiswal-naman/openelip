@@ -81,4 +81,40 @@ describe("RecorderView", () => {
     await user.click(screen.getByRole("button", { name: "First" }));
     expect(replace).toHaveBeenLastCalledWith("/control/recorder?step=1", { scroll: false });
   });
+
+  it("replays one run from its id: asks for run_id, links its steps by run_id, and goes back to the runs", async () => {
+    search = "step=2";
+    const { calls } = renderWithApi(<RecorderView runId="22222222-3333-4444-8555-666666666666" />, {
+      "GET /v1/control/recorder": ok([row(1), row(2), row(3)]),
+      "GET /v1/control/recorder/2": ok(entry),
+    });
+    const list = await screen.findByRole("navigation", { name: "Steps" });
+    const query = new URL(calls[0].url).searchParams;
+    expect(query.get("run_id")).toBe("22222222-3333-4444-8555-666666666666");
+    expect(query.get("campaign_id")).toBeNull();
+    expect(within(list).getAllByRole("link")[2]).toHaveAttribute("href", "/control/recorder?run_id=22222222-3333-4444-8555-666666666666&step=3");
+    expect(screen.getByRole("link", { name: "Back to agent runs" })).toHaveAttribute("href", "/control/runs");
+    expect(await screen.findByRole("article", { name: "Selected step" })).toBeInTheDocument();
+  });
+
+  it("says when a run has nothing recorded", async () => {
+    search = "";
+    renderWithApi(<RecorderView runId="22222222-3333-4444-8555-666666666666" />, { "GET /v1/control/recorder": ok([]) });
+    expect(await screen.findByText("Nothing was recorded for this run yet.")).toBeInTheDocument();
+  });
+
+  it("words a failed page read in the list and in the step's outcome, never as a bare code or an unexplained refusal", async () => {
+    search = "step=1";
+    const failed = row(1, { kind: "tool_call", agent_role: "researcher", action_type: null, status: "recorded", summary: "Fetched a public page: redirect_off_allowlist.", outcome_code: "redirect_off_allowlist" });
+    renderWithApi(<RecorderView campaignId="c1" />, {
+      "GET /v1/control/recorder": ok([failed]),
+      "GET /v1/control/recorder/1": ok({ ...entry, id: 1, kind: "tool_call", agent_role: "researcher", action_type: null, status: "recorded", summary: failed.summary, outcome_code: "redirect_off_allowlist", checks: [], payload: null, model_calls: [] }),
+    });
+    const list = await screen.findByRole("navigation", { name: "Steps" });
+    expect(within(list).getByText("A public page could not be read: the site sent the request to an address outside the company's site.")).toBeInTheDocument();
+    const selected = await screen.findByRole("article", { name: "Selected step" });
+    expect(within(selected).getByText("Recorded: The site sent the request to an address outside the company's site.")).toBeInTheDocument();
+    expect(selected).not.toHaveTextContent("This did not go ahead");
+    expect(selected).not.toHaveTextContent("redirect_off_allowlist");
+  });
 });
