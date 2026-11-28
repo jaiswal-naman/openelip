@@ -8,7 +8,7 @@
   grid-template-columns: 268px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
-  margin-top: var(--sp-20);
+  margin-top: 14px;
 }
 
 /* ---- the section list (.snav / .sn) ---- */
@@ -105,21 +105,6 @@
   color: var(--redline);
 }
 
-/* The hairline (.sdiv) that sets Delete apart from the rest */
-.sn[data-danger] {
-  margin-top: 9px;
-}
-
-.sn[data-danger]::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  right: 10px;
-  left: 10px;
-  height: 1px;
-  background: var(--line-soft);
-}
-
 /* ---- the card (.pn.scard) ---- */
 .card {
   display: flex;
@@ -138,8 +123,7 @@
 
 .card[data-danger] {
   border-color: color-mix(in srgb, var(--redline-mark) 28%, transparent);
-  background: linear-gradient(var(--redline-soft), var(--redline-soft)), var(--surface);
-  background-blend-mode: normal;
+  background: color-mix(in srgb, var(--redline-mark) 5%, var(--surface));
 }
 
 .body {
@@ -489,8 +473,12 @@
   gap: 10px;
 }
 
-.minutes {
+.undo .minutes {
   width: 120px;
+}
+
+.undo > label {
+  flex: none;
 }
 
 .saved {
@@ -602,7 +590,7 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: var(--redline-soft);
+  background: color-mix(in srgb, var(--redline-mark) 8%, transparent);
   color: var(--text-2);
   font-size: 13.5px;
 }
@@ -701,14 +689,6 @@
   .sn {
     flex: 0 0 200px;
     scroll-snap-align: start;
-  }
-
-  .sn[data-danger] {
-    margin-top: 0;
-  }
-
-  .sn[data-danger]::before {
-    display: none;
   }
 
   .card {

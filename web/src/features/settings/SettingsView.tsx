@@ -96,6 +96,14 @@ export function SettingsView({ initial, local }: { initial: SectionId; local: bo
     if (me.data === null) router.replace(`/sign-in?next=${encodeURIComponent(`/app/settings?section=${current}`)}`);
   }, [me.data, router, current]);
 
+  // On a phone the list is a row that scrolls sideways: keep the chosen section in view. Nothing moves on a wide screen.
+  useEffect(() => {
+    const tab = tabs.current[current];
+    const row = tab?.parentElement;
+    if (!tab || !row || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: Math.max(0, tab.offsetLeft - row.offsetLeft - 8) });
+  }, [current]);
+
   const index = SECTIONS.findIndex((item) => item.id === current);
 
   function pick(id: SectionId, focus = false) {

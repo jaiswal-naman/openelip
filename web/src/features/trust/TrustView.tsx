@@ -7,7 +7,6 @@ import { ArrowRightGlyph } from "@/components/icons/design";
 import { StatTile, StatTiles } from "@/components/ui/StatTile";
 import { AiOffNotice, ErrorState } from "@/components/ui/States";
 import { Tag, type TagTone } from "@/components/ui/Tag";
-import { TitleBlock } from "@/components/ui/TitleBlock";
 import { useApi } from "@/lib/api/context";
 import type { Subprocessor } from "@/lib/api/types";
 import { FlowDiagram } from "./FlowDiagram";
@@ -18,13 +17,14 @@ import styles from "./trust.module.css";
 const SHOWN_TASKS = 4;
 const TONE: Record<Sensitivity, TagTone> = { synthetic: "ok", identified: "bad", public: "neutral", "de-identified": "accent" };
 
+/** The page head (design .eyebrow, h1, .lead); the lede runs wider than the shared title block allows, as in the design. */
 function Head() {
   return (
-    <TitleBlock
-      eyebrow="Control"
-      title="Trust"
-      lines={<p>The model providers and other services this server sends data to, read from its running configuration.</p>}
-    />
+    <header className={styles.head}>
+      <p className="t-label t-eyebrow">Control</p>
+      <h1 className="t-page">Trust</h1>
+      <p className={styles.lead}>The model providers and other services this server sends data to, read from its running configuration.</p>
+    </header>
   );
 }
 
