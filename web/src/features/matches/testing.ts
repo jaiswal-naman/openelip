@@ -1,4 +1,4 @@
-import type { BriefData, BriefDecision, DecisionData, DecisionView, EvidenceItem, MatchData, MatchView, TodayMatches } from "./queries";
+import type { BriefData, BriefDecision, DecisionCounts, DecisionData, DecisionView, EvidenceItem, MatchData, MatchView, TodayMatches } from "./queries";
 
 /**
  * Invented matches, briefs and decisions for tests, in the shape the API returns. "Initech Demo", the candidate and every
@@ -191,6 +191,21 @@ export function resumeDocument(over: Record<string, unknown> = {}) {
     parsed_at: "2026-11-23T01:00:05Z",
     text: RESUME,
     lines,
+    ...over,
+  };
+}
+
+/** GET /v1/decisions/counts for the day above: the one filtered decision of decisionView(). */
+export function decisionCounts(over: Partial<DecisionCounts> = {}): DecisionCounts {
+  return {
+    local_date: "2026-11-23",
+    run_id: null,
+    total: 2,
+    outcomes: { shown: 1, introduced: 0, withheld: 0, filtered: 1 },
+    reasons: [
+      { outcome: "shown", reason: "top_ranked", count: 1 },
+      { outcome: "filtered", reason: "hard_constraint", count: 1 },
+    ],
     ...over,
   };
 }

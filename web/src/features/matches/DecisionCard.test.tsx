@@ -40,9 +40,23 @@ describe("DecisionCard", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Not this company" }));
     await user.click(within(dialog).getByRole("button", { name: "Dismiss job" }));
 
-    expect(await screen.findByText("Dismissed. Open it and save it to take that back.")).toBeInTheDocument();
+    expect(await screen.findByText("Dismissed.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dismiss..." })).not.toBeInTheDocument();
     expect(screen.getByText(/It changes nothing until you confirm it/)).toBeInTheDocument();
+  });
+
+  it("takes a dismissal back with Undo, through undismiss, and offers the actions again", async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderWithApi(<DecisionCard decision={briefDecision()} feedback={{ is_saved: false, is_dismissed: true }} isOpen={false} />, {
+      [FEEDBACK]: async (request) => {
+        sent.push(await request.json());
+        return ok({ is_saved: false, is_dismissed: false, proposal_event_id: null }, 201);
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("button", { name: "Dismiss..." })).toBeInTheDocument();
+    expect(sent).toEqual([{ kind: "undismiss" }]);
   });
 
   it("goes back and says the choice was not saved when the server refuses", async () => {

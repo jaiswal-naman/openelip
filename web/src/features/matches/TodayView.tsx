@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { TitleBlock } from "@/components/ui/TitleBlock";
 import { AiOffNotice, EmptyState, ErrorState } from "@/components/ui/States";
 import { LocalTime } from "@/components/ui/Viewer";
@@ -17,12 +16,13 @@ import { isOpenAsk, useIntroductions } from "@/features/introductions/api";
 import { TodayIntroductions } from "@/features/introductions/TodayIntroductions";
 import { useApi } from "@/lib/api/context";
 import { useViewer } from "@/lib/viewer";
-import { dayLabel } from "./day";
+import { dayLabel, longDayLabel } from "./day";
 import { DecisionCard, decisionIdOf } from "./DecisionCard";
-import { MatchCard } from "./MatchCard";
-import { latestBriefQuery, todayQuery, whyNotQuery } from "./queries";
+import { countWord } from "./fit";
+import { decisionCountsQuery, latestBriefQuery, todayQuery, whyNotQuery } from "./queries";
 import styles from "./today.module.css";
-import { WhyNotList } from "./WhyNotList";
+import { type MatchSort, MatchSorter, TodayMatches } from "./TodayMatches";
+import { TodayWhyNot } from "./TodayWhyNot";
 
 const VIEWS = ["decisions", "matches", "why-not"] as const;
 type View = (typeof VIEWS)[number];
@@ -79,6 +79,10 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
   }
   const view: View = (VIEWS as readonly string[]).includes(asked ?? "") ? (asked as View) : (opened ?? firstUseful);
   const held = useQuery({ ...whyNotQuery(api, date ?? ""), enabled: view === "why-not" && date !== null });
+  // How many roles were screened out, by reason: one small read for the tab's count, the glance panel and the donut.
+  const counts = useQuery({ ...decisionCountsQuery(api, date ?? ""), enabled: date !== null });
+  const screened = counts.data === undefined ? undefined : counts.data.outcomes.withheld + counts.data.outcomes.filtered;
+  const [sort, setSort] = useState<MatchSort>(params.get("sort") === "fit" ? "fit" : "rank");
 
   const matches = day.data?.matches ?? [];
   const aiOn = me.data ? me.data.capabilities.includes(EVIDENCE_TASK) : true; // not known yet: say nothing is off
@@ -88,8 +92,31 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
     router.push(`/app/today?view=${next}`, { scroll: false });
   }
 
+  function sortBy(next: MatchSort) {
+    setSort(next);
+    router.replace(next === "fit" ? "/app/today?view=matches&sort=fit" : "/app/today?view=matches", { scroll: false });
+  }
+
+  // The Matches and Why not views have headings of their own (designs 02 and 03); Decisions keeps the brief's header.
+  const eyebrow = date === null ? "Today" : `Today · ${longDayLabel(date, viewer.locale)}`;
+  const heading =
+    view === "matches" && day.data !== undefined
+      ? {
+          title: matches.length === 0 ? "No matches today." : `Today's ${countWord(matches.length)} ${matches.length === 1 ? "match" : "matches"}.`,
+          lead: "Each role was checked open on its source today. Fit counts the required items your record already shows.",
+        }
+      : view === "why-not" && screened !== undefined
+        ? {
+            title: screened === 1 ? "Why 1 role didn't make it." : `Why ${screened} roles didn't make it.`,
+            lead: "Every screened-out role keeps its reason. Pick a group to see the roles in it, the required item that is not met, and how many items your record has no evidence for yet.",
+          }
+        : null;
+
   return (
     <div className={styles.today}>
+      {heading !== null ? (
+        <TitleBlock eyebrow={eyebrow} title={heading.title} lines={<p className={styles.viewLead}>{heading.lead}</p>} />
+      ) : (
       <TitleBlock
         eyebrow="Today"
         title={date === null ? "Today" : `Today, ${dayLabel(date, viewer.locale)}`}
@@ -115,6 +142,7 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
           { label: "Brief", value: paused ? "Paused" : brief.data ? "Delivered" : "Not yet", tone: paused || !brief.data ? "muted" : "ok" },
         ]}
       />
+      )}
 
       {paused && (
         <p className={styles.banner}>
@@ -127,17 +155,25 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
       {intro}
 
       <Tabs selectedKey={view} onSelectionChange={(key) => go(String(key) as View)}>
-        <TabList aria-label="Today" className={styles.tabList}>
-          <Tab id="decisions" className={styles.tab}>
-            Decisions{brief.data || waiting > 0 ? ` (${waiting})` : ""}
-          </Tab>
-          <Tab id="matches" className={styles.tab}>
-            Matches{day.data ? ` (${matches.length})` : ""}
-          </Tab>
-          <Tab id="why-not" className={styles.tab}>
-            Why not
-          </Tab>
-        </TabList>
+        <div className={styles.topRow}>
+          <TabList aria-label="Today" className={styles.tabList}>
+            <Tab id="decisions" className={styles.tab} aria-label={brief.data || waiting > 0 ? `Decisions (${waiting})` : "Decisions"}>
+              Decisions
+              {(brief.data || waiting > 0) && (
+                <em className={styles.tabCount} data-tone={waiting > 0 ? "bad" : undefined}>
+                  {waiting}
+                </em>
+              )}
+            </Tab>
+            <Tab id="matches" className={styles.tab} aria-label={day.data ? `Matches (${matches.length})` : "Matches"}>
+              Matches{day.data && <em className={styles.tabCount}>{matches.length}</em>}
+            </Tab>
+            <Tab id="why-not" className={styles.tab} aria-label={screened !== undefined ? `Why not (${screened})` : "Why not"}>
+              Why not{screened !== undefined && <em className={styles.tabCount}>{screened}</em>}
+            </Tab>
+          </TabList>
+          {view === "matches" && matches.length > 1 && <MatchSorter sort={sort} onSort={sortBy} />}
+        </div>
 
         <TabPanel id="decisions" className={styles.panel}>
           <TodayIntroductions openId={openId !== null && UUID.test(openId) ? openId : null} />
@@ -211,21 +247,17 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
             <p role="status" className="muted">
               Loading today&apos;s matches.
             </p>
-          ) : matches.length > 0 ? (
-            <ul className={styles.list}>
-              {matches.map((match) => (
-                <li key={match.decision_id}>
-                  <MatchCard match={match} />
-                </li>
-              ))}
-            </ul>
           ) : (
-            aiOn && (
-              <EmptyState action={<LinkButton href="/app/today?view=why-not">See what was held back</LinkButton>}>
-                {day.data.run === null
-                  ? "No match run has finished for this day yet. Runs start after 03:00 in your time zone."
-                  : `Nothing in the current index meets your constraints well enough today. Checked the index: ${day.data.run.shown} shown, ${day.data.run.withheld} held back, ${day.data.run.filtered} filtered by your constraints. The next brief arrives by 07:00 tomorrow.`}
-              </EmptyState>
+            (aiOn || matches.length > 0) && (
+              <TodayMatches
+                day={day.data}
+                sort={sort}
+                glance={{
+                  waiting: known ? waiting : undefined,
+                  screened,
+                  brief: paused ? "Paused" : brief.data === undefined ? undefined : brief.data ? "Delivered" : "Not yet",
+                }}
+              />
             )
           )}
         </TabPanel>
@@ -245,7 +277,7 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
               Loading what was held back.
             </p>
           ) : (
-            <WhyNotList rows={held.data} run={day.data.run} />
+            <TodayWhyNot rows={held.data} counts={counts.data} run={day.data.run} />
           )}
         </TabPanel>
       </Tabs>

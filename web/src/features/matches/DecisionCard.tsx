@@ -75,9 +75,14 @@ export function DecisionCard({
       </div>
       <div className={styles.cardSide}>
         {act.isDismissed ? (
-          <p role="status" className={styles.receipt}>
-            Dismissed. Open it and save it to take that back.
-          </p>
+          <div className={styles.cardActions}>
+            <p role="status" className={styles.receipt}>
+              Dismissed.
+            </p>
+            <Button size="sm" isPending={act.isPending} onPress={act.undismiss}>
+              Undo
+            </Button>
+          </div>
         ) : (
           <div className={styles.cardActions}>
             {isMatch && decisionId !== null ? (

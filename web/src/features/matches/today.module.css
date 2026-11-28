@@ -33,42 +33,93 @@
   color: var(--warn);
 }
 
-/* ---- tabs (URL state, so each is a button that changes ?view=) ---- */
+/* ---- tabs (URL state, so each is a button that changes ?view=): the design's pill tabs with a count (02, 03) ---- */
+
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: calc(16px - var(--sp-24)); /* the design keeps the tabs 16px above the view */
+}
 
 .tabList {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-4);
-  border-bottom: 1px solid var(--line);
+  align-items: center;
+  gap: 8px;
 }
 
 .tab {
-  min-height: 2.5rem;
-  margin-block-end: -1px;
-  padding: var(--sp-8) var(--sp-16);
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font-size: var(--fs-body);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--side-item-line);
+  border-radius: var(--r-pill);
+  background: var(--side-item);
+  color: var(--text-2);
+  font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-in);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
-/* The current tab carries the ink underline and the ink text; aria-selected says it to a screen reader */
+/* Without a count the pill keeps even padding */
+.tab:not(:has(em)) {
+  padding-right: 14px;
+}
+
 .tab[data-selected] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 @media (hover: hover) {
-  .tab[data-hovered] {
-    color: var(--text);
+  .tab[data-hovered]:not([data-selected]) {
+    border-color: var(--accent-line);
+    background: var(--seg-on);
+    color: var(--accent);
   }
 }
 
 .tab[data-focus-visible] {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+
+.tabCount {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--ghost);
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabCount[data-tone="bad"] {
+  background: var(--redline-soft);
+  color: var(--redline);
+}
+
+.tab[data-selected] .tabCount {
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  color: var(--on-primary);
+}
+
+.viewLead {
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .panel {
