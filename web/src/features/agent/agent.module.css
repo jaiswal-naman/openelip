@@ -1,53 +1,177 @@
 /*
- * The Agent page: the vendored chat module fills the page beside OpenElip's sidebar. On a phone the sidebar is a bar above
- * the page, so the frame is the rest of the screen; from 64rem it is the whole height. Tokens only.
+ * The Agent page (design 29-ask-the-agent): a narrow column that fills the main panel's height: the page head, the chat
+ * controls, the conversation (it scrolls inside) and the dock with the suggested questions and the prompt box. The chat
+ * module's own rules are in ./chat-module/styles.css. Tokens only.
  */
 
 .frame {
-  height: calc(100dvh - var(--header-h));
-  min-height: 28rem;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--home-max);
+  height: calc(100dvh - var(--header-h) - 176px);
+  min-height: 30rem;
+  margin-inline: auto;
 }
 
 @media (min-width: 64rem) {
   .frame {
-    height: 100dvh;
+    /* the sheet's top margin and padding, and the footer line under the page */
+    height: calc(100dvh - 148px);
+    min-height: 36rem;
   }
 }
 
 .head {
   display: flex;
-  align-items: center;
-  min-height: 4rem;
-  padding-inline: var(--sp-24);
-  border-block-end: 1px solid var(--line);
-  background: var(--surface);
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.top h1 {
+  margin: 0;
 }
 
 .notice {
-  margin-inline-start: var(--sp-16);
+  margin: 0;
+  color: var(--redline);
+  font-size: var(--fs-small);
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A phone: the bottom bar already leads to Today, and what the agent reads scrolls in one row */
+@media (max-width: 63.99rem) {
+  .back {
+    display: none;
+  }
+
+  .scope {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* The agent's mark beside each answer (design .orb) */
+.orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--chart-on);
+  box-shadow: 0 0 0 5px var(--accent-soft);
+  color: var(--on-primary);
+}
+
+.orb svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+
+@media (max-width: 47.5rem) {
+  .orb {
+    display: none;
+  }
+}
+
+.answerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.answerHead b {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The answer's sources (design .srcs) */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: var(--fs-small);
 }
 
-.loading {
-  display: grid;
-  height: 100%;
-  place-items: center;
-  color: var(--muted);
-}
-
-/* The empty state's heading: the module's own, as an h2, since the page's h1 is "Agent" */
-.emptyTitle {
-  margin: 0 0 var(--sp-8);
-  font-size: 1.75rem;
-  font-weight: 520;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+.sources > span {
+  margin-right: 4px;
 }
 
 /* What the agent proposed, under its answer */
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
+  gap: 12px;
+}
+
+.intro p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.96875rem;
+  line-height: 1.6;
+}
+
+.introTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Waiting for the chats: a panel's shape with a soft shimmer (still under reduced motion) */
+.skeleton {
+  flex: 1;
+  max-height: 240px;
+  margin-top: 24px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-strong) 50%, var(--surface) 70%) 0 0 / 300% 100%;
+  animation: skeleton-shimmer 1.6s linear infinite;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }

@@ -35,7 +35,8 @@ describe("the Agent page", () => {
     const page = await AgentRoute();
     renderWithApi(page, { "GET /v1/chat/sessions": ok([]) });
     expect(await screen.findByRole("heading", { level: 2, name: "Ask about your search" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^(Which of my matches|What is missing|Find remote)/ })).toHaveLength(3);
+    expect(screen.getByRole("heading", { level: 1, name: "Your agent, with sources." })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^(Which of my matches|What is missing)/ })).toHaveLength(2);
   });
 
   it("still shows the page when the API cannot answer", async () => {
