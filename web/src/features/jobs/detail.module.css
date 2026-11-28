@@ -497,6 +497,7 @@ button.rc[aria-pressed="true"] {
 .desc ul {
   margin: 0 0 10px;
   padding-left: 18px;
+  list-style: disc;
 }
 
 .desc li {

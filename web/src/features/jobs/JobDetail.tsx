@@ -179,7 +179,7 @@ export function JobDetail({ job }: { job: JobDetailData }) {
                 <ExternalLinkIcon />
               </a>
             ))}
-          <Link href="/jobs" className={buttonClass("quiet", "sm")}>
+          <Link href="/jobs" className={buttonClass("secondary", "sm")}>
             <BackGlyph />
             Back to open jobs
           </Link>
@@ -246,11 +246,7 @@ export function JobDetail({ job }: { job: JobDetailData }) {
                 />
                 <MeterLegend on="required" off="preferred" />
               </>
-            ) : (
-              <p className={styles.quiet}>
-                {extracted ? "No requirements were found in this posting." : "Requirements have not been extracted for this version yet."}
-              </p>
-            )}
+            ) : null}
             <dl className={styles.minifacts}>
               <div>
                 <dt>Workplace</dt>

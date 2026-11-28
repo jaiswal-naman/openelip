@@ -107,7 +107,9 @@ export function JobsView({ params }: { params: SearchParams }) {
             </span>
           </div>
           {keywordOnly && <p className={styles.note}>Keyword results only right now.</p>}
-          <ProgressLine active={jobs.isFetching} />
+          <div className={styles.progress}>
+            <ProgressLine active={jobs.isFetching} />
+          </div>
           <p role="status" className="sr-only">
             {jobs.isFetching ? "Loading jobs" : jobs.data === undefined ? "" : `${rows.length} jobs loaded, ${onPage.length} shown`}
           </p>

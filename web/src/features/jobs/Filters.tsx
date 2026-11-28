@@ -116,7 +116,7 @@ export function Filters({
                 />
               ))}
             </nav>
-            <p className={styles.hint}>Open jobs on each board for this country and remote choice, before the search words.</p>
+            <p className={styles.hint}>Open jobs per board for this country and remote choice, before the search words.</p>
           </>
         )}
       </div>

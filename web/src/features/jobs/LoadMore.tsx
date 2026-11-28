@@ -16,7 +16,7 @@ const PlusGlyph = () => (
 export function LoadMore({ isPending, error, onLoad }: { isPending: boolean; error: Error | null; onLoad: () => void }) {
   if (error !== null) return <ErrorState what="Could not load more jobs." error={error} onRetry={onLoad} />;
   return (
-    <Button variant="quiet" size="sm" isPending={isPending} onPress={onLoad}>
+    <Button variant="secondary" size="sm" isPending={isPending} onPress={onLoad}>
       <PlusGlyph />
       Load more
     </Button>
