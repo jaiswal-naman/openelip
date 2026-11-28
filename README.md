@@ -10,6 +10,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#a-look-inside">Screens</a> &nbsp;·&nbsp;
   <a href="#two-ways-to-run-it">Run it for a community</a> &nbsp;·&nbsp;
   <a href="#documentation">Docs</a>
 </p>
@@ -21,7 +22,14 @@
   <img src="https://img.shields.io/badge/self--hosted-yes-111111?style=flat-square" alt="Self-hosted" />
 </p>
 
-<br/>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screens/home-dark.jpg" />
+    <img src="docs/assets/screens/home-light.jpg" alt="OpenElip's Today screen: how well today's five matches fit, the jobs screened out and why, the decisions waiting for you, and a box to ask your agent" width="100%" />
+  </picture>
+</p>
+
+<p align="center"><sub>Today, in the new design: your five matches and how well each fits, everything screened out and why, the decisions waiting for you, and your agent one question away. The new design is being built into the app now; the features behind it already work.</sub></p>
 
 ## What is OpenElip?
 
@@ -84,6 +92,38 @@ One agent system, with specialists that each do one job. None of them can reach 
 | **Agent chat** | Answers questions about your matches, applications and record, with sources. It can only suggest changes; you confirm them. |
 
 Coming next: the **Twin**, which answers an employer's screening questions from your confirmed record, within limits you set.
+
+## A look inside
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/matches.jpg" alt="Today's matches" /><br/><sub><b>Your matches.</b> At most five a day, each with how much of the job you already cover.</sub></td>
+    <td width="50%"><img src="docs/assets/screens/match-detail.jpg" alt="A match, requirement by requirement" /><br/><sub><b>Proof for every match.</b> Each requirement, met or not, with the quote that shows it.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screens/crew.jpg" alt="The crew working on one application" /><br/><sub><b>The crew at work.</b> Who did what on an application, and what waits for you.</sub></td>
+    <td><img src="docs/assets/screens/packet-approval.jpg" alt="Approving an application packet" /><br/><sub><b>You approve.</b> Read the packet, change it, then approve. Nothing goes out before.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screens/agent-chat.jpg" alt="Asking the agent" /><br/><sub><b>Ask your agent.</b> Answers come with links to the jobs and facts they used.</sub></td>
+    <td><img src="docs/assets/screens/flight-recorder.jpg" alt="The flight recorder" /><br/><sub><b>Flight recorder.</b> Every step every agent took, with its sources and cost.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screens/jobs.jpg" alt="Searching jobs" /><br/><sub><b>Real jobs.</b> Search postings from company job boards by skills and meaning.</sub></td>
+    <td><img src="docs/assets/screens/record.jpg" alt="Your record" /><br/><sub><b>Your record.</b> Only facts you confirmed are used, and every change is logged.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screens/settings.jpg" alt="Settings" /><br/><sub><b>You set the limits.</b> What the agents may do, when your brief arrives, what you share.</sub></td>
+    <td><img src="docs/assets/screens/match-detail-dark.jpg" alt="A match in dark mode" /><br/><sub><b>Dark mode.</b> Black and silver, on every screen.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/screens/phone-today.jpg" alt="Today on a phone" width="30%" />
+  &nbsp;&nbsp;
+  <img src="docs/assets/screens/phone-match.jpg" alt="A match on a phone" width="30%" />
+  <br/><sub>On a phone.</sub>
+</p>
 
 ## Why people can trust it
 
