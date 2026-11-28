@@ -54,7 +54,7 @@
 
 @media (min-width: 64rem) {
   .brand {
-    min-height: 2.25rem;
+    min-height: 0;
     padding: 4px 8px;
     font-size: 1.0625rem; /* 17px */
   }
@@ -446,7 +446,7 @@
   background: var(--surface-solid);
   color: var(--text);
   font-weight: 500;
-  transform: translateY(-120%);
+  transform: translateY(-150%);
 }
 
 .skip:focus {
