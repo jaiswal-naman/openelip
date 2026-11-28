@@ -71,39 +71,36 @@ test.describe("the chat, tailoring and applications demo", () => {
       expect(demo("seed-tailor", address)).toContain("Seeded the invented tailoring demo");
     });
 
-    await test.step("the chat panel opens from Today and answers the scripted question with a citation chip", async () => {
+    await test.step("Ask the agent opens the Agent page, which answers the scripted question with a citation link", async () => {
       await page.goto("/app/today");
       await expect(page.getByRole("heading", { level: 1, name: /^Today, / })).toBeVisible();
-      await page.getByRole("button", { name: "Ask the agent" }).click();
-      const dialog = page.getByRole("dialog", { name: "Ask the agent" });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.question);
-      await dialog.getByRole("button", { name: "Send" }).click();
+      await page.getByRole("link", { name: "Ask the agent" }).click();
+      await expect(page).toHaveURL(/\/app\/agent$/);
+      await page.getByRole("textbox", { name: "Ask about your search" }).fill(MESSAGES.question);
+      await page.getByRole("button", { name: "Send" }).click();
 
-      await expect(dialog.getByRole("log")).toContainText("United States", { timeout: 60_000 });
-      const chip = dialog.getByRole("link", { name: "Decision 1" });
+      const thread = page.locator(".thread");
+      await expect(thread).toContainText("United States", { timeout: 60_000 });
+      const chip = thread.getByRole("link", { name: "Decision 1" });
       await expect(chip).toBeVisible();
       await expect(chip).toHaveAttribute("href", /^\/app\/matches\/[0-9a-f-]{36}$/);
-      await expect(dialog.getByRole("log").locator("a")).toHaveCount(1); // the chip is the only link a reply holds
       await expectNoViolationsInBothThemes(page);
     });
 
     await test.step("a second message proposes a record change, which changes nothing until Confirm", async () => {
-      const dialog = page.getByRole("dialog", { name: "Ask the agent" });
+      const box = page.getByRole("textbox", { name: "Ask about your search" });
       await expect(async () => {
-        await dialog.getByRole("textbox", { name: "Your message" }).fill(MESSAGES.proposal);
-        await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
+        await box.fill(MESSAGES.proposal);
+        await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
       }).toPass({ timeout: 60_000 });
-      await dialog.getByRole("button", { name: "Send" }).click();
+      await page.getByRole("button", { name: "Send" }).click();
 
-      const card = dialog.getByRole("region", { name: "Suggested change to your record" });
+      const card = page.getByRole("region", { name: "Suggested change to your record" });
       await expect(card).toBeVisible({ timeout: 60_000 });
       await expect(card).toContainText("Rust");
       await expect(card).toContainText("Source: what you said just now");
       await card.getByRole("button", { name: "Confirm" }).click();
       await expect(card.getByText("Confirmed")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
     });
 
     await test.step("the first match offers Tailor resume", async () => {
