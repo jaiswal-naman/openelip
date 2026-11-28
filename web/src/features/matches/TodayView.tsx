@@ -169,19 +169,18 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
       <Tabs selectedKey={view} onSelectionChange={(key) => go(String(key) as View)}>
         <div className={styles.topRow}>
           <TabList aria-label="Today" className={styles.tabList}>
-            <Tab id="decisions" className={styles.tab} aria-label={brief.data || waiting > 0 ? `Decisions (${waiting})` : "Decisions"}>
+            {/* The name is the visible words with the count in brackets ("Decisions (2)"), never words that are not shown (WCAG 2.5.3) */}
+            <Tab id="decisions" className={styles.tab}>
               Decisions
               {(brief.data || waiting > 0) && (
-                <em className={styles.tabCount} data-tone={waiting > 0 ? "bad" : undefined}>
-                  {waiting}
-                </em>
+                <TabCount tone={waiting > 0 ? "bad" : undefined} value={waiting} />
               )}
             </Tab>
-            <Tab id="matches" className={styles.tab} aria-label={day.data ? `Matches (${matches.length})` : "Matches"}>
-              Matches{day.data && <em className={styles.tabCount}>{matches.length}</em>}
+            <Tab id="matches" className={styles.tab}>
+              Matches{day.data && <TabCount value={matches.length} />}
             </Tab>
-            <Tab id="why-not" className={styles.tab} aria-label={screened !== undefined ? `Why not (${screened})` : "Why not"}>
-              Why not{screened !== undefined && <em className={styles.tabCount}>{screened}</em>}
+            <Tab id="why-not" className={styles.tab}>
+              Why not{screened !== undefined && <TabCount value={screened} />}
             </Tab>
           </TabList>
           {view === "matches" && matches.length > 1 && <MatchSorter sort={sort} onSort={sortBy} />}
@@ -294,5 +293,18 @@ export function TodayView({ intro }: { intro?: ReactNode } = {}) {
         </TabPanel>
       </Tabs>
     </div>
+  );
+}
+
+/** A tab's count chip; screen readers hear it in brackets after the tab's name. */
+function TabCount({ value, tone }: { value: number; tone?: "bad" }) {
+  return (
+    <>
+      <span className="sr-only"> (</span>
+      <em className={styles.tabCount} data-tone={tone}>
+        {value}
+      </em>
+      <span className="sr-only">)</span>
+    </>
   );
 }
