@@ -26,10 +26,20 @@ MAX_SEARCH_RESULTS = 10  # assumption: what one search_jobs call may return
 ALIAS = re.compile(r"[dfjc][0-9]{1,4}")
 
 
+# An alias at the start of a value, not followed by another digit (so "d12" is never read as "d1").
+_LEADING_ALIAS = re.compile(r"\s*([dfjc][0-9]{1,4})(?![0-9])")
+
+
 def _alias(value: str) -> str:
-    if not ALIAS.fullmatch(value):
+    """The alias a value starts with. Models copy the alias and then sometimes run on in the same string: stray or
+    invisible characters, a fragment of JSON, a few words ("d5 with Kubernetes evidence"). Refusing the whole step for
+    that failed every chat turn that opened a decision (both OpenAI routes, 28 November 2026), so the alias it began
+    with is kept and the rest dropped. Nothing is widened: an alias still resolves only when a tool in this session
+    returned it (refs.py), and a value that does not start with one is refused."""
+    found = _LEADING_ALIAS.match(value)
+    if found is None:
         raise ValueError("not an alias")
-    return value
+    return found.group(1)
 
 
 # The pattern is checked here, not written into the schema (see the module note). The description says what it is.
