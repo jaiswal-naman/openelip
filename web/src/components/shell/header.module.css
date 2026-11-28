@@ -1,99 +1,142 @@
 /*
- * The workspace sidebar. A white column down the left at 64rem and wider with a hairline on its right edge, held in place
- * while the page scrolls; under that, a top bar whose Menu button unfolds the same list over the page.
+ * The sidebar (design .side) and, under 64rem, the phone header (design .phh), its folded menu and the bottom tab bar
+ * (design .tabs). Values from design/openelip-handoff/styles/openelip.css and screens/30-phone-today.dc.html.
  */
 
 .register {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-block-end: 1px solid var(--line);
 }
 
 @media (min-width: 64rem) {
   .register {
-    height: 100dvh;
-    border-block-end: 0;
-    border-inline-end: 1px solid var(--line);
+    position: sticky;
+    top: 29px; /* the window's margin, border and padding */
+    gap: 14px;
+    height: calc(100dvh - 58px);
+    padding: 8px 4px 8px 6px;
   }
 }
 
+/* Brand, and on a phone the round icon buttons */
 .bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-12);
-  min-height: var(--header-h);
-  padding-inline: var(--sp-16);
+  gap: 10px;
+  padding: 14px 16px 10px;
 }
 
 @media (min-width: 64rem) {
   .bar {
-    min-height: 4rem;
-    padding-inline: var(--sp-20);
+    padding: 0;
   }
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-8);
+  gap: 9px;
   min-height: 2.5rem;
+  padding: 0;
   color: var(--text);
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
-.menuButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-8);
-  min-height: 2.5rem;
-  padding: 0 var(--sp-16);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--surface);
+.brand:hover {
   color: var(--text);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.menuButton[aria-expanded="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 
 @media (min-width: 64rem) {
-  .menuButton {
+  .brand {
+    min-height: 2.25rem;
+    padding: 4px 8px;
+    font-size: 1.0625rem; /* 17px */
+  }
+}
+
+.phoneActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 64rem) {
+  .phoneActions {
     display: none;
   }
 }
 
-/* Folded: the panel opens below the bar and over the page, so the sheet underneath does not move */
+/* The round icon buttons: mode, agent runs, settings, menu (design .modeicon and .icb) */
+.iconButton {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--side-item-line);
+  border-radius: 50%;
+  background: var(--side-item);
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.iconButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .iconButton:hover {
+    background: var(--surface-solid);
+    color: var(--accent-strong);
+  }
+}
+
+.iconButton[aria-expanded="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.iconButton .iconDot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+/* The list of pages: always shown beside the page at 64rem; under it, folded behind Menu and opened over the page */
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
-  padding: var(--sp-16);
-  overflow-x: hidden;
-  overflow-y: auto;
+  gap: 14px;
+  min-height: 0;
 }
 
 @media (max-width: 63.99rem) {
   .panel {
     position: absolute;
-    inset-inline: 0;
+    inset-inline: 10px;
     top: 100%;
-    max-height: calc(100dvh - var(--header-h));
-    background: var(--surface);
-    border-block-end: 1px solid var(--line);
-    box-shadow: var(--shadow-1);
+    max-height: calc(100dvh - var(--header-h) - var(--tabbar-h));
+    padding: 14px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-2);
   }
 
   .panel:not([data-open]) {
@@ -104,94 +147,231 @@
 @media (min-width: 64rem) {
   .panel {
     flex: 1;
-    padding: var(--sp-16) var(--sp-12) var(--sp-16);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
   }
+}
+
+/* The Search ⌘K trigger (design .search) */
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--side-item-line);
+  border-radius: var(--r-md);
+  background: var(--side-item);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.84375rem; /* 13.5px */
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .search:hover {
+    background: var(--nav-on);
+  }
+}
+
+.kbd {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--fs-label);
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-20);
+  gap: 14px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: 2px;
+}
+
+.group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .groupLabel {
-  padding-inline: var(--sp-8);
-  padding-block-end: var(--sp-4);
+  padding: 0 10px 4px;
   color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 500;
 }
 
+/* A page (design .nv): 32px, a white fill on the open one */
 .link {
   display: flex;
   align-items: center;
-  gap: var(--sp-12);
-  min-height: 2.25rem; /* 36px */
-  padding: 0 var(--sp-8);
-  border-radius: var(--r-md);
-  color: var(--muted);
-  font-weight: 400;
+  gap: 10px;
+  min-height: 2rem;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--text-2);
+  font-size: 0.84375rem;
+  font-weight: 500;
   text-decoration: none;
   transition:
-    background-color var(--dur-fast) var(--ease-in),
-    color var(--dur-fast) var(--ease-in);
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.link:hover {
+  color: var(--text);
 }
 
 .link svg {
   flex: none;
+  color: var(--nav-icon);
 }
 
 @media (hover: hover) {
   .link:hover {
-    background: var(--surface-2);
-    color: var(--text);
+    background: var(--nav-hover);
   }
 }
 
-/* The open page: the grey fill and a heavier weight, no stripe or colour */
 .link[aria-current="page"] {
-  background: var(--surface-2);
+  background: var(--nav-on);
+  box-shadow: var(--nav-on-shadow);
   color: var(--text);
-  font-weight: 500;
 }
 
+.count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-style: normal;
+}
+
+.trailingDot {
+  margin-left: auto;
+  margin-right: 3px;
+}
+
+/* The foot: the theme switch and the model key, over a hairline */
 .foot {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
+  gap: 10px;
   margin-block-start: auto;
-  padding-block-start: var(--sp-16);
-  border-block-start: 1px solid var(--line);
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line-soft);
 }
 
-/* "Ask the agent" fills the column: it is the sidebar's one standing action */
-.ask > a {
-  width: 100%;
+/* design .modebtn */
+.modeSwitch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--side-item-line);
+  border-radius: 11px;
+  background: var(--side-item);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 160ms ease;
 }
 
-/* A quiet stat cell: label above, value below, in a hairline box */
+@media (hover: hover) {
+  .modeSwitch:hover {
+    background: var(--nav-on);
+  }
+}
+
+.modeSwitch[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.track {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 99px;
+  background: rgb(11 16 32 / 0.14);
+  transition: background-color 200ms ease;
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 220ms var(--ease-out);
+}
+
+.modeSwitch[data-selected] .track {
+  background: #d9d9de;
+}
+
+.modeSwitch[data-selected] .track::after {
+  background: #000000;
+  transform: translateX(12px);
+}
+
+/* design .key */
 .modelCell {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-8) var(--sp-12);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--muted);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--side-item-line);
+  border-radius: 12px;
+  background: var(--side-item);
+  color: var(--text-2);
   text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-in);
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .modelCell:hover {
+    background: var(--nav-on);
+    color: var(--text-2);
+  }
+}
+
+.modelText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.modelText small {
+  color: var(--muted);
+  font-size: var(--fs-label);
 }
 
 .modelValue {
   overflow: hidden;
-  color: var(--text);
+  color: var(--text-2);
   font-family: var(--font-mono);
-  font-size: var(--fs-data);
+  font-size: var(--fs-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -202,12 +382,6 @@
   font-weight: 500;
 }
 
-@media (hover: hover) {
-  .modelCell:hover {
-    border-color: var(--line-strong);
-  }
-}
-
 .tools {
   display: flex;
   align-items: center;
@@ -215,16 +389,61 @@
   min-width: 0;
 }
 
+/* The phone's bottom tab bar (design .tabs) */
+.tabs {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 8px 10px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--bar-line);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--bar-shadow);
+}
+
+@media (min-width: 64rem) {
+  .tabs {
+    display: none;
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 0 6px;
+  border-radius: 14px;
+  color: var(--nav-icon);
+  font-size: 0.71875rem; /* 11.5px */
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .skip {
-  position: absolute;
+  position: fixed;
   inset-inline-start: var(--sp-16);
   top: 0;
-  z-index: 20;
+  z-index: 30;
   padding: var(--sp-8) var(--sp-16);
   border: 1px solid var(--line-strong);
   border-block-start: 0;
   border-radius: 0 0 var(--r-md) var(--r-md);
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--text);
   font-weight: 500;
   transform: translateY(-120%);

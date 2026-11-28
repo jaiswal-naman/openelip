@@ -1,7 +1,9 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { Backdrop } from "@/components/shell/Backdrop";
+import { CommandSlotProvider } from "@/components/shell/commandSlot";
 import { Providers } from "@/components/shell/Providers";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
@@ -13,10 +15,14 @@ import { THEME_SCRIPT } from "@/lib/themeScript";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
 
-// next/font downloads these at build time and serves them from this app: no request goes to a font service at run time.
-// Geist for reading and headings, Geist Mono for small numerals and data (ids, times, amounts).
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+// next/font downloads the font at build time and serves it from this app: no request goes to a font service at run time.
+// Instrument Sans (SIL Open Font License 1.1, see NOTICE) for everything; ids and keys use the system monospace.
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-instrument",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: PRODUCT_NAME, template: `%s, ${PRODUCT_NAME}` },
@@ -26,8 +32,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#e9ecfc" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -40,22 +46,25 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     // suppressHydrationWarning: the script below sets data-theme on <html> before React sees it
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={instrumentSans.variable} suppressHydrationWarning>
       <head>
         <script>{THEME_SCRIPT}</script>
       </head>
       <body>
+        <Backdrop />
         <Providers>
           <HydrationBoundary state={dehydrate(queryClient)}>
-            <div className="shell">
-              <SiteHeader />
-              <div className="sheet">
-                <main id="main" tabIndex={-1}>
-                  {children}
-                </main>
-                <SiteFooter />
+            <CommandSlotProvider>
+              <div className="shell">
+                <SiteHeader />
+                <div className="sheet">
+                  <main id="main" tabIndex={-1}>
+                    {children}
+                  </main>
+                  <SiteFooter />
+                </div>
               </div>
-            </div>
+            </CommandSlotProvider>
           </HydrationBoundary>
         </Providers>
       </body>
