@@ -1,59 +1,142 @@
 /*
- * Design tokens: the Workspace. A quiet, near-monochrome product surface: a light grey page with white panels and
- * hairlines, near-black type and a near-black primary action, Geist for reading and Geist Mono for small figures and ids.
- * Status colours stay semantic but quiet; the red marks only what needs the person.
+ * Design tokens: the frosted-glass system of the redesign (design/openelip-handoff/styles/openelip.css, values kept exact).
+ * A soft blue-violet gradient page with drifting glows and grain; one frosted window holding the sidebar and a translucent main
+ * panel; hairline panels; Instrument Sans; one accent, indigo #3d3df2, for links, met bars, focus and the agent. The primary
+ * action is an ink pill, so the primary fill (`--primary`) and the accent are two tokens.
  *
- * Contrast (WCAG relative luminance, checked for both themes): text and muted at least 6.6:1 on the page, a panel and the
- * grey fill (muted is 6.8:1 on the grey fill in light, 6.8:1 in dark); status colours at least 4.5:1 on all three and on
- * their own soft tint; control borders at least 3:1. `--faint` is for disabled controls only.
+ * Dark is black and silver (design/IMPLEMENTATION_BRIEF.md): no blue or indigo anywhere. The accent becomes silver, the
+ * primary pill becomes white with black text, chart fills become a silver gradient and status colours are muted.
+ *
+ * Each colour is written three times: :root (light), the dark media query guarded by :root:not([data-theme="light"]) (the
+ * system says dark and the person chose nothing), and :root[data-theme="dark"]. A media query cannot share a selector with an
+ * attribute, so the two dark blocks repeat; src/styles/tokens.test.ts fails when they drift apart.
+ *
+ * Contrast: text #0b1020 and muted #5b6275 on white at 72% over the page are 17:1 and 5.9:1; dark text #ececee and muted
+ * #9d9da5 on near-black are 16:1 and 7.4:1. Status words use the darker "text" shade of each colour (≥ 4.5:1 on their tint).
  * Sizes are in rem so text can be resized to 200% without loss; the pixel value is for a 16px root.
  */
 
 :root {
   color-scheme: light;
 
-  /* Colour: light */
-  --bg: #fafafa; /* the page */
-  --surface: #ffffff; /* panels, fields, popovers, the sidebar */
-  --surface-2: #f4f4f5; /* hover, table heads, quiet fills */
-  --line: #e5e5e5; /* hairlines: decorative only */
-  --line-strong: #8a8a8a; /* control borders, 3.3:1 on the page and 3.5:1 on a panel */
-  --text: #0a0a0a; /* 19:1 */
-  --muted: #555555; /* 7.1:1 on the page, 6.8:1 on the grey fill */
-  --faint: #a3a3a3; /* disabled controls only */
-  --accent: #0a0a0a; /* the primary fill, a black pill; white on it is 19.8:1 */
-  --accent-strong: #0a0a0a; /* small accent text and the focus ring */
-  --accent-hover: #262626; /* the primary pill under the pointer */
-  --accent-soft: rgb(10 10 10 / 0.05);
+  /* Page and glass */
+  --bg: #e9ecfc; /* the page under everything, and the browser chrome */
+  --page-gradient: linear-gradient(100deg, #e2e7fc 0%, #edf0fc 46%, #fafbff 100%);
+  --page-glow: none; /* dark only: the silver glows painted on the page itself */
+  --glow-1: radial-gradient(58% 68% at 2% 100%, #a9b8f4 0%, rgb(169 184 244 / 0) 62%), radial-gradient(46% 56% at 4% 38%, #cbd2f8 0%, rgb(203 210 248 / 0) 66%);
+  --glow-2: radial-gradient(60% 70% at 0% 96%, #c3b2f2 0%, rgb(195 178 242 / 0) 62%), radial-gradient(48% 56% at 8% 30%, #ead2f3 0%, rgb(234 210 243 / 0) 66%);
+  --glow-3: radial-gradient(60% 70% at 2% 100%, #9fcdf0 0%, rgb(159 205 240 / 0) 62%), radial-gradient(46% 56% at 6% 36%, #c8e4f6 0%, rgb(200 228 246 / 0) 66%);
+  --glow-display: block; /* the three drifting colour fields; dark hides them */
+  --rise-1: radial-gradient(closest-side, rgb(150 128 245 / 0.8), rgb(150 128 245 / 0));
+  --rise-2: radial-gradient(closest-side, rgb(110 190 240 / 0.8), rgb(110 190 240 / 0));
+  --grain: url("/grain.png");
+  --grain-page-blend: multiply;
+  --grain-page-opacity: 0.55;
+  --grain-window-blend: overlay;
+  --grain-window-opacity: 0.9;
+  --grain-main-blend: multiply;
+  --grain-main-opacity: 0.35;
+  --window-bg: rgb(244 246 255 / 0.36);
+  --window-line: rgb(255 255 255 / 0.45);
+  --window-shadow: 0 30px 70px -36px rgb(40 30 90 / 0.45), 0 2px 10px -4px rgb(40 30 90 / 0.12);
+  --main-bg: rgb(255 255 255 / 0.55);
+  --main-line: rgb(255 255 255 / 0.7);
+  --glass-blur: blur(42px) saturate(135%);
+  --main-blur: blur(18px);
+  --sheet-bg: rgb(255 255 255 / 0.55); /* the phone's one frosted sheet */
+  --sheet-line: rgb(255 255 255 / 0.72);
+  --bar-bg: rgb(248 249 255 / 0.74); /* the phone's bottom tab bar */
+  --bar-line: rgb(255 255 255 / 0.85);
+  --bar-shadow: 0 -12px 30px -22px rgb(40 50 120 / 0.4);
+
+  /* Surfaces */
+  --surface: rgb(255 255 255 / 0.72); /* panels (.pn), stat tiles, fields */
+  --surface-strong: rgb(255 255 255 / 0.88); /* the compose box, cards that sit on a panel */
+  --surface-solid: #ffffff; /* popovers, dialogs, menus: anything that floats over content */
+  --surface-2: rgb(11 16 32 / 0.045); /* hover, table heads, quiet fills, the segmented track */
+  --chip-bg: rgb(255 255 255 / 0.7); /* question chips, steps */
+  --side-item: rgb(255 255 255 / 0.55); /* the sidebar's search, mode switch and key cell */
+  --side-item-line: rgb(255 255 255 / 0.75);
+  --nav-hover: rgb(255 255 255 / 0.45);
+  --nav-on: rgb(255 255 255 / 0.82);
+  --nav-on-shadow: 0 1px 2px rgb(11 16 32 / 0.06);
+  --line: rgb(11 16 32 / 0.07); /* hairlines: decorative only */
+  --line-soft: rgb(11 16 32 / 0.06);
+  --line-strong: #8b90a1; /* control borders, at least 3:1 on a panel */
+
+  /* Text */
+  --text: #0b1020;
+  --text-2: #1c2233; /* body copy, nav, chips */
+  --muted: #5b6275;
+  --faint: #7a82a0; /* placeholders and icons; disabled controls */
+  --nav-icon: #4a5168;
+
+  /* Accent: indigo in light */
+  --accent: #3d3df2;
+  --accent-strong: #3d3df2;
+  --accent-hover: #2525c9; /* links under the pointer */
+  --accent-soft: rgb(61 61 242 / 0.08);
+  --accent-line: rgb(61 61 242 / 0.35);
   --on-accent: #ffffff;
-  --redline: #b42318; /* what needs the person: 6.3:1 on the page, 5.5:1 on its own tint (--redline-soft) */
-  --redline-soft: rgb(180 35 24 / 0.07);
-  --ok: #136f37; /* 6.0:1 on the page, 5.3:1 on its own tint */
-  --ok-soft: rgb(19 111 55 / 0.09);
-  --warn: #8f5a06; /* 5.5:1 on the page */
-  --bad: #b42318;
-  --info: #0a0a0a; /* links and citations: ink, underlined where they sit in text */
-  --unk: #555555; /* no evidence, not stated, unknown */
-  --focus: var(--accent-strong);
+  --agent: #3d3df2; /* the agent button and the send button */
+  --agent-hover: #2f2fd9;
 
-  /* Elevation: a panel has a hairline and at most a soft shadow; what floats over the page casts a stronger one */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.08);
-  --shadow-1: 0 8px 24px -8px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.06);
-  --shadow-2: 0 24px 56px -16px rgb(0 0 0 / 0.28);
+  /* The primary action: an ink pill */
+  --primary: #0b1020;
+  --primary-hover: #3d3df2;
+  --on-primary: #ffffff;
+  --ghost: rgb(11 16 32 / 0.06);
+  --ghost-hover: rgb(11 16 32 / 0.1);
 
-  /* Type: Geist for reading and headings, Geist Mono for small numerals and data (ids, times, amounts) */
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --fs-display: clamp(2.5rem, 5vw, 3.75rem);
-  --fs-page: clamp(1.75rem, 3vw, 2.5rem);
-  --fs-section: 1.1875rem;
-  --fs-card: 1rem;
-  --fs-body: 0.9375rem;
-  --fs-lede: 1.0625rem;
-  --fs-small: 0.8125rem;
-  --fs-label: 0.6875rem;
-  --fs-data: 0.75rem;
-  --fs-pill: 0.625rem;
+  /* Status: a mark colour for dots and bars, a text colour for words, and a wash */
+  --redline: #c7282b;
+  --redline-mark: #e5383b;
+  --redline-soft: rgb(229 56 59 / 0.09);
+  --ok: #0b7a45;
+  --ok-mark: #12a05c;
+  --ok-soft: rgb(18 160 92 / 0.1);
+  --warn: #8f5a06;
+  --warn-mark: #f0a030;
+  --warn-soft: rgb(245 160 40 / 0.12);
+  --bad: #c7282b;
+  --info: #3d3df2; /* links and citations */
+  --unk: #5b6275; /* no evidence, not stated, unknown */
+  --live: #12a05c;
+  --focus: #3d3df2;
+
+  /* Charts: real numbers only (FRONTEND_UI "numbers come from records") */
+  --chart-on: linear-gradient(180deg, #6d6df7, #3d3df2);
+  --chart-on-solid: #3d3df2;
+  --chart-off: rgb(11 16 32 / 0.09);
+  --chart-red: #e5383b;
+  --chart-green: #12a05c;
+  --chart-grey: #aab0c2;
+  --chart-amber: #f0a030;
+  --chart-violet: #9a7bf0;
+  --chart-ink: #4a5168;
+  --chart-teal: #2fa6a0;
+  --chart-rose: #e0739c;
+
+  /* Elevation: hairlines and at most a soft, coloured shadow */
+  --shadow-card: 0 1px 1px rgb(11 16 32 / 0.03), 0 18px 38px -24px rgb(40 50 120 / 0.34);
+  --shadow-1: 0 8px 24px -8px rgb(40 50 120 / 0.22), 0 1px 2px rgb(11 16 32 / 0.06);
+  --shadow-2: 0 24px 56px -16px rgb(40 50 120 / 0.35);
+  --shadow-lift: 0 14px 26px -18px rgb(61 61 242 / 0.4);
+  --shadow-compose: 0 14px 30px -22px rgb(61 61 242 / 0.5);
+
+  /* Type: Instrument Sans throughout, a system monospace for ids and keys */
+  --font-sans: var(--font-instrument), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-display: clamp(2.25rem, 4vw, 2.5rem); /* 40px: the Home greeting */
+  --fs-page: clamp(1.75rem, 3vw, 2.125rem); /* 34px: a page title */
+  --fs-section: 0.9375rem; /* 15px: a panel title */
+  --fs-card: 0.9375rem;
+  --fs-body: 0.875rem; /* 14px */
+  --fs-lede: 0.9375rem; /* 15px */
+  --fs-small: 0.78125rem; /* 12.5px: the most used size */
+  --fs-label: 0.75rem; /* 12px */
+  --fs-data: 0.78125rem;
+  --fs-pill: 0.78125rem;
 
   /* Space: a 4px base */
   --sp-2: 0.125rem;
@@ -67,23 +150,29 @@
   --sp-44: 2.75rem;
   --sp-64: 4rem;
 
-  /* Radius: soft corners; panels 12px, rows and fields 8px, buttons and chips are pills */
+  /* Radius: pills 999, nav 9, inputs 10-12, stat 16, panel 20, main 20, window 28 */
   --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  --r-md: 10px;
+  --r-lg: 14px;
   --r-xl: 16px;
+  --r-panel: 20px;
+  --r-window: 28px;
   --r-pill: 999px;
 
-  /* Motion: 150 to 200ms state changes, nothing loops; opacity and transform only */
+  /* Motion: state changes 150-220ms; content rises in once; only the background drifts for ever (DECISIONS 2) */
   --dur-fast: 150ms;
   --dur-mid: 200ms;
   --dur-slow: 280ms;
-  --ease-in: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-rise: 620ms;
+  --ease-in: cubic-bezier(0.23, 1, 0.32, 1); /* historic name: it is the strong ease-out every state change uses */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Layout */
-  --header-h: 3.5rem; /* the sidebar's top bar on a narrow screen */
-  --register-w: 15rem; /* the sidebar */
-  --content-max: 76rem;
+  --header-h: 4rem; /* the phone header */
+  --tabbar-h: 4.75rem; /* the phone tab bar */
+  --register-w: 14.25rem; /* the sidebar: 228px */
+  --content-max: 65rem; /* 1040px */
+  --home-max: 51.25rem; /* 820px */
   --measure: 42rem;
 }
 
@@ -91,58 +180,197 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0a0a0a;
-    --surface: #141414;
-    --surface-2: #1c1c1c;
-    --line: #262626;
-    --line-strong: #737373; /* 3.8:1 on a panel, 4.2:1 on the page */
-    --text: #fafafa;
-    --muted: #a3a3a3; /* 7.3:1 on a panel, 6.8:1 on the grey fill */
-    --faint: #6b6b6b;
-    --accent: #fafafa;
-    --accent-strong: #fafafa;
-    --accent-hover: #e5e5e5;
-    --accent-soft: rgb(250 250 250 / 0.08);
-    --on-accent: #0a0a0a;
-    --redline: #ff8a80;
-    --redline-soft: rgb(255 138 128 / 0.1);
-    --ok: #4ade80;
-    --ok-soft: rgb(74 222 128 / 0.1);
-    --warn: #fbbf24;
-    --bad: #ff8a80;
-    --info: #fafafa;
-    --unk: #a3a3a3;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+    --bg: #000000;
+    --page-gradient: linear-gradient(135deg, #0b0b0c 0%, #000 48%, #101012 100%);
+    --page-glow: radial-gradient(70% 60% at 0% 100%, rgb(196 198 206 / 0.17), rgb(0 0 0 / 0) 62%), radial-gradient(55% 50% at 100% 0%, rgb(150 152 160 / 0.11), rgb(0 0 0 / 0) 60%);
+    --glow-display: none;
+    --rise-1: radial-gradient(closest-side, rgb(210 212 220 / 0.16), rgb(210 212 220 / 0));
+    --rise-2: radial-gradient(closest-side, rgb(140 142 150 / 0.14), rgb(140 142 150 / 0));
+    --grain-page-blend: screen;
+    --grain-page-opacity: 0.35;
+    --grain-window-blend: screen;
+    --grain-window-opacity: 0.25;
+    --grain-main-blend: screen;
+    --grain-main-opacity: 0.2;
+    --window-bg: rgb(22 22 24 / 0.55);
+    --window-line: rgb(255 255 255 / 0.08);
+    --window-shadow: 0 30px 70px -36px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --main-bg: rgb(12 12 13 / 0.72);
+    --main-line: rgb(255 255 255 / 0.07);
+    --sheet-bg: rgb(14 14 15 / 0.72);
+    --sheet-line: rgb(255 255 255 / 0.08);
+    --bar-bg: rgb(10 10 11 / 0.82);
+    --bar-line: rgb(255 255 255 / 0.08);
+    --bar-shadow: 0 -12px 30px -22px rgb(0 0 0 / 0.9);
+    --surface: rgb(255 255 255 / 0.045);
+    --surface-strong: rgb(255 255 255 / 0.045);
+    --surface-solid: #161618;
+    --surface-2: rgb(255 255 255 / 0.06);
+    --chip-bg: rgb(255 255 255 / 0.045);
+    --side-item: rgb(255 255 255 / 0.05);
+    --side-item-line: rgb(255 255 255 / 0.08);
+    --nav-hover: rgb(255 255 255 / 0.06);
+    --nav-on: rgb(255 255 255 / 0.1);
+    --nav-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --line: rgb(255 255 255 / 0.08);
+    --line-soft: rgb(255 255 255 / 0.07);
+    --line-strong: #6e6e76;
+    --text: #ececee;
+    --text-2: #d8d8dc;
+    --muted: #9d9da5;
+    --faint: #7e7e86;
+    --nav-icon: #9c9ca3;
+    --accent: #d4d4d8;
+    --accent-strong: #ececee;
+    --accent-hover: #ffffff;
+    --accent-soft: rgb(255 255 255 / 0.1);
+    --accent-line: rgb(255 255 255 / 0.3);
+    --on-accent: #000000;
+    --agent: #f2f2f4;
+    --agent-hover: #ffffff;
+    --primary: #f2f2f4;
+    --primary-hover: #ffffff;
+    --on-primary: #000000;
+    --ghost: rgb(255 255 255 / 0.08);
+    --ghost-hover: rgb(255 255 255 / 0.14);
+    --redline: #fca5a5;
+    --redline-mark: #e06a6c;
+    --redline-soft: rgb(248 113 113 / 0.14);
+    --ok: #6ee7b7;
+    --ok-mark: #4fbf8f;
+    --ok-soft: rgb(52 211 153 / 0.12);
+    --warn: #f5c98a;
+    --warn-mark: #d9a35a;
+    --warn-soft: rgb(245 175 80 / 0.14);
+    --bad: #fca5a5;
+    --info: #e6e6e8;
+    --unk: #9d9da5;
+    --live: #34d399;
+    --focus: #d4d4d8;
+    --chart-on: linear-gradient(180deg, #f4f4f6, #9a9aa2);
+    --chart-on-solid: #d4d4d8;
+    --chart-off: rgb(255 255 255 / 0.1);
+    --chart-red: #e06a6c;
+    --chart-green: #4fbf8f;
+    --chart-grey: #55555c;
+    --chart-amber: #d9a35a;
+    --chart-violet: #8a8a92;
+    --chart-ink: #b9b9bf;
+    --chart-teal: #6f6f77;
+    --chart-rose: #c98a8f;
+    --shadow-card: none;
     --shadow-1: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-2: 0 24px 56px -16px rgb(0 0 0 / 0.85);
+    --shadow-lift: 0 18px 36px -26px rgb(0 0 0 / 0.9);
+    --shadow-compose: none;
   }
 }
 
 /* ... and dark when the person chose it. The same values again: a media query cannot share a selector with an attribute. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0a0a;
-  --surface: #141414;
-  --surface-2: #1c1c1c;
-  --line: #262626;
-  --line-strong: #737373;
-  --text: #fafafa;
-  --muted: #a3a3a3;
-  --faint: #6b6b6b;
-  --accent: #fafafa;
-  --accent-strong: #fafafa;
-  --accent-hover: #e5e5e5;
-  --accent-soft: rgb(250 250 250 / 0.08);
-  --on-accent: #0a0a0a;
-  --redline: #ff8a80;
-  --redline-soft: rgb(255 138 128 / 0.1);
-  --ok: #4ade80;
-  --ok-soft: rgb(74 222 128 / 0.1);
-  --warn: #fbbf24;
-  --bad: #ff8a80;
-  --info: #fafafa;
-  --unk: #a3a3a3;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --bg: #000000;
+  --page-gradient: linear-gradient(135deg, #0b0b0c 0%, #000 48%, #101012 100%);
+  --page-glow: radial-gradient(70% 60% at 0% 100%, rgb(196 198 206 / 0.17), rgb(0 0 0 / 0) 62%), radial-gradient(55% 50% at 100% 0%, rgb(150 152 160 / 0.11), rgb(0 0 0 / 0) 60%);
+  --glow-display: none;
+  --rise-1: radial-gradient(closest-side, rgb(210 212 220 / 0.16), rgb(210 212 220 / 0));
+  --rise-2: radial-gradient(closest-side, rgb(140 142 150 / 0.14), rgb(140 142 150 / 0));
+  --grain-page-blend: screen;
+  --grain-page-opacity: 0.35;
+  --grain-window-blend: screen;
+  --grain-window-opacity: 0.25;
+  --grain-main-blend: screen;
+  --grain-main-opacity: 0.2;
+  --window-bg: rgb(22 22 24 / 0.55);
+  --window-line: rgb(255 255 255 / 0.08);
+  --window-shadow: 0 30px 70px -36px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --main-bg: rgb(12 12 13 / 0.72);
+  --main-line: rgb(255 255 255 / 0.07);
+  --sheet-bg: rgb(14 14 15 / 0.72);
+  --sheet-line: rgb(255 255 255 / 0.08);
+  --bar-bg: rgb(10 10 11 / 0.82);
+  --bar-line: rgb(255 255 255 / 0.08);
+  --bar-shadow: 0 -12px 30px -22px rgb(0 0 0 / 0.9);
+  --surface: rgb(255 255 255 / 0.045);
+  --surface-strong: rgb(255 255 255 / 0.045);
+  --surface-solid: #161618;
+  --surface-2: rgb(255 255 255 / 0.06);
+  --chip-bg: rgb(255 255 255 / 0.045);
+  --side-item: rgb(255 255 255 / 0.05);
+  --side-item-line: rgb(255 255 255 / 0.08);
+  --nav-hover: rgb(255 255 255 / 0.06);
+  --nav-on: rgb(255 255 255 / 0.1);
+  --nav-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --line: rgb(255 255 255 / 0.08);
+  --line-soft: rgb(255 255 255 / 0.07);
+  --line-strong: #6e6e76;
+  --text: #ececee;
+  --text-2: #d8d8dc;
+  --muted: #9d9da5;
+  --faint: #7e7e86;
+  --nav-icon: #9c9ca3;
+  --accent: #d4d4d8;
+  --accent-strong: #ececee;
+  --accent-hover: #ffffff;
+  --accent-soft: rgb(255 255 255 / 0.1);
+  --accent-line: rgb(255 255 255 / 0.3);
+  --on-accent: #000000;
+  --agent: #f2f2f4;
+  --agent-hover: #ffffff;
+  --primary: #f2f2f4;
+  --primary-hover: #ffffff;
+  --on-primary: #000000;
+  --ghost: rgb(255 255 255 / 0.08);
+  --ghost-hover: rgb(255 255 255 / 0.14);
+  --redline: #fca5a5;
+  --redline-mark: #e06a6c;
+  --redline-soft: rgb(248 113 113 / 0.14);
+  --ok: #6ee7b7;
+  --ok-mark: #4fbf8f;
+  --ok-soft: rgb(52 211 153 / 0.12);
+  --warn: #f5c98a;
+  --warn-mark: #d9a35a;
+  --warn-soft: rgb(245 175 80 / 0.14);
+  --bad: #fca5a5;
+  --info: #e6e6e8;
+  --unk: #9d9da5;
+  --live: #34d399;
+  --focus: #d4d4d8;
+  --chart-on: linear-gradient(180deg, #f4f4f6, #9a9aa2);
+  --chart-on-solid: #d4d4d8;
+  --chart-off: rgb(255 255 255 / 0.1);
+  --chart-red: #e06a6c;
+  --chart-green: #4fbf8f;
+  --chart-grey: #55555c;
+  --chart-amber: #d9a35a;
+  --chart-violet: #8a8a92;
+  --chart-ink: #b9b9bf;
+  --chart-teal: #6f6f77;
+  --chart-rose: #c98a8f;
+  --shadow-card: none;
   --shadow-1: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-2: 0 24px 56px -16px rgb(0 0 0 / 0.85);
+  --shadow-lift: 0 18px 36px -26px rgb(0 0 0 / 0.9);
+  --shadow-compose: none;
+}
+
+/* Reduced transparency: solid surfaces, no blur (and the same where backdrop-filter is not supported) */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --window-bg: #eef1fd;
+    --main-bg: #f9faff;
+    --surface: #ffffff;
+    --sheet-bg: #f9faff;
+    --bar-bg: #f8f9ff;
+    --glass-blur: none;
+    --main-blur: none;
+  }
+
+  :root[data-theme="dark"] {
+    --window-bg: #0e0e10;
+    --main-bg: #0a0a0b;
+    --surface: #141416;
+    --sheet-bg: #0a0a0b;
+    --bar-bg: #0a0a0b;
+  }
 }

@@ -106,8 +106,8 @@
 .chat-module .user {
   align-self: flex-end;
   max-width: min(560px, 100%);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   border-radius: 16px 16px 4px 16px;
   padding: 10px 14px;
   line-height: 1.45;
@@ -189,7 +189,7 @@
 .chat-module .custom { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
 .chat-module .question-actions { display: flex; gap: 8px; }
 .chat-module .submit, .chat-module .skip, .chat-module .send, .chat-module .stop { padding: 8px 12px; }
-.chat-module .submit { background: var(--accent); color: var(--on-accent); }
+.chat-module .submit { background: var(--primary); color: var(--on-primary); }
 .chat-module .submit:disabled { opacity: 0.4; }
 
 .chat-module .composer-wrap { padding: 8px 0 18px; }
@@ -217,7 +217,7 @@
   line-height: 1.45;
 }
 .chat-module .send, .chat-module .stop { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; padding: 0; }
-.chat-module .send { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chat-module .send { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .chat-module .send:disabled { opacity: 0.35; }
 .chat-module .status-line { width: min(760px, calc(100% - 32px)); margin: 6px auto 0; color: var(--muted); font-size: 12px; }
 

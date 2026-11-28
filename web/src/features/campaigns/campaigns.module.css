@@ -655,7 +655,7 @@
   width: min(100%, 30rem);
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
-  background: var(--surface);
+  background: var(--surface-solid);
   box-shadow: var(--shadow-2);
 }
 

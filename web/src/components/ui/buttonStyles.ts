@@ -1,6 +1,6 @@
 import styles from "./button.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet";
+export type ButtonVariant = "primary" | "secondary" | "agent" | "quiet";
 export type ButtonSize = "sm" | "md";
 
 /** The button class list, shared by the React Aria <button> and by links that look like buttons. */

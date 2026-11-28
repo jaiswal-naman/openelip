@@ -78,8 +78,8 @@
   max-width: 75%;
   padding: var(--sp-8) var(--sp-16);
   border-radius: var(--r-xl);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

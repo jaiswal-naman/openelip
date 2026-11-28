@@ -82,7 +82,7 @@ button.dangerFill {
   overflow-y: auto;
   border: 1px solid var(--bad);
   border-radius: var(--r-xl);
-  background: var(--surface);
+  background: var(--surface-solid);
   box-shadow: var(--shadow-2);
 }
 

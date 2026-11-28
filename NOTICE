@@ -2,6 +2,13 @@ Third-party notices
 
 This repository uses the data and software below. Each keeps its own licence.
 
+Instrument Sans
+---------------
+
+The web app's typeface is Instrument Sans by Instrument (Rodrigo Fuenzalida and Jordan Egstad), licensed under the SIL Open
+Font License 1.1, https://openfontlicense.org. It is downloaded from Google Fonts at build time (next/font) and served from
+the app itself; the font keeps its OFL licence and is not sold on its own.
+
 GeoNames
 --------
 

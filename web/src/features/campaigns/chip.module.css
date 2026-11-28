@@ -12,8 +12,8 @@
   height: 1.5rem;
   padding: 0 var(--sp-12) 0 var(--sp-8);
   border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
   font-family: var(--font-sans);
   font-size: var(--fs-pill);
   font-weight: 500;

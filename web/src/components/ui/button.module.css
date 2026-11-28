@@ -1,4 +1,5 @@
-/* One button look for <button> (React Aria) and <a> (links styled as buttons): primary (a black pill), secondary (white, outlined), quiet (text only); 36 and 40px. */
+/* One button look for <button> (React Aria) and <a> (links styled as buttons), the design's .pillbtn: primary (an ink pill, white
+   on dark), secondary (the ghost pill), quiet (text only); 32 (sm) and 38px (md). Pressing scales to .96. */
 
 .button {
   position: relative;
@@ -15,34 +16,51 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color var(--dur-fast) var(--ease-in),
-    border-color var(--dur-fast) var(--ease-in),
-    color var(--dur-fast) var(--ease-in);
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.button:active:not([data-disabled], :disabled, [aria-disabled="true"]),
+.button[data-pressed]:not([data-disabled], [aria-disabled="true"]) {
+  transform: scale(0.96);
+}
+
+.button svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 2.2;
 }
 
 .md {
-  min-height: 2.5rem; /* 40px: the touch target on a phone */
-  padding: 0 var(--sp-20);
-  font-size: var(--fs-body);
+  min-height: 2.375rem; /* 38px */
+  padding: 0 var(--sp-16);
+  font-size: 0.8125rem;
 }
 
 .sm {
-  min-height: 2.25rem; /* 36px */
-  padding: 0 var(--sp-16);
+  min-height: 2rem; /* 32px */
+  padding: 0 0.875rem;
   font-size: var(--fs-small);
 }
 
-/* The one filled button in a region: a black pill on light, a white one on dark (see tokens.css) */
+/* The one filled button in a region: an ink pill on light that turns indigo under the pointer, a white one on dark */
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
+/* The ghost pill */
 .secondary {
-  background: var(--surface);
-  border-color: var(--line-strong);
+  background: var(--ghost);
   color: var(--text);
+}
+
+/* Ask the agent: the accent pill (silver on dark) */
+.agent {
+  background: var(--agent);
+  color: var(--on-primary);
 }
 
 .quiet {
@@ -52,13 +70,16 @@
 
 @media (hover: hover) {
   .primary:hover {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--primary-hover);
+    color: var(--on-primary);
   }
 
   .secondary:hover {
-    background: var(--surface-2);
-    border-color: var(--text);
+    background: var(--ghost-hover);
+  }
+
+  .agent:hover {
+    background: var(--agent-hover);
   }
 
   .quiet:hover {
@@ -66,21 +87,9 @@
   }
 }
 
-.primary:active {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
-.secondary:active,
-.quiet:active {
-  background: var(--surface-2);
-  border-color: var(--text);
-}
-
 .button[data-disabled],
 .button:disabled {
   background: var(--surface-2);
-  border-color: var(--line);
   color: var(--faint);
   cursor: not-allowed;
 }
