@@ -193,6 +193,11 @@
   .meter {
     margin-left: 0;
   }
+
+  /* The panel's head (title, then the meter) wraps, so the title keeps the full width on a phone */
+  .cpanel > :first-child {
+    flex-wrap: wrap;
+  }
 }
 
 /* Step 6: constraints hide, preferences rank; then the add form beside the saved list */

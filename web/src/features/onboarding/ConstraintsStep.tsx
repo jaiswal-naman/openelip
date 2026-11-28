@@ -64,6 +64,7 @@ export function ConstraintsStep() {
     <Panel
       title="Rules the agent enforces"
       sub="Set what matters; leave the rest unset"
+      className={styles.cpanel}
       aside={
         <div className={styles.meter}>
           <SegmentMeter met={enforced} total={TOTAL} label={`${enforced} of ${TOTAL} constraints enforced`} className={styles.segs} />
