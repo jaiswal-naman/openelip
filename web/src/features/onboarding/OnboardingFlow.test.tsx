@@ -193,13 +193,15 @@ describe("onboarding", () => {
     expect(screen.getByText(/You can type your facts on your record page/)).toBeInTheDocument();
   });
 
-  it("asks the hard constraints one card at a time with the same cards the record page uses, and goes on", async () => {
+  it("lists the seven hard constraints as rows, none enforced until set, and goes on", async () => {
     const user = userEvent.setup();
     nav.search = "step=constraints";
     renderWithApi(<OnboardingFlow />, { ...aiRoutes(), "GET /v1/me/record": ok(recordView()) });
     expect(screen.getByRole("heading", { level: 1, name: "Your hard constraints" })).toBeInTheDocument();
     expect(currentStep()).toHaveTextContent("Constraints");
-    expect(await screen.findByLabelText("Countries you want jobs in")).toBeInTheDocument(); // the first card is open
+    expect(await screen.findByRole("img", { name: "0 of 7 constraints enforced" })).toBeInTheDocument();
+    expect(screen.getAllByText("Not set (not enforced)")).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Set Location" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Location",
       "Remote policy",

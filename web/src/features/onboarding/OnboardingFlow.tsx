@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Button } from "@/components/ui/Button";
 import { useMe } from "@/features/auth/queries";
 import { useAiConsent } from "@/features/consent/useAiConsent";
-import { ConstraintCards } from "@/features/record/ConstraintCards";
-import { PreferenceInput } from "@/features/record/PreferenceInput";
 import { ConsentStep } from "./ConsentStep";
+import { ConstraintsStep } from "./ConstraintsStep";
 import { parseTab } from "./facts";
 import { FactsStep } from "./FactsStep";
 import { MatchesStep } from "./MatchesStep";
 import { OnboardingHead } from "./OnboardingHead";
 import styles from "./onboarding.module.css";
+import { PreferencesStep } from "./PreferencesStep";
 import { FLOW_STEPS, type FlowStep } from "./setupSteps";
+import { StepFoot } from "./StepFoot";
 import { UploadStep } from "./UploadStep";
 
 // The six steps of FRONTEND_UI 3.2, shown as steps 2 to 7 after Today's Get started (setupSteps.ts).
@@ -66,12 +66,7 @@ export function OnboardingFlow() {
 
   const address = (next: Step, doc: string | null) => `/onboarding?step=${next}${doc ? `&doc=${doc}` : ""}`;
   const go = (next: Step, doc: string | null = documentId) => router.push(address(next, doc));
-  const index = STEPS.indexOf(step);
-  const after = STEPS[index + 1];
-  const before = index > 0 ? STEPS[index - 1] : null;
-  // Consent, upload and facts draw their own Back and forward buttons (design .navrow); the intake steps share the bar below.
-  const ownNav = step === "consent" || step === "upload" || step === "facts";
-  const hasNext = step === "constraints" || step === "preferences";
+  // Every step draws its own Back and forward buttons: steps 2 to 4 their .navrow, steps 5 to 7 the shared StepFoot.
 
   return (
     <div className={`${styles.flow} ${WIDE.includes(step) ? "" : styles.narrow}`} ref={sheet}>
@@ -105,7 +100,8 @@ export function OnboardingFlow() {
               A hard constraint is a rule, enforced in code: a job that breaks it is never shown to you. Each card reads your answer
               back before it is saved. You can skip any of them; a skipped card is not enforced.
             </p>
-            <ConstraintCards mode="intake" />
+            <ConstraintsStep />
+            <StepFoot onBack={() => go("facts")} next={{ label: "Continue", onPress: () => go("preferences") }} />
           </>
         )}
         {step === "preferences" && (
@@ -114,28 +110,12 @@ export function OnboardingFlow() {
               Preferences are softer. They are used to rank jobs, never to hide them. Anything we cannot check in job data is a
               preference, not a guarantee.
             </p>
-            <PreferenceInput />
+            <PreferencesStep />
+            <StepFoot onBack={() => go("constraints")} next={{ label: "Finish", onPress: () => go("matches") }} />
           </>
         )}
-        {step === "matches" && <MatchesStep />}
+        {step === "matches" && <MatchesStep onBack={() => go("preferences")} />}
       </div>
-
-      {!ownNav && (before !== null || hasNext) && (
-        <div className={styles.bar}>
-          {before !== null ? (
-            <Button onPress={() => go(before)}>
-              Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Button variant="primary" onPress={() => go(after)}>
-              {step === "preferences" ? "Finish" : "Continue"}
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

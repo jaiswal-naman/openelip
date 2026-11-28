@@ -1,12 +1,104 @@
-/* The setup page: one hairline column under the page header, labels showing, one control height, the skip beside Save. Tokens only. */
+/* The setup page (design 27-setup-model-key): the onboarding head, two stat tiles, one panel with the key in use, the
+   provider cards, the key field and Save beside Skip. Tokens only, so dark follows from tokens.css. */
 
-.sheet {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
-  max-width: 36rem;
-  padding-block-start: var(--sp-16);
-  border-block-start: 1px solid var(--line);
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title {
+  margin: 0;
+}
+
+.head p {
+  margin: 0;
+}
+
+.nextup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.nextup svg {
+  color: var(--accent);
+}
+
+.nextup b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.inUse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--ok-soft);
+  border-radius: 16px;
+  background: var(--ok-soft);
+}
+
+.inUse b {
+  display: block;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.inUse small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.inUse code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.inUseTag {
+  margin-left: auto;
+}
+
+.kring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ok-soft);
+  border-radius: 50%;
+  background: var(--surface-solid);
+  color: var(--ok);
 }
 
 .form {
@@ -15,18 +107,102 @@
   gap: var(--sp-16);
 }
 
-.inUse {
+.providers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.groupLabel {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
   font-weight: 500;
+}
+
+.provs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.prov {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.prov b {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.prov[data-on] {
+  border-color: var(--accent);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.prov:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .prov:hover {
+    border-color: var(--accent-line);
+  }
+}
+
+/* The provider mark in a round white badge, like the company badges (.lg) */
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+
+.radio {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.prov[data-on] .radio {
+  border: 5px solid var(--accent);
 }
 
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-8) var(--sp-12);
+  gap: var(--sp-8);
 }
 
 .problem {
   max-width: var(--measure);
+  margin: 0;
   padding: var(--sp-8) var(--sp-12);
   border: 1px solid var(--bad);
   border-radius: var(--r-md);
