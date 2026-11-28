@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { JobDetail } from "./JobDetail";
@@ -37,52 +37,126 @@ function withRequirements(overrides: Partial<JobDetailData> = {}): JobDetailData
 
 const marked = () => [...document.querySelectorAll("mark")].map((mark) => mark.textContent);
 const item = (name: RegExp) => screen.getByRole("button", { name });
+const openTab = (name: RegExp) => userEvent.setup().click(screen.getByRole("tab", { name }));
+/** "Pay" → the value of that fact on the Facts tab. */
+const fact = (label: string) => within(screen.getByRole("tabpanel")).getByText(label).closest("div")!.querySelector("dd")!;
 
-describe("the job's facts", () => {
-  it("shows the title as the page's heading, with the company and where and how it is worked", () => {
-    render(<JobDetail job={jobDetail({ title: "Platform Engineer", company_name: "Example Co", location_raw: "Pune, India", work_arrangements: ["hybrid"] })} />);
+describe("the header", () => {
+  it("shows the title as the page's heading, with the company, the place, a way back and where it sits", () => {
+    render(<JobDetail job={jobDetail({ title: "Platform Engineer", company_name: "Example Co", location_raw: "Pune, India" })} />);
     expect(screen.getByRole("heading", { level: 1, name: "Platform Engineer" })).toBeInTheDocument();
-    expect(screen.getByText("Example Co")).toBeInTheDocument();
+    expect(screen.getByText("Example Co", { selector: "b" })).toBeInTheDocument();
     expect(screen.getByText("Pune, India")).toBeInTheDocument();
-    expect(screen.getByText("Hybrid")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to open jobs" })).toHaveAttribute("href", "/jobs");
+    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumb).getByRole("link", { name: "Open jobs" })).toHaveAttribute("href", "/jobs");
+    expect(within(crumb).getByText("Example Co")).toHaveAttribute("aria-current", "page");
   });
 
-  it("says where the posting came from and when it was last verified open (IDX-05)", () => {
+  it("says in the eyebrow on which day the job was last verified open (IDX-05)", () => {
+    render(<JobDetail job={jobDetail({ last_verified_at: "2026-11-22T12:21:54Z" })} />);
+    expect(screen.getByText(/^Open job · Verified open/)).toHaveTextContent(/^Open job · Verified open 22 Nov( 2026)?$/);
+  });
+
+  it("shows three tabs with their counts, Requirements first and selected", () => {
+    render(<JobDetail job={withRequirements()} />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Requirements3", "Description1", "Facts6"]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", tabs[0].id);
+  });
+
+  it("moves between tabs with the arrow keys, and writes the tab into the address", async () => {
+    const user = userEvent.setup();
+    render(<JobDetail job={withRequirements()} />);
+    screen.getByRole("tab", { name: /Requirements/ }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: /Description/ })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: /Description/ })).toHaveAttribute("aria-selected", "true");
+    expect(window.location.search).toBe("?tab=desc");
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: /Requirements/ })).toHaveAttribute("aria-selected", "true");
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens the tab the address names", () => {
+    window.history.replaceState(null, "", "/jobs/7?tab=facts");
+    render(<JobDetail job={withRequirements()} />);
+    expect(screen.getByRole("tab", { name: /Facts/ })).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("the facts", () => {
+  it("say where the posting came from and when it was last verified open (IDX-05)", async () => {
     render(<JobDetail job={jobDetail({ source: { ats: "lever", board: "example-co" }, last_verified_at: "2026-11-22T12:21:54Z" })} />);
-    expect(screen.getByText("Source: Lever")).toBeInTheDocument();
-    expect(screen.getByText(/Verified open/)).toHaveTextContent("Verified open 22 Nov 12:21 UTC");
-    expect(screen.getByText("22 Nov 12:21 UTC").closest("time")).toHaveAttribute("datetime", "2026-11-22T12:21:54Z");
+    await openTab(/Facts/);
+    expect(fact("Source")).toHaveTextContent("Lever");
+    expect(fact("Verified open")).toHaveTextContent("22 Nov 12:21 UTC");
+    expect(fact("Verified open").querySelector("time")).toHaveAttribute("datetime", "2026-11-22T12:21:54Z");
   });
 
-  it("states employment type and pay as the posting gives them", () => {
-    render(<JobDetail job={jobDetail({ employment_type: "contract", pay: { min: 120000, max: 150000, currency: "USD" } })} />);
-    expect(screen.getByText("Employment type: Contract")).toBeInTheDocument();
-    expect(screen.getByText(/^Pay: USD.120,000 to USD.150,000 a year$/)).toBeInTheDocument();
+  it("state employment type, pay and workplace as the posting gives them", async () => {
+    render(<JobDetail job={jobDetail({ employment_type: "contract", pay: { min: 120000, max: 150000, currency: "USD" }, work_arrangements: ["hybrid"] })} />);
+    await openTab(/Facts/);
+    expect(fact("Employment type")).toHaveTextContent("Contract");
+    expect(fact("Pay")).toHaveTextContent(/^USD.120,000 to USD.150,000 a year$/);
+    expect(fact("Workplace")).toHaveTextContent("Hybrid");
   });
 
-  it("says Not stated in the posting for pay and employment type it does not give, and Location: unknown for a place that was not read", () => {
+  it("say Not stated in the posting for pay and employment type it does not give, and Location: unknown for a place that was not read", async () => {
     render(<JobDetail job={jobDetail({ employment_type: "unknown", pay: null, location_raw: null, country: null, city: null, work_arrangements: [] })} />);
-    expect(screen.getByText("Employment type: Not stated in the posting")).toBeInTheDocument();
-    expect(screen.getByText("Pay: Not stated in the posting")).toBeInTheDocument();
-    expect(screen.getByText("Location: unknown")).toBeInTheDocument();
-    expect(screen.getByText("Remote: not stated")).toBeInTheDocument();
+    await openTab(/Facts/);
+    expect(fact("Employment type")).toHaveTextContent("Not stated in the posting");
+    expect(fact("Pay")).toHaveTextContent("Not stated in the posting");
+    expect(fact("Location")).toHaveTextContent("Location: unknown");
+    expect(fact("Workplace")).toHaveTextContent("Remote: not stated");
   });
 
-  it("keeps what the posting wrote beside an unknown place", () => {
+  it("keep what the posting wrote beside an unknown place", async () => {
     render(<JobDetail job={jobDetail({ location_raw: "Multiple locations", country: null, city: null })} />);
-    expect(screen.getByText("Location: unknown")).toBeInTheDocument();
-    expect(screen.getByText("Posting says: Multiple locations")).toBeInTheDocument();
+    await openTab(/Facts/);
+    expect(fact("Location")).toHaveTextContent("Location: unknown · Posting says: Multiple locations");
   });
 
-  it("shows the description as text, with its line breaks kept and no markup made from it (threat T-02-34)", () => {
+  it("are summed up beside the requirements, with a button to all of them", async () => {
+    render(<JobDetail job={withRequirements({ pay: null, source: { ats: "ashby", board: "x" } })} />);
+    const summary = screen.getByRole("region", { name: "Requirements read from the posting" });
+    expect(within(summary).getByText("Pay").nextElementSibling).toHaveTextContent("Not stated");
+    expect(within(summary).getByText("Source").nextElementSibling).toHaveTextContent("Ashby");
+    await userEvent.setup().click(within(summary).getByRole("button", { name: "All posting facts" }));
+    expect(screen.getByRole("tab", { name: /Facts/ })).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("the description", () => {
+  it("is shown as text, with no markup made from it (threat T-02-34)", async () => {
     render(<JobDetail job={jobDetail({ description: "Line one\nLine <b>two</b> <img src=x onerror=alert(1)>" })} />);
+    await openTab(/Description/);
     const section = screen.getByRole("region", { name: "Job description" });
-    expect(section).toHaveTextContent("Line one Line <b>two</b> <img src=x onerror=alert(1)>");
+    expect([...section.querySelectorAll("p")].map((line) => line.textContent)).toEqual(["Line one", "Line <b>two</b> <img src=x onerror=alert(1)>"]);
     expect(section.querySelector("b, img")).toBeNull();
   });
 
-  it("says so when the posting has no text", () => {
+  it("is split by its own headings, one section at a time, with a list of them and a previous/next pager", async () => {
+    const user = userEvent.setup();
+    const text = "About us\nWe build tools.\nWhat you will do\n- Ship features\n- Fix bugs\nYour expertise\n- 5 years of Python";
+    render(<JobDetail job={jobDetail({ description: text })} />);
+    await openTab(/Description/);
+    const sections = screen.getByRole("navigation", { name: /Job description/ });
+    expect(within(sections).getAllByRole("button").map((button) => button.textContent)).toEqual(["About us", "What you will do2", "Your expertise1"]);
+    expect(screen.getByRole("region", { name: "Job description" })).toHaveTextContent("We build tools.");
+
+    await user.click(screen.getByRole("button", { name: "Next section: What you will do" }));
+    expect(within(sections).getByRole("button", { name: /What you will do/ })).toHaveAttribute("aria-current", "true");
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ship features", "Fix bugs"]);
+
+    await user.click(within(sections).getByRole("button", { name: /Your expertise/ }));
+    expect(screen.getByRole("region", { name: "Job description" })).toHaveTextContent("5 years of Python");
+  });
+
+  it("says so when the posting has no text", async () => {
     render(<JobDetail job={jobDetail({ description: "" })} />);
+    await openTab(/Description/);
     expect(within(screen.getByRole("region", { name: "Job description" })).getByText("Not stated in the posting")).toBeInTheDocument();
   });
 });
@@ -132,52 +206,52 @@ describe("a closed job", () => {
 });
 
 describe("requirements", () => {
-  it("lists them under Required and Preferred with counts", () => {
+  it("counts them by importance, draws one segment each, and lists them as cards", () => {
     render(<JobDetail job={withRequirements()} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Requirements" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Required (1)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Preferred (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Requirements" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "1 required item, 2 preferred" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Requirements" })).toHaveTextContent("Required (1) · Preferred (2)");
     expect(item(/5 years of Python/)).toBeInTheDocument();
   });
 
-  it("says they have not been extracted when the requirements are for another version of the posting", () => {
+  it("say they have not been extracted when the requirements are for another version of the posting", () => {
     render(<JobDetail job={jobDetail({ content_version: 2, requirements_version: 1, requirements: [] })} />);
-    expect(screen.getByText("Requirements have not been extracted for this version yet.")).toBeInTheDocument();
+    expect(screen.getAllByText("Requirements have not been extracted for this version yet.").length).toBeGreaterThan(0);
     expect(screen.queryByText("No requirements were found in this posting.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument(); // nothing is plotted that the API did not give
   });
 
-  it("says they have not been extracted when the posting was never read for requirements", () => {
+  it("say they have not been extracted when the posting was never read for requirements", () => {
     render(<JobDetail job={jobDetail({ content_version: 1, requirements_version: null, requirements: [] })} />);
-    expect(screen.getByText("Requirements have not been extracted for this version yet.")).toBeInTheDocument();
+    expect(screen.getAllByText("Requirements have not been extracted for this version yet.").length).toBeGreaterThan(0);
   });
 
-  it("says none were found when the current version was read and held none", () => {
+  it("say none were found when the current version was read and held none", () => {
     render(<JobDetail job={jobDetail({ content_version: 3, requirements_version: 3, requirements: [] })} />);
-    expect(screen.getByText("No requirements were found in this posting.")).toBeInTheDocument();
+    expect(screen.getAllByText("No requirements were found in this posting.").length).toBeGreaterThan(0);
     expect(screen.queryByText("Requirements have not been extracted for this version yet.")).not.toBeInTheDocument();
   });
 });
 
 describe("selecting a requirement", () => {
-  it("marks exactly its words in the posting, even after an emoji, and nothing else", async () => {
+  it("opens the description with exactly its words marked, even after an emoji, and nothing else", async () => {
     render(<JobDetail job={withRequirements()} />);
     expect(marked()).toEqual([]);
 
     await userEvent.setup().click(item(/5 years of Python/));
+    expect(screen.getByRole("tab", { name: /Description/ })).toHaveAttribute("aria-selected", "true");
     expect(marked()).toEqual(["5 years of Python"]);
-    expect(item(/5 years of Python/)).toHaveAttribute("aria-pressed", "true");
-    expect(item(/Knowing Go/)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(/is marked below/)).toHaveTextContent("Requirement 01 is marked below.");
   });
 
-  it("scrolls the mark into view, announces it, and keeps the focus on the button", async () => {
+  it("scrolls the mark into view, announces it, and moves the focus to the description", async () => {
     render(<JobDetail job={withRequirements()} />);
-    const button = item(/Experience with Kubernetes/);
-    await userEvent.setup().click(button);
+    await userEvent.setup().click(item(/Experience with Kubernetes/));
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
     expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.querySelector("mark"));
     expect(screen.getByRole("status")).toHaveTextContent("Job sentence highlighted.");
-    expect(button).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("region", { name: "Job description" })).toHaveFocus());
   });
 
   it("writes ?req= with the ordinal into the address, without moving the page", async () => {
@@ -189,24 +263,24 @@ describe("selecting a requirement", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it("moves the mark when another requirement is selected", async () => {
+  it("goes back to the cards marked as pressed, and another card moves the mark", async () => {
     const user = userEvent.setup();
     render(<JobDetail job={withRequirements()} />);
     await user.click(item(/5 years of Python/));
+    await user.click(screen.getByRole("button", { name: "Back to requirements" }));
+    expect(window.location.search).toBe("");
     await user.click(item(/Knowing Go/));
     expect(marked()).toEqual(["Knowing Go"]);
-    expect(item(/5 years of Python/)).toHaveAttribute("aria-pressed", "false");
     expect(window.location.search).toBe("?req=3");
   });
 
-  it("clears the mark and the address when the selected requirement is pressed again", async () => {
+  it("clears the mark and the address with Clear the mark", async () => {
     const user = userEvent.setup();
     render(<JobDetail job={withRequirements()} />);
     await user.click(item(/Knowing Go/));
-    await user.click(item(/Knowing Go/));
+    await user.click(screen.getByRole("button", { name: "Clear the mark" }));
     expect(marked()).toEqual([]);
-    expect(item(/Knowing Go/)).toHaveAttribute("aria-pressed", "false");
-    expect(window.location.search).toBe("");
+    expect(window.location.search).toBe("?tab=desc");
   });
 
   it("keeps the other parts of the address when it adds ?req=", async () => {
@@ -223,18 +297,15 @@ describe("selecting a requirement", () => {
     item(/Experience with Kubernetes/).focus();
     await user.keyboard("{Enter}");
     expect(marked()).toEqual(["Experience with Kubernetes"]);
-    await user.keyboard(" ");
-    expect(marked()).toEqual([]);
-    expect(item(/Experience with Kubernetes/)).toHaveFocus();
   });
 });
 
 describe("opening the page with ?req=", () => {
-  it("highlights that requirement at once", () => {
+  it("opens the description with that requirement marked at once", () => {
     window.history.replaceState(null, "", "/jobs/7?req=3");
     render(<JobDetail job={withRequirements()} />);
+    expect(screen.getByRole("tab", { name: /Description/ })).toHaveAttribute("aria-selected", "true");
     expect(marked()).toEqual(["Knowing Go"]);
-    expect(item(/Knowing Go/)).toHaveAttribute("aria-pressed", "true");
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
   });
 
@@ -243,6 +314,7 @@ describe("opening the page with ?req=", () => {
     (query) => {
       window.history.replaceState(null, "", `/jobs/7${query}`);
       render(<JobDetail job={withRequirements()} />);
+      expect(screen.getByRole("tab", { name: /Requirements/ })).toHaveAttribute("aria-selected", "true");
       expect(marked()).toEqual([]);
       expect(screen.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true")).toHaveLength(0);
       expect(scrollIntoView).not.toHaveBeenCalled();
