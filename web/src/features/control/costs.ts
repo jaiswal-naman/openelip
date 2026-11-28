@@ -30,7 +30,15 @@ export const modelsOf = (rows: Row[]) => modelTabs(rows).map((tab) => tab.model)
 
 export const sortByCost = (rows: Row[]) => [...rows].sort((a, b) => Number(b.cost_usd) - Number(a.cost_usd));
 
-export type Slice = { label: string; cost: number; share: number; tone: ChartTone; rest?: number };
+export type Slice = {
+  label: string;
+  cost: number;
+  share: number;
+  tone: ChartTone;
+  /** On the folded part only: how many tasks it holds, and the largest share among them ("1% or less each"). */
+  rest?: number;
+  largestRest?: number;
+};
 
 /**
  * "Where the cost goes": the largest tasks by cost, each with its share of the total, and the rest folded into one part
@@ -50,7 +58,7 @@ export function costSlices(rows: Row[], totalUsd: string): Slice[] {
   const rest = costed.slice(named.length);
   if (rest.length > 0) {
     const cost = rest.reduce((sum, row) => sum + Number(row.cost_usd), 0);
-    slices.push({ label: `${rest.length} smaller tasks`, cost, share: cost / total, tone: "grey", rest: rest.length });
+    slices.push({ label: `${rest.length} smaller tasks`, cost, share: cost / total, tone: "grey", rest: rest.length, largestRest: Number(rest[0].cost_usd) / total });
   }
   return slices;
 }

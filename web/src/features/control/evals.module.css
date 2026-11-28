@@ -294,5 +294,10 @@
 }
 
 .sha {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+/* The table's scroll box holds its sr-only caption too: without a positioned box the caption escapes it and widens the page */
+.split [role="region"] {
+  position: relative;
 }

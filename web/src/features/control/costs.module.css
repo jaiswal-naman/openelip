@@ -190,12 +190,28 @@
 }
 
 /* ---- the ledger table ---- */
+/* The ledger's head wraps: on a narrow screen the switches go under the title and scroll sideways */
+.ledger > div:first-child {
+  flex-wrap: wrap;
+}
+
 .controls {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  min-width: 0;
   max-width: 100%;
+  margin-left: auto;
+}
+
+@media (max-width: 63.99rem) {
+  .controls {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
 }
 
 .col table td,
@@ -235,6 +251,12 @@
 
 .mods span {
   display: block;
+  white-space: nowrap;
+}
+
+.col table td.money {
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
 }
 
 .col .num {
@@ -296,4 +318,14 @@
   font-family: var(--font-mono);
   font-size: var(--fs-data);
   overflow-wrap: anywhere;
+}
+
+.lgnd b.restNote {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* The table's scroll box holds its sr-only caption too: without a positioned box the caption escapes it and widens the page */
+.col [role="region"] {
+  position: relative;
 }

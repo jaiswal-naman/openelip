@@ -197,8 +197,14 @@ function WherePanel({ byTask }: { byTask: Costs }) {
               <li key={slice.label}>
                 <i style={{ background: toneColor(slice.tone) }} aria-hidden="true" />
                 {slice.rest === undefined ? <code>{slice.label}</code> : <span>{slice.label}</span>}
-                <b>{formatPercent(slice.share, locale)}</b>
-                <em>{formatMoney(slice.cost, locale)}</em>
+                {slice.rest === undefined ? (
+                  <>
+                    <b>{formatPercent(slice.share, locale)}</b>
+                    <em>{formatMoney(slice.cost, locale)}</em>
+                  </>
+                ) : (
+                  <b className={styles.restNote}>{formatPercent(slice.largestRest ?? 0, locale)} or less each</b>
+                )}
               </li>
             ))}
           </ul>
@@ -233,6 +239,7 @@ function LedgerPanel({ byMonth, byTask }: { byMonth: Costs; byTask: Costs }) {
       title={title}
       sub={`${counted} · ${formatCount(calls, locale)} ${calls === 1 ? "call" : "calls"}${rows.length > SCROLL_AFTER ? " · scroll for more" : ""}`}
       delay={180}
+      className={styles.ledger}
       aside={
         <div className={styles.controls}>
           <div className={ftabs.tabs} role="group" aria-label="Group the ledger">
@@ -308,7 +315,7 @@ function LedgerPanel({ byMonth, byTask }: { byMonth: Costs; byTask: Costs }) {
                 <td className={styles.num}>
                   <Count value={row.input_tokens} /> / <Count value={row.output_tokens} />
                 </td>
-                <td className={styles.num}>{formatMoney(row.cost_usd, locale)}</td>
+                <td className={`${styles.num} ${styles.money}`}>{formatMoney(row.cost_usd, locale)}</td>
                 <td>
                   {share === null ? (
                     <span className="muted">No cost recorded</span>
