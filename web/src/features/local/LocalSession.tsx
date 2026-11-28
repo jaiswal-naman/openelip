@@ -9,7 +9,8 @@ import { reloadTo } from "@/lib/navigate";
 
 /**
  * Local mode has no sign-in page. This opens the owner's session (POST /v1/auth/local, which sets the cookie in the browser
- * itself) and goes on to `next`, or to /setup first when the stack has no model key yet. `next` is already checked by the page.
+ * itself) and goes on to `next`. Nothing is asked first: a missing model key is added from the sidebar's Model key cell, and
+ * every screen that needs a model says so. `next` is already checked by the page.
  */
 export function LocalSession({ next }: { next: string }) {
   const api = useApi();
@@ -22,11 +23,10 @@ export function LocalSession({ next }: { next: string }) {
       try {
         const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         await unwrap(api.POST("/v1/auth/local", { body: { timezone } }));
-        const status = await unwrap(api.GET("/v1/local/status"));
         if (stale) return;
         // A full page load, not a client navigation and a refresh: every page and query this browser holds was made for
         // nobody. The client navigation left a second browser on this page in the Compose browser test.
-        reloadTo(status.model.key_set ? next : `/setup?next=${encodeURIComponent(next)}`);
+        reloadTo(next);
       } catch (failure) {
         const known = failure instanceof ApiFailure ? failure : { code: "unknown", requestId: null, retryAfterSeconds: null };
         if (!stale) setError(messageFor(known));

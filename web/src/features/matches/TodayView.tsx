@@ -3,15 +3,16 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { TitleBlock } from "@/components/ui/TitleBlock";
 import { AiOffNotice, EmptyState, ErrorState } from "@/components/ui/States";
 import { LocalTime } from "@/components/ui/Viewer";
 import { useMe } from "@/features/auth/queries";
-import { BriefCampaignItems, campaignItems, matchDecisions } from "@/features/brief/BriefCampaignItems";
+import { BriefCampaignItems, campaignItems, matchDecisions, withPendingApprovals } from "@/features/brief/BriefCampaignItems";
 import { BriefIntroductions, introductionItems } from "@/features/brief/BriefIntroductions";
+import { boardQuery, pendingApprovalsQuery } from "@/features/campaigns/queries";
 import { isOpenAsk, useIntroductions } from "@/features/introductions/api";
 import { TodayIntroductions } from "@/features/introductions/TodayIntroductions";
 import { useApi } from "@/lib/api/context";
@@ -35,7 +36,7 @@ const EVIDENCE_TASK = "match.evidence.score"; // the model task that makes the r
  * button all land where the person was. With decisions waiting the page opens on them; with none it opens on the matches.
  * Zero is a valid day, and the page says why it is empty instead of showing nothing.
  */
-export function TodayView() {
+export function TodayView({ intro }: { intro?: ReactNode } = {}) {
   const api = useApi();
   const router = useRouter();
   const params = useSearchParams();
@@ -43,6 +44,10 @@ export function TodayView() {
   const me = useMe();
   const day = useQuery(todayQuery(api));
   const brief = useQuery(latestBriefQuery(api));
+  // What waits for approval right now, read live: a first day has no brief yet, and the brief lists at most five. A failed read
+  // adds nothing (the brief's own items still show) rather than hiding the page.
+  const pending = useQuery(pendingApprovalsQuery(api));
+  const named = useQuery({ ...boardQuery(api, false), enabled: (pending.data?.length ?? 0) > 0 }); // company names for the lines, if they load
 
   // A session that ended while the page was open: back to sign in, and then back here.
   useEffect(() => {
@@ -53,21 +58,23 @@ export function TodayView() {
   // Introductions (Phase 6): each open ask is a card of its own, read from the introductions, not the brief; the brief's
   // introduction items are listed as lines only when their ask is no longer open, so nothing shows twice.
   const decisions = matchDecisions(brief.data?.decisions ?? []);
-  const agentItems = campaignItems(brief.data?.decisions ?? []);
+  const companies = new Map((named.data?.columns ?? []).flatMap((column) => column.campaigns.map((card) => [card.id, card.company_name] as const)));
+  const agentItems = withPendingApprovals(campaignItems(brief.data?.decisions ?? []), pending.data ?? [], companies);
   const introductions = useIntroductions();
   const openAsks = (introductions.data ?? []).filter((item) => isOpenAsk(item));
   const briefAsks = introductionItems(brief.data?.decisions ?? []).filter((item) => !openAsks.some((ask) => ask.id === item.introduction_id));
   const waiting = decisions.length + openAsks.length + agentItems.filter((item) => item.kind === "approval").length;
+  const known = brief.data !== undefined && !pending.isPending; // the brief and the live approvals have both answered
   const asked = params.get("view");
   const openId = params.get("decision");
-  // Decisions come first when there are any, while the brief is still loading, and when it could not be loaded (so the
+  // Decisions come first when there are any, while the brief or the approvals are still loading, and when it could not be loaded (so the
   // failure is seen); a brief that holds none, or none yet, opens on the matches.
   const briefKnown = brief.data !== undefined && !brief.isError;
-  const firstUseful: View = openId !== null || waiting > 0 || !briefKnown ? "decisions" : "matches";
-  // Chosen once, when the brief and the introductions have both arrived: accepting the last open ask must not move the
+  const firstUseful: View = openId !== null || waiting > 0 || !briefKnown || pending.isPending ? "decisions" : "matches";
+  // Chosen once, when the brief, the approvals and the introductions have all arrived: accepting the last open ask must not move the
   // person to Matches while the sheet closes, because the introduction they just accepted is listed under Decisions.
   const [opened, setOpened] = useState<View | null>(null);
-  if (opened === null && briefKnown && (introductions.data !== undefined || introductions.isError)) {
+  if (opened === null && briefKnown && !pending.isPending && (introductions.data !== undefined || introductions.isError)) {
     setOpened(firstUseful);
   }
   const view: View = (VIEWS as readonly string[]).includes(asked ?? "") ? (asked as View) : (opened ?? firstUseful);
@@ -89,7 +96,7 @@ export function TodayView() {
         lines={
           <>
             <p className={styles.lead}>
-              {brief.data === undefined
+              {!known
                 ? "Loading your brief."
                 : waiting === 0
                   ? "Nothing needs you today."
@@ -103,7 +110,7 @@ export function TodayView() {
           </>
         }
         cells={[
-          { label: "Needs you", value: brief.data === undefined ? "…" : waiting, tone: waiting > 0 ? "redline" : "muted" },
+          { label: "Needs you", value: !known ? "…" : waiting, tone: waiting > 0 ? "redline" : "muted" },
           { label: "Matches", value: day.data === undefined ? "…" : matches.length },
           { label: "Brief", value: paused ? "Paused" : brief.data ? "Delivered" : "Not yet", tone: paused || !brief.data ? "muted" : "ok" },
         ]}
@@ -117,10 +124,12 @@ export function TodayView() {
         </p>
       )}
 
+      {intro}
+
       <Tabs selectedKey={view} onSelectionChange={(key) => go(String(key) as View)}>
         <TabList aria-label="Today" className={styles.tabList}>
           <Tab id="decisions" className={styles.tab}>
-            Decisions{brief.data ? ` (${waiting})` : ""}
+            Decisions{brief.data || waiting > 0 ? ` (${waiting})` : ""}
           </Tab>
           <Tab id="matches" className={styles.tab}>
             Matches{day.data ? ` (${matches.length})` : ""}
@@ -138,11 +147,13 @@ export function TodayView() {
             <p role="status" className="muted">
               Loading your brief.
             </p>
-          ) : brief.data === null ? (
-            <EmptyState>Your first brief arrives by 07:00 tomorrow. Today&apos;s matches, if there are any, are on the Matches tab.</EmptyState>
           ) : (
             <>
-              {decisions.length === 0 ? (
+              {brief.data === null ? (
+                agentItems.length === 0 && (
+                  <EmptyState>Your first brief arrives by 07:00 tomorrow. Today&apos;s matches, if there are any, are on the Matches tab.</EmptyState>
+                )
+              ) : decisions.length === 0 ? (
                 openAsks.length === 0 && agentItems.length === 0 && <EmptyState>Nothing needs you today.</EmptyState>
               ) : (
                 <>
@@ -164,8 +175,8 @@ export function TodayView() {
                 </>
               )}
               <BriefIntroductions items={briefAsks} />
-              <BriefCampaignItems items={agentItems} undoable={brief.data.undoable} />
-              {brief.data.done_since_last_brief.length > 0 && (
+              <BriefCampaignItems items={agentItems} undoable={brief.data?.undoable ?? []} />
+              {brief.data !== null && brief.data.done_since_last_brief.length > 0 && (
                 <section aria-labelledby="done-heading" className={styles.done}>
                   <h2 id="done-heading" className="t-section">
                     What was done since your last brief

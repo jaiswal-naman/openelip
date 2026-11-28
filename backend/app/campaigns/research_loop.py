@@ -57,7 +57,7 @@ class ResearchResult:
     claims: list[dict[str, Any]]  # research.build_dossier's claims
     incomplete: bool  # a limit stopped the run before the planner submitted
     failures: list[tuple[str, str]]  # (url, code)
-    stop: str  # submitted, turns, tool_calls, seconds, tokens or plan_invalid
+    stop: str  # submitted, turns, tool_calls, seconds, tokens, fetches_failing or plan_invalid
 
 
 @dataclass
@@ -74,6 +74,7 @@ class _Run:
     kept: list[research.KeptClaim] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
     failures: list[tuple[str, str]] = field(default_factory=list)
+    failed_in_a_row: int = 0  # fetches since the last one that read a page
     stop: str = ""
 
 
@@ -82,7 +83,14 @@ class _State(TypedDict):
     done: bool
 
 
+# Fetches in a row that read nothing before the run stops. The planner is not shown a failed fetch, so it asks for the
+# same page again; on a site that refuses every page that spent the whole turn budget (28 November 2026, 11 refused).
+MAX_FAILED_IN_A_ROW = 3
+
+
 def _limit(run: _Run) -> str | None:
+    if run.failed_in_a_row >= MAX_FAILED_IN_A_ROW:
+        return "fetches_failing"
     if run.turns >= research.MAX_TURNS:
         return "turns"
     if run.calls >= research.MAX_TOOL_CALLS:
@@ -146,17 +154,24 @@ def _record(run: _Run, url: str, page: research.FetchedPage | None, outcome: str
 def _fetch(run: _Run, url: str) -> None:
     if not research.is_allowed(url, run.job.hosts):
         run.failures.append((url[:MAX_URL_RECORDED], "off_allowlist"))
+        run.failed_in_a_row += 1
         _record(run, url, None, "off_allowlist")  # the planner's request is refused and recorded, never made
         return
     if any(page.url == url for page in run.pages.values()):
+        _record(run, url, None, "duplicate")
+        return
+    if any(failed == url[:MAX_URL_RECORDED] for failed, _ in run.failures):
+        run.failed_in_a_row += 1  # asked again for a page that already failed: not fetched a second time
         _record(run, url, None, "duplicate")
         return
     try:
         page = run.job.source(url)
     except (UnsafeUrl, FetchFailed) as failure:
         run.failures.append((url[:MAX_URL_RECORDED], failure.reason))
+        run.failed_in_a_row += 1
         _record(run, url, None, failure.reason)
         return
+    run.failed_in_a_row = 0
     run.pages[f"p{len(run.pages) + 1}"] = page
     _record(run, url, page, "ok")
 

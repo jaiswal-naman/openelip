@@ -50,6 +50,15 @@ PERSONAL_MAILBOX = re.compile(
     r"[\w.+-]+@(?:gmail|googlemail|yahoo|hotmail|outlook|aol|proton|protonmail|icloud|gmx)\.[a-z.]{2,}",
     re.IGNORECASE,
 )
+# An employer's warning against scams names the very things a scam asks for ("We will never ask you to pay a fee,
+# send money or buy equipment", "We never contact candidates on WhatsApp"). Large employers print it on every posting,
+# and reading it as a request paused real campaigns (an Airbnb posting, 28 November 2026). A sentence that says the
+# employer will never or will not ask for these is not a signal.
+DISCLAIMER = re.compile(
+    r"\b(?:never|(?:will|do|does|would|shall)\s+not|won['’]t|don['’]t|doesn['’]t|wouldn['’]t)\s+(?:ever\s+)?"
+    r"(?:ask|request|require|charge|contact|message|reach|text|solicit|need)\b",
+    re.IGNORECASE,
+)
 _SENTENCES = re.compile(r"(?<=[.!?])\s+|\n+")
 MAX_QUOTE = 300  # characters of the matched sentence kept as the quote
 
@@ -66,6 +75,8 @@ def _quote(sentence: str) -> str:
 
 
 def _kind_of(sentence: str) -> str | None:
+    if DISCLAIMER.search(sentence):
+        return None
     if FEE_PHRASES.search(sentence):
         return KIND_FEE
     if DOCUMENT_TERMS.search(sentence) and DOCUMENT_REQUEST.search(sentence) and not DOCUMENT_LATER.search(sentence):

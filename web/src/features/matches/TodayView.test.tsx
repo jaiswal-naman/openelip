@@ -33,6 +33,7 @@ function routes(over: Record<string, Response | ((request: Request) => Response)
     [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief()),
     "GET /v1/decisions": ok([decisionView()]),
     "GET /v1/introductions": ok([]), // no introductions unless a test says otherwise (Phase 6)
+    "GET /v1/approvals": ok([]), // nothing waiting for approval unless a test says otherwise
     ...over,
   };
 }
@@ -104,6 +105,50 @@ describe("Today: the decisions", () => {
     nav.search = "view=decisions";
     renderWithApi(<TodayView />, routes({ "GET /v1/briefs": ok([]) }));
     expect(await screen.findByText(/Your first brief arrives by 07:00 tomorrow/)).toBeInTheDocument();
+  });
+
+  it("shows an approval that waits even when no brief has been made yet, and opens on the decisions", async () => {
+    const waiting = { id: "ap1", kind: "submit_application", status: "pending", campaign_id: "c1", summary: "Proposed submit application.", requested_at: "2026-11-23T01:00:00Z" };
+    renderWithApi(
+      <TodayView />,
+      routes({
+        "GET /v1/briefs": ok([]),
+        "GET /v1/approvals": ok([waiting]),
+        "GET /v1/campaigns": ok({ columns: [{ stage: "needs_you", total: 1, campaigns: [{ id: "c1", company_name: "Globex Demo", title: "Engineer", pending_approvals: 1 }] }] }),
+      }),
+    );
+    expect(await screen.findByText("1 decision needs you.")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    const section = await screen.findByRole("region", { name: "Waiting for your approval" });
+    expect(await within(section).findByText("Globex Demo: your application packet is ready for review.")).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "Review" })).toHaveAttribute("href", "/app/campaigns/c1?tab=packet");
+    expect(screen.queryByText(/Your first brief arrives/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing needs you today.")).not.toBeInTheDocument();
+  });
+
+  it("counts an approval once when the brief and the live list both name it, and adds one only the live list has", async () => {
+    const item = { kind: "approval", campaign_id: "c1", text: "Globex Demo: your application packet is ready for review.", link: "/app/campaigns/c1", status: "pending", approval_id: "ap1" };
+    const live = (id: string, campaign: string) => ({ id, kind: "send_follow_up", status: "pending", campaign_id: campaign, summary: "", requested_at: "2026-11-23T01:00:00Z" });
+    renderWithApi(
+      <TodayView />,
+      routes({
+        [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [item] as never })),
+        "GET /v1/approvals": ok([{ ...live("ap1", "c1"), kind: "submit_application" }, live("ap2", "c2")]),
+        "GET /v1/campaigns": ok({ columns: [] }),
+      }),
+    );
+    expect(await screen.findByText("2 decisions need you.")).toBeInTheDocument();
+    const section = await screen.findByRole("region", { name: "Waiting for your approval" });
+    expect(within(section).getAllByRole("link", { name: "Review" })).toHaveLength(2);
+    expect(within(section).getByText("Globex Demo: your application packet is ready for review.")).toBeInTheDocument();
+    expect(within(section).getByText("A follow-up is waiting for your approval.")).toBeInTheDocument();
+  });
+
+  it("keeps the brief's own approval items when the live list cannot be read", async () => {
+    const item = { kind: "approval", campaign_id: "c1", text: "Globex Demo: your application packet is ready for review.", link: "/app/campaigns/c1", status: "pending", approval_id: "ap1" };
+    renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [item] as never })), "GET /v1/approvals": fail(500, "server_error") }));
+    expect(await screen.findByText("Globex Demo: your application packet is ready for review.")).toBeInTheDocument();
+    expect(screen.getByText("1 decision needs you.")).toBeInTheDocument();
   });
 
   it("marks the decision an email link opened, and brings it into view", async () => {

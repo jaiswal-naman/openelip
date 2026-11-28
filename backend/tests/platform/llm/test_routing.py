@@ -124,7 +124,7 @@ OPENAI_ROUTES = {
     "verify.entail": (LUNA, "low"),
     "research.read_page": (LUNA, "low"),
     "twin.classify": (LUNA, "none"),
-    "chat.turn": (SOL, None),
+    "chat.turn": (SOL, "low"),  # verified live 28 Nov 2026: the API takes it, turns answer in 8 to 9 s
     "tailor.propose": (SOL, None),
     "writer.packet": (SOL, None),
     "research.plan": (SOL, None),

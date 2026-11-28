@@ -207,4 +207,118 @@ describe("CampaignView tabs", () => {
     expect(items[1]).toHaveTextContent("Read the careers page");
     expect(within(items[0]).getByRole("link")).toHaveAttribute("href", "/control/recorder?campaign_id=c1&step=2");
   });
+
+  it("says the research finished with nothing checked, not that the dossier is ready, when the dossier has no claim", async () => {
+    search = "tab=crew";
+    const steps = [{ step_key: "research", agent_role: "researcher", status: "done", due_at: null, error_code: null, todo: null, text: "Company dossier ready." }];
+    const dossier = { id: "d1", incomplete: false, claims: [], missing_topics: [], created_at: "2026-11-23T09:00:00Z" };
+    renderWithApi(<CampaignView id="c1" />, routes(detail({ steps: steps as never, dossier: dossier as never })) as never);
+    const list = await screen.findByRole("list", { name: "Crew steps" });
+    expect(within(list).getByText("Research finished: nothing on the company's own pages could be checked.")).toBeInTheDocument();
+    expect(within(list).queryByText("Company dossier ready.")).not.toBeInTheDocument();
+  });
+
+  it("keeps saying the dossier is ready when it holds claims", async () => {
+    search = "tab=crew";
+    const steps = [{ step_key: "research", agent_role: "researcher", status: "done", due_at: null, error_code: null, todo: null, text: "Company dossier ready." }];
+    const claim = { text: "It builds ledgers.", topic: "product", sources: [{ url: "https://globex.example/a", quote: "We build ledgers.", retrieved_at: "2026-11-23T09:00:00Z" }] };
+    const dossier = { id: "d1", incomplete: false, claims: [claim], missing_topics: [], created_at: "2026-11-23T09:00:00Z" };
+    renderWithApi(<CampaignView id="c1" />, routes(detail({ steps: steps as never, dossier: dossier as never })) as never);
+    expect(await screen.findByText("Company dossier ready.")).toBeInTheDocument();
+  });
+});
+
+describe("Timeline: failed page reads", () => {
+  const fetchRow = (id: number, code: string, at = `2026-11-23T09:0${id}:00Z`) => ({
+    id, run_id: "r", seq: id, created_at: at, agent_role: "researcher", kind: "tool_call", action_type: null, status: "recorded",
+    summary: `Fetched a public page: ${code}.`, outcome_code: code === "ok" ? null : code, cost_usd: "0.000000", evidence_count: 0, checks: [], approval: null, decided_at: null, executed_at: null,
+  });
+
+  it("folds identical failed fetches into one row with a count and the reason in words, and lists each step inside it", async () => {
+    search = "tab=timeline";
+    const user = userEvent.setup();
+    const rows = [1, 2, 3, 4].map((id) => fetchRow(id, "redirect_off_allowlist"));
+    renderWithApi(<CampaignView id="c1" />, routes(detail(), { "GET /v1/control/recorder": ok(rows) }) as never);
+    const list = await screen.findByRole("list", { name: "Timeline, newest first" });
+    const summary = within(list).getByText("4 pages could not be read: the site sent the request to an address outside the company's site.");
+    expect(list).not.toHaveTextContent("redirect_off_allowlist");
+    await user.click(summary);
+    const inner = within(list).getByRole("list", { name: "The 4 steps, newest first" });
+    const links = within(inner).getAllByRole("link", { name: "Open this step in the recorder" });
+    expect(links).toHaveLength(4);
+    expect(links[0]).toHaveAttribute("href", "/control/recorder?campaign_id=c1&step=4");
+  });
+
+  it("keeps a lone failed fetch as its own row, in words, and does not fold different reasons together", async () => {
+    search = "tab=timeline";
+    const rows = [fetchRow(1, "not_found"), fetchRow(2, "robots"), fetchRow(3, "status_503"), fetchRow(4, "ok")];
+    renderWithApi(<CampaignView id="c1" />, routes(detail(), { "GET /v1/control/recorder": ok(rows) }) as never);
+    const list = await screen.findByRole("list", { name: "Timeline, newest first" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(list).toHaveTextContent("Read a public page.");
+    expect(list).toHaveTextContent("A public page could not be read: the site answered with the error 503.");
+    expect(list).toHaveTextContent("A public page could not be read: the site asks automated readers to stay away from it.");
+    expect(list).toHaveTextContent("A public page could not be read: the page was not found.");
+    expect(list).not.toHaveTextContent("status_503");
+  });
+
+  it("does not fold identical rows that other rows separate", async () => {
+    search = "tab=timeline";
+    const rows = [fetchRow(1, "timeout"), fetchRow(2, "ok"), fetchRow(3, "timeout")];
+    renderWithApi(<CampaignView id="c1" />, routes(detail(), { "GET /v1/control/recorder": ok(rows) }) as never);
+    const list = await screen.findByRole("list", { name: "Timeline, newest first" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+  });
+});
+
+describe("Campaign header: the one decision", () => {
+  const packet = { id: "pk1", job_id: 42, job_title: "Platform Engineer", company_name: "Globex Demo", status: "ready", tailored_resume_id: null, answers: [
+    { question_id: "why_role", question: "Why", status: "drafted", answer: "Because I build ledgers.", fact_ids: [], removed_sentences: 0 },
+    { question_id: "expected_pay", question: "Pay", status: "candidate_must_answer", answer: "", fact_ids: [], removed_sentences: 0 },
+  ], cover_note: "I would like to apply.", removed_sentences: 0, created_at: "2026-11-23T09:00:00Z" };
+  const waiting = () =>
+    routes(detail({ stage: "needs_you", packet: { id: "pk1", status: "ready", approval_id: "ap9", action_status: "awaiting_approval" } as never, pending_approvals: [{ id: "ap9", kind: "submit_application" }] as never }), {
+      "GET /v1/applications/packets/pk1": ok(packet),
+      "GET /v1/approvals/ap9": ok({ id: "ap9", status: "pending", payload: {}, payload_hash: "hash-9", editable_fields: [], expires_at: null }),
+    }) as never;
+
+  it("opens on the Packet tab when an approval waits, with Review and approve first and a plain sentence about the questions only the person answers", async () => {
+    search = "";
+    replace.mockClear();
+    renderWithApi(<CampaignView id="c1" />, waiting());
+    expect(await screen.findByText("Because I build ledgers.")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Packet" })).toHaveAttribute("aria-selected", "true");
+    const header = screen.getByRole("button", { name: "Review and approve" });
+    expect(header).toBeInTheDocument();
+    expect(screen.getByText("You answer this")).toBeInTheDocument();
+    expect(screen.getByText("You fill these in on the employer's form; OpenElip never answers pay, notice, start date or work authorisation for you.")).toBeInTheDocument();
+  });
+
+  it("moves focus to the approve controls when Review and approve is pressed", async () => {
+    search = "";
+    Element.prototype.scrollIntoView = vi.fn();
+    const user = userEvent.setup();
+    renderWithApi(<CampaignView id="c1" />, waiting());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve packet" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Review and approve" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve packet" })).toHaveFocus());
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("stays on the tab the address names, and Review and approve then asks for the Packet tab", async () => {
+    search = "tab=timeline";
+    replace.mockClear();
+    const user = userEvent.setup();
+    renderWithApi(<CampaignView id="c1" />, waiting());
+    expect(await screen.findByRole("tab", { name: "Timeline" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("button", { name: "Review and approve" }));
+    expect(replace).toHaveBeenCalledWith("/app/campaigns/c1?tab=packet", { scroll: false });
+  });
+
+  it("opens on the Timeline and offers no review button when nothing waits", async () => {
+    search = "";
+    renderWithApi(<CampaignView id="c1" />, routes() as never);
+    expect(await screen.findByRole("tab", { name: "Timeline" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("button", { name: "Review and approve" })).not.toBeInTheDocument();
+  });
 });

@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { meQuery } from "@/features/auth/queries";
+import { GetStarted } from "@/features/local/GetStarted";
 import { latestBriefQuery, todayQuery, whyNotQuery } from "@/features/matches/queries";
 import { TodayView } from "@/features/matches/TodayView";
 import { serverApi } from "@/lib/api/server";
@@ -40,7 +41,7 @@ export default async function TodayRoute({ searchParams }: Props) {
   return (
     <div className="container page">
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <TodayView />
+        <TodayView intro={process.env.APP_MODE === "local" ? <GetStarted /> : undefined} />
       </HydrationBoundary>
     </div>
   );

@@ -526,7 +526,7 @@ def test_the_prompts_say_the_job_text_is_data_and_that_nothing_may_be_invented()
 
 FIVE = {
     # task: (data class, model, output cap, timeout, input and output micro-dollars per million tokens)
-    "chat.turn": ("identified", "claude-sonnet-5-5", 2000, 45, (2_000_000, 10_000_000)),
+    "chat.turn": ("identified", "claude-sonnet-5-5", 6000, 45, (2_000_000, 10_000_000)),
     "record.propose": ("identified", "claude-haiku-5-5", 1500, 15, (100_000, 500_000)),
     "tailor.propose": ("de-identified", "claude-sonnet-5-5", 6000, 60, (2_000_000, 10_000_000)),
     "verify.entail": ("de-identified", "claude-haiku-5-5", 800, 20, (100_000, 500_000)),

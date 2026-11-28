@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
+import { fetchFailureClause } from "@/lib/labels";
 
 /** One row of the flight recorder list (API 3.16 as 07-05 built it). `checks` are the Guardian's verdicts, each with a reason code. */
 export type RecorderRow = {
@@ -48,7 +49,11 @@ export type RecorderEntry = {
   model_calls: { id: number; task: string; prompt_version: string; outcome: string; cost_microusd: number | null }[];
 };
 
-export const recorderKeys = { list: (campaignId: string) => ["recorder", "list", campaignId] as const, entry: (id: number) => ["recorder", "entry", id] as const };
+export const recorderKeys = {
+  list: (campaignId: string) => ["recorder", "list", campaignId] as const,
+  run: (runId: string) => ["recorder", "run", runId] as const,
+  entry: (id: number) => ["recorder", "entry", id] as const,
+};
 
 const PAGE = 200;
 
@@ -57,6 +62,15 @@ export function recorderQuery(api: Api, campaignId: string) {
     queryKey: recorderKeys.list(campaignId),
     queryFn: async ({ signal }) =>
       (await unwrap(api.GET("/v1/control/recorder", { params: { query: { campaign_id: campaignId, limit: PAGE } }, signal }))) as unknown as RecorderRow[],
+  });
+}
+
+/** One run's steps, from the run's own id (the Agent runs list opens this). */
+export function recorderRunQuery(api: Api, runId: string) {
+  return queryOptions({
+    queryKey: recorderKeys.run(runId),
+    queryFn: async ({ signal }) =>
+      (await unwrap(api.GET("/v1/control/recorder", { params: { query: { run_id: runId, limit: PAGE } }, signal }))) as unknown as RecorderRow[],
   });
 }
 
@@ -71,4 +85,20 @@ export function recorderEntryQuery(api: Api, id: number) {
 export function blockedReasonCode(row: Pick<RecorderRow, "status" | "outcome_code" | "checks">): string | null {
   if (row.status !== "blocked") return null;
   return row.outcome_code ?? row.checks.find((check) => !check.passed)?.reason ?? null;
+}
+
+const FETCH_SUMMARY = /^Fetched a public page: (.+)\.$/;
+
+/** The outcome of a public-page fetch row (`ok` or a failure code), or null for any other row. The summary carries it when outcome_code is empty. */
+export function fetchOutcome(row: Pick<RecorderRow, "kind" | "summary" | "outcome_code">): string | null {
+  if (row.kind !== "tool_call") return null;
+  const found = FETCH_SUMMARY.exec(row.summary);
+  return found === null ? null : (row.outcome_code ?? found[1]);
+}
+
+/** A row's summary in plain words: a page fetch says what happened to the page, not the code it ended with. Any other row is its own summary. */
+export function recordedSummary(row: Pick<RecorderRow, "kind" | "summary" | "outcome_code">): string {
+  const outcome = fetchOutcome(row);
+  if (outcome === null) return row.summary;
+  return outcome === "ok" ? "Read a public page." : `A public page could not be read: ${fetchFailureClause(outcome)}.`;
 }

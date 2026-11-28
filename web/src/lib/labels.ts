@@ -432,7 +432,40 @@ export const REASON_LABELS: Record<string, string> = {
   preview_changed: "The draft changed after you saw it; look at the new version before deciding.",
 };
 export const UNKNOWN_REASON = "This did not go ahead.";
-export const reasonText = (code: string | null): string => (code === null ? "" : (REASON_LABELS[code] ?? UNKNOWN_REASON));
+
+/**
+ * Why the Researcher could not read a public page, as a clause that fits after "could not be read:" (the codes the page fetcher
+ * records: backend campaigns/crew/research.py and research_loop.py). `status_404` and its kind are handled in `fetchFailureClause`.
+ */
+export const FETCH_FAILURE_LABELS: Record<string, string> = {
+  off_allowlist: "the page is outside the company's own site",
+  redirect_off_allowlist: "the site sent the request to an address outside the company's site",
+  robots: "the site asks automated readers to stay away from it",
+  not_found: "the page was not found",
+  timeout: "the page took too long to answer",
+  too_large: "the page is too large to read",
+  unreadable_type: "the page is not in a form that can be read as text",
+  duplicate: "the page had already been read",
+  invalid_url: "the address was not valid",
+};
+const FETCH_STATUS = /^status_(\d{3})$/;
+export const isFetchFailureCode = (code: string): boolean => code in FETCH_FAILURE_LABELS || FETCH_STATUS.test(code);
+/** The clause for a fetch failure code; a code nobody has named still reads as a plain sentence part, never as the raw code. */
+export function fetchFailureClause(code: string): string {
+  const status = FETCH_STATUS.exec(code);
+  if (status !== null) return `the site answered with the error ${status[1]}`;
+  return FETCH_FAILURE_LABELS[code] ?? "the page could not be opened";
+}
+
+export const reasonText = (code: string | null): string => {
+  if (code === null) return "";
+  if (code in REASON_LABELS) return REASON_LABELS[code];
+  if (isFetchFailureCode(code)) {
+    const clause = fetchFailureClause(code);
+    return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
+  }
+  return UNKNOWN_REASON;
+};
 
 export const SCAM_SIGNAL_LABELS: Record<string, string> = {
   fee_request: "It asks you to pay a fee or buy something.",

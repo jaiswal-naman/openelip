@@ -30,12 +30,12 @@ describe("opening the owner's session", () => {
     expect(await calls[0].clone().json()).toEqual({ timezone: "UTC" });
   });
 
-  it("goes to the setup page first when there is no model key, and still comes back to where it was going", async () => {
+  it("never stops at the setup page: with no model key it still goes where the person was going", async () => {
     renderWithApi(<LocalSession next="/jobs" />, {
       "POST /v1/auth/local": ok(me, 201),
       "GET /v1/local/status": ok(status(false)),
     });
-    await waitFor(() => expect(nav.reloadTo).toHaveBeenCalledWith("/setup?next=%2Fjobs"));
+    await waitFor(() => expect(nav.reloadTo).toHaveBeenCalledWith("/jobs"));
   });
 
   it("says why it could not, goes nowhere, and tries again when asked", async () => {

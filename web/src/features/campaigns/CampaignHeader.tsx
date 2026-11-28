@@ -79,7 +79,7 @@ function titleCells(campaign: CampaignDetail, record: PacketRecord | null): Titl
 }
 
 /** The campaign's page header: who and what, the stage, who drew, checked and approved, the cost against the budget, and the controls (CMP-07, GRD-07). */
-export function CampaignHeader({ campaign, applicationId }: { campaign: CampaignDetail; applicationId: string | null }) {
+export function CampaignHeader({ campaign, applicationId, onReview }: { campaign: CampaignDetail; applicationId: string | null; onReview?: () => void }) {
   const api = useApi();
   const control = useCampaignControl(campaign.id);
   const patch = usePatchCampaign(campaign.id);
@@ -89,6 +89,8 @@ export function CampaignHeader({ campaign, applicationId }: { campaign: Campaign
   const closed = campaign.stage === "closed";
   const paused = campaign.paused_at !== null;
   const next = !closed && campaign.pending_approvals.length === 0 ? campaign.next_step : null;
+  // The one decision on this campaign comes first: Review and approve is the primary action, Pause and Cancel step back
+  const review = !closed && onReview !== undefined && campaign.pending_approvals.length > 0;
 
   async function raiseAndResume() {
     try {
@@ -125,18 +127,23 @@ export function CampaignHeader({ campaign, applicationId }: { campaign: Campaign
         actions={
           !closed && (
             <>
+              {review && (
+                <Button variant="primary" size="sm" onPress={onReview}>
+                  Review and approve
+                </Button>
+              )}
               {paused ? (
                 campaign.pause_reason === "budget_exhausted" ? null : (
-                  <Button variant="primary" size="sm" isPending={control.resume.isPending} onPress={() => control.resume.mutate()}>
+                  <Button variant={review ? undefined : "primary"} size="sm" isPending={control.resume.isPending} onPress={() => control.resume.mutate()}>
                     {campaign.pause_reason === "scam_suspected" ? "Resume anyway" : "Resume"}
                   </Button>
                 )
               ) : (
-                <Button size="sm" isPending={control.pause.isPending} onPress={() => control.pause.mutate()}>
+                <Button variant={review ? "quiet" : undefined} size="sm" isPending={control.pause.isPending} onPress={() => control.pause.mutate()}>
                   Pause
                 </Button>
               )}
-              <CancelDialog campaignId={campaign.id} stage={campaign.stage} />
+              <CancelDialog campaignId={campaign.id} stage={campaign.stage} variant={review ? "quiet" : "secondary"} />
               {applicationId !== null && <RecordStatusMenu applicationId={applicationId} title={campaign.job.title} />}
             </>
           )

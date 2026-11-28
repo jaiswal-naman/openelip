@@ -17,9 +17,11 @@ ranking: every retrieved job is recorded withheld as not_scored and nothing is s
 that no passed evidence_faithfulness run has measured is called all the same (AI_SYSTEM 2.2).
 """
 
+import contextvars
 import logging
 import time
-from dataclasses import dataclass
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
@@ -28,8 +30,9 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
-from app.platform import db, log
-from app.platform.llm import AIDisabled, ProviderUnavailable, SchemaInvalid
+from app.ingest import api as ingest
+from app.platform import config, db, log
+from app.platform.llm import AIDisabled, ProviderUnavailable, SchemaInvalid, registry
 from app.profile import api as profile
 from app.trust import api as trust
 
@@ -38,6 +41,9 @@ from .retrieval import Candidate
 from .validator import Accepted, EvidenceRow, Rejected, validate
 
 SCORE_LIMIT = 40  # assumption (ARCHITECTURE 5.8): pairs scored per run, which is what bounds a run's spend
+# Verdict calls in flight at once. Each is one job's independent call, so a run of 40 takes about as long as 5 calls,
+# not 40. The fake provider hands its recordings out in call order, so with it the calls stay one at a time.
+SCORE_CONCURRENCY = 8
 DAILY_CAP = 5  # MAT-02: at most five shown per person and local date, across every run of the day
 TRIGGERS = ("nightly", "onboarding", "on_demand")
 CHECKER_DISAGREEMENT = "checker_disagreement"
@@ -355,16 +361,32 @@ def _answer(request: evidence.EvidenceRequest, user_id: UUID) -> Accepted | Reje
     return result
 
 
+def _concurrency() -> int:
+    try:
+        fake = registry.route(evidence.TASK, config.get()).adapter == "fake"
+    except AIDisabled:
+        return 1
+    return 1 if fake else SCORE_CONCURRENCY
+
+
 def _score(
     user_id: UUID, to_score: list[_ToScore], facts: list[dict[str, Any]], names: tuple[str, ...], may_score: bool
 ) -> _Scores:
     scores = _Scores({}, set())
-    if not may_score:
+    if not may_score or not to_score:
         return scores  # no model sees a person's facts before they agree (TRU-05), nor one nobody has measured
-    for item in to_score:
-        request = evidence.build_request(facts, item.requirements, description=item.description, names=names)
+    requests = [
+        evidence.build_request(facts, item.requirements, description=item.description, names=names) for item in to_score
+    ]
+    # The calls run together; their answers are read back in pre-rank order, so the outcome is the one a run that made
+    # them one by one would reach. The model ledger's role is a context variable, so each thread gets a copy.
+    with ThreadPoolExecutor(max_workers=min(_concurrency(), len(requests))) as pool:
+        futures: list[Future[Accepted | Rejected]] = [
+            pool.submit(contextvars.copy_context().run, _answer, request, user_id) for request in requests
+        ]
+    for item, future in zip(to_score, futures, strict=True):
         try:
-            outcome = _answer(request, user_id)
+            outcome = future.result()
         except AIDisabled:
             break  # nothing is configured, nothing was sent, and no later job can be scored either
         except SchemaInvalid:
@@ -375,6 +397,19 @@ def _score(
         else:
             scores.rejected.add(item.job.job_id)
     return scores
+
+
+def _read_missing(user_id: UUID, prepared: _Prepared, limit: int, now: datetime) -> _Prepared:
+    """The best-ranked jobs that no model has read are read now, several at once, so they are scored in this run instead
+    of waiting for the index sweep to reach them (a first run on a fresh install would otherwise find almost nothing to
+    score). Only within the run's own limit, so it adds at most `limit` reads to its spend."""
+    have = {item.job.job_id for item in prepared.to_score}
+    ranked = _prerank(prepared.retrieved, prepared.preferences, now)
+    missing = [(job.job_id, job.content_version) for job in ranked[:limit] if job.job_id not in have]
+    if not missing or ingest.extract_now(missing) == 0:
+        return prepared
+    with db.transaction(user_id=user_id, role="match") as conn:
+        return replace(prepared, to_score=_to_score(conn, ranked, limit))
 
 
 # ---- 4: decide and write -------------------------------------------------------------------------------------------
@@ -643,6 +678,8 @@ def run(user_id: UUID, *, trigger: str, local_date: date | None = None, score_li
     if isinstance(prepared, RunResult):
         return prepared  # a nightly run already done for this date
     try:
+        if may_score:
+            prepared = _read_missing(user_id, prepared, score_limit, now)
         names = (display_name,) if display_name else ()
         scores = _score(user_id, prepared.to_score, prepared.facts, names, may_score)
         result = _write(user_id, day, prepared, scores, now)

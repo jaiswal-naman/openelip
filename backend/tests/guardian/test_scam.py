@@ -99,3 +99,23 @@ def test_a_long_sentence_is_quoted_in_part_and_an_empty_posting_has_no_signal():
     quote = scam.signals(long)[0].quote
     assert len(quote) <= scam.MAX_QUOTE and quote.endswith("…")
     assert scam.signals("") == [] and scam.signals("   \n ") == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        # Airbnb's posting, 28 November 2026: this paused a real campaign as a scam
+        "We’ll also never ask you to pay a fee, send money, deposit or cash a check, or purchase work-related "
+        "equipment (such as a company laptop) during the interview process.",
+        "We will not ask for your passport or bank details before an offer is made, so please do not send them.",
+        "Our recruiters never contact candidates on WhatsApp or Telegram.",
+        "We don't charge an application fee.",
+    ],
+)
+def test_an_employers_warning_against_scams_is_not_a_signal(sentence: str) -> None:
+    assert scam.signals(sentence) == []
+
+
+def test_a_request_beside_a_warning_is_still_caught() -> None:
+    text = "We will never ask for money by text. Please pay the training fee of USD 50 before your interview."
+    assert [signal.kind for signal in scam.signals(text)] == ["fee_request"]

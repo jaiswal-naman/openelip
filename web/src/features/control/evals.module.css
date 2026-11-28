@@ -1,0 +1,30 @@
+/* The scoreboard: hairline tables (ledger.module.css), a quiet second line in a cell, and the section gap. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+.sub {
+  display: block;
+  margin-block-start: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.figure {
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.sha {
+  overflow-wrap: anywhere;
+}

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
 import { INDEPENDENCE_STATEMENT, PRODUCT_NAME } from "@/lib/product";
-import { fail, renderWithApi } from "@/test/render";
+import { fail, ok, renderWithApi } from "@/test/render";
 import { SiteFooter } from "./SiteFooter";
 import { RegisterNav } from "./RegisterNav";
 import { SiteHeader } from "./SiteHeader";
@@ -69,6 +69,21 @@ describe("SiteHeader", () => {
   it("in local mode the product name opens Today, since there is no signed-out home to go back to", () => {
     renderWithApi(<RegisterNav local />, signedOut);
     expect(screen.getByRole("link", { name: `${PRODUCT_NAME} home` })).toHaveAttribute("href", "/app/today");
+  });
+
+  it("lists the Agent first in the Agents group, and Ask the agent opens the same page", async () => {
+    const me = { id: "5c9d1e3f-4a6b-4c8d-8e2f-a3b4c5d6e780", email: "reader@example.test", timezone: "UTC", created_at: "2026-11-22T00:00:00Z" };
+    renderWithApi(<RegisterNav local={false} />, { "GET /v1/me": ok(me) });
+    const agents = within(await screen.findByRole("list", { name: "Agents" }));
+    expect(agents.getAllByRole("link").map((link) => link.textContent)).toEqual(["Agent", "Agent runs", "Flight recorder"]);
+    expect(agents.getByRole("link", { name: "Agent" })).toHaveAttribute("href", "/app/agent");
+    expect(screen.getByRole("link", { name: "Ask the agent" })).toHaveAttribute("href", "/app/agent");
+  });
+
+  it("offers Ask the agent to nobody who is signed out", async () => {
+    renderWithApi(<RegisterNav local={false} />, signedOut);
+    await screen.findByRole("link", { name: "Jobs" });
+    expect(screen.queryByRole("link", { name: "Ask the agent" })).not.toBeInTheDocument();
   });
 
   it("starts with a skip link to the main content", () => {

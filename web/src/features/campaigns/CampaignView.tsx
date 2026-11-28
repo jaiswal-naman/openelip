@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { ErrorState } from "@/components/ui/States";
 import { applicationsQuery } from "@/features/applications/queries";
@@ -46,6 +46,19 @@ export function CampaignView({ id }: { id: string }) {
   const path = usePathname();
   const params = useSearchParams();
   const [pollUntil, setPollUntil] = useState(0);
+  // The tab a first visit lands on is chosen once, so approving does not move the person off the tab they are reading
+  const [landing, setLanding] = useState<TabId | null>(null);
+  // "Review and approve": once its tab has opened, scroll to the approve controls and focus them (then stop looking)
+  const reviewing = useRef(false);
+  const [, askedAgain] = useState(0); // a state change to render again when the tab is already the right one
+  useEffect(() => {
+    if (!reviewing.current) return;
+    const target = document.querySelector<HTMLElement>("[data-approve-target]");
+    if (target === null) return; // the tab is still opening: this runs again when the page changes
+    reviewing.current = false;
+    target.scrollIntoView({ block: "center" });
+    (target.querySelector<HTMLElement>("button:not([disabled])") ?? target).focus();
+  });
   const campaign = useQuery(campaignQuery(api, id, () => pollInterval(pollUntil)));
   const applications = useQuery(applicationsQuery(api));
 
@@ -61,7 +74,6 @@ export function CampaignView({ id }: { id: string }) {
   const offsetMs = serverOffsetMs(data.server_time, campaign.dataUpdatedAt);
   const tabs = TABS.filter((tab) => !data.from_introduction || (tab.id !== "packet" && tab.id !== "follow-ups"));
   const asked = params.get("tab");
-  const selected: TabId = tabs.find((tab) => tab.id === asked)?.id ?? tabs[0].id;
   const applicationId = (applications.data ?? []).find((item) => item.job_id === data.job.id)?.id ?? null;
   const approvedNow = () => setPollUntil(Date.now() + APPROVAL_POLL_LIMIT_MS);
 
@@ -71,9 +83,18 @@ export function CampaignView({ id }: { id: string }) {
     router.replace(`${path}?${next.toString()}`, { scroll: false });
   }
 
-  // What waits for the person, for the crew panel's footer: the first approval, and the tab where it is answered
+  // What waits for the person, for the header and the crew panel's footer: the first approval, and the tab where it is answered
   const waitingApproval = data.pending_approvals[0];
   const waitingTab = waitingApproval === undefined ? undefined : tabs.find((tab) => tab.id === (waitingApproval.kind === "submit_application" ? "packet" : waitingApproval.kind === "send_follow_up" ? "follow-ups" : ""));
+  // With an approval waiting the page opens on where it is answered, unless the address names another tab
+  if (landing === null) setLanding(waitingTab?.id ?? tabs[0].id);
+  const selected: TabId = tabs.find((tab) => tab.id === asked)?.id ?? landing ?? waitingTab?.id ?? tabs[0].id;
+  function review() {
+    if (waitingTab === undefined) return;
+    reviewing.current = true;
+    if (selected !== waitingTab.id) select(waitingTab.id);
+    askedAgain((count) => count + 1);
+  }
   const waiting =
     waitingApproval === undefined || waitingTab === undefined
       ? null
@@ -85,7 +106,7 @@ export function CampaignView({ id }: { id: string }) {
 
   return (
     <div className={styles.page}>
-      <CampaignHeader campaign={data} applicationId={applicationId} />
+      <CampaignHeader campaign={data} applicationId={applicationId} onReview={waitingTab === undefined ? undefined : review} />
       <Tabs selectedKey={selected} onSelectionChange={(key) => select(String(key) as TabId)}>
         <TabList aria-label="Campaign" className={styles.tabList}>
           {tabs.map((tab) => (
@@ -104,7 +125,7 @@ export function CampaignView({ id }: { id: string }) {
           <DossierTab dossier={data.dossier} />
         </TabPanel>
         <TabPanel id="crew" className={styles.panel}>
-          <CrewTab steps={data.steps} waiting={waiting} />
+          <CrewTab steps={data.steps} waiting={waiting} dossierEmpty={data.dossier !== null && data.dossier.claims.length === 0} />
         </TabPanel>
         <TabPanel id="prep" className={styles.panel}>
           <PrepTab prep={data.prep} />

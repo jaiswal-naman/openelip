@@ -169,7 +169,7 @@
 }
 
 /* "Ask the agent" fills the column: it is the sidebar's one standing action */
-.ask > button {
+.ask > a {
   width: 100%;
 }
 

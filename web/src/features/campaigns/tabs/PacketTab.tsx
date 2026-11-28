@@ -96,6 +96,11 @@ export function PacketTab({ campaign, applicationId, onApproved }: { campaign: C
               );
             })}
           </ul>
+          {data.answers.some((answer) => answer.status !== "drafted") && (
+            <p className="t-small">
+              You fill these in on the employer&apos;s form; OpenElip never answers pay, notice, start date or work authorisation for you.
+            </p>
+          )}
           <p className="t-small">
             {data.removed_sentences === 1
               ? "1 drafted sentence was removed because your record does not support it."

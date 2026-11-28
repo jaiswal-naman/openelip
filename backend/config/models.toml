@@ -228,7 +228,9 @@ model = "recorded"
 [tasks."chat.turn"]
 description = "Takes one step of a chat with a candidate about their record and matches: a few read tool calls, or the reply."
 data_class = "identified"
-max_tokens = 2000       # AI_SYSTEM 2.2 (assumption), per turn
+# 6000, not 2000: a reasoning model counts its reasoning in this cap, and at 2000 gpt-6.2-sol often spent it all and
+# answered nothing (live chat, 28 November 2026). The answer itself stays short; the cap only bounds the worst turn.
+max_tokens = 6000       # AI_SYSTEM 2.2 (assumption), per turn
 timeout_seconds = 45    # AI_SYSTEM 2.2 (assumption), per message
 
 [tasks."chat.turn".models.anthropic]
@@ -242,6 +244,8 @@ model = "gpt-6.2-sol"
 input_usd_per_mtok = 2.00
 output_usd_per_mtok = 10.00
 price_checked_at = 2026-11-28
+# Accepted by the API on 28 November 2026 (live chat turns answered in 8 to 9 seconds with it, about 25 at the default).
+reasoning_effort = "low"
 
 # Record-change proposals from the candidate's own message (AI_SYSTEM 4.8): identified data.
 [tasks."record.propose"]

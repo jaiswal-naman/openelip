@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { clockTime, useServerNow } from "@/features/campaigns/time";
-import { useUndo } from "@/features/campaigns/queries";
+import { type PendingApproval, useUndo } from "@/features/campaigns/queries";
 import { messageFor } from "@/lib/labels";
 import { ApiFailure } from "@/lib/api/errors";
 import { useViewer } from "@/lib/viewer";
@@ -23,6 +23,37 @@ export function matchDecisions(decisions: BriefData["decisions"]): Extract<Decis
 /** The `approval` and `activity` items of a brief (07-06): what waits for the candidate and what the agents did. */
 export function campaignItems(decisions: BriefData["decisions"]): CampaignItem[] {
   return decisions.filter((decision): decision is CampaignItem => decision.kind === "approval" || decision.kind === "activity");
+}
+
+const TAB_OF_KIND: Record<string, string> = { submit_application: "packet", send_follow_up: "follow-ups" };
+const WAITING_TEXT: Record<string, string> = {
+  submit_application: "your application packet is ready for review.",
+  send_follow_up: "a follow-up is waiting for your approval.",
+};
+
+/**
+ * The brief's campaign items plus every approval that waits right now (`GET /v1/approvals?status=pending`), each approval once:
+ * the brief's own line wins when both name the same approval id. On a first day there is no brief, and the live list alone
+ * makes the items. `companies` maps a campaign id to the company, so a line can name it as the brief's lines do.
+ */
+export function withPendingApprovals(items: CampaignItem[], pending: PendingApproval[], companies: ReadonlyMap<string, string> = new Map()): CampaignItem[] {
+  const known = new Set(items.flatMap((item) => (item.kind === "approval" && item.approval_id ? [item.approval_id] : [])));
+  const live = pending
+    .filter((approval) => approval.status === "pending" && approval.campaign_id !== null && !known.has(approval.id))
+    .map((approval): CampaignItem => {
+      const company = companies.get(approval.campaign_id as string);
+      const sentence = WAITING_TEXT[approval.kind] ?? "something is waiting for your approval.";
+      const tab = TAB_OF_KIND[approval.kind];
+      return {
+        kind: "approval",
+        campaign_id: approval.campaign_id as string,
+        text: company === undefined ? `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}` : `${company}: ${sentence}`,
+        link: `/app/campaigns/${approval.campaign_id}${tab === undefined ? "" : `?tab=${tab}`}`,
+        status: "pending",
+        approval_id: approval.id,
+      };
+    });
+  return [...items, ...live];
 }
 
 function Receipt({ item }: { item: Undoable }) {

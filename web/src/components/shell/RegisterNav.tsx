@@ -6,16 +6,20 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { useMe } from "@/features/auth/queries";
-import { ChatOpener } from "@/features/chat/ChatOpener";
 import { localStatusQuery } from "@/features/local/queries";
 import { useApi } from "@/lib/api/context";
 import { PRODUCT_NAME } from "@/lib/product";
+import { LinkButton } from "../ui/LinkButton";
 import {
+  ActivityIcon,
+  BotIcon,
   BrandMark,
   BriefcaseIcon,
   CalendarIcon,
   ClipboardListIcon,
   FileTextIcon,
+  FlaskIcon,
+  HistoryIcon,
   MenuIcon,
   MessageSquareIcon,
   ReceiptIcon,
@@ -115,6 +119,17 @@ export function RegisterNav({ local }: { local: boolean }) {
                   Your record
                 </NavLink>
               </Group>
+              <Group label="Agents">
+                <NavLink href="/app/agent" icon={<BotIcon />}>
+                  Agent
+                </NavLink>
+                <NavLink href="/control/runs" icon={<ActivityIcon />}>
+                  Agent runs
+                </NavLink>
+                <NavLink href="/control/recorder" icon={<HistoryIcon />}>
+                  Flight recorder
+                </NavLink>
+              </Group>
               {hiring && (
                 <Group label="Hiring">
                   <NavLink href="/hire/roles" icon={<ClipboardListIcon />}>
@@ -131,6 +146,9 @@ export function RegisterNav({ local }: { local: boolean }) {
               <Group label="Control">
                 <NavLink href="/control/costs" icon={<ReceiptIcon />}>
                   Costs
+                </NavLink>
+                <NavLink href="/control/evals" icon={<FlaskIcon />}>
+                  Evals
                 </NavLink>
                 <NavLink href="/trust" icon={<ShieldCheckIcon />}>
                   Trust
@@ -152,9 +170,13 @@ export function RegisterNav({ local }: { local: boolean }) {
           )}
         </nav>
         <div className={styles.foot}>
-          <div className={styles.ask}>
-            <ChatOpener />
-          </div>
+          {signedIn && (
+            <div className={styles.ask}>
+              <LinkButton href="/app/agent" size="sm">
+                Ask the agent
+              </LinkButton>
+            </div>
+          )}
           {local && signedIn && <ModelCell />}
           <div className={styles.tools}>
             <ThemeToggle />
