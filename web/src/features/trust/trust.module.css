@@ -1,52 +1,486 @@
-/* The trust page: a ledger of who receives data, in plain words, and the one statement of what deletion cannot reach. Tokens only. */
+/*
+ * The Trust page (design 25-trust): the "Where data goes" diagram beside two stat tiles and the deletion note, then one tab
+ * per outside service. Values from the screen's helmet <style>; colours from tokens.css only, so dark mode needs nothing extra.
+ */
 
-.region {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
+  gap: 16px;
+  margin-top: var(--sp-20);
 }
 
-.name {
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-section);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
 }
 
-.kind {
+.panelTitle small {
   display: block;
+  margin-top: 2px;
   color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.trow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(250px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.side > dl {
+  grid-template-columns: 1fr 1fr;
+}
+
+.note {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--chip-line);
+  border-radius: 16px;
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.note > .icon {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.lnk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
   font-weight: 500;
+  text-decoration: none;
+}
+
+.lnk svg {
+  width: 13px;
+  height: 13px;
+}
+
+.lnk:hover {
+  color: var(--accent-hover);
+}
+
+.icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- the diagram ---- */
+.flow {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.fA {
+  stroke: var(--accent-strong);
+}
+
+.fB {
+  stroke: var(--faint);
+}
+
+.pa {
+  fill: var(--accent-soft);
+}
+
+.paT {
+  fill: var(--accent-strong);
+}
+
+.pb {
+  fill: var(--surface-2);
+}
+
+.pbT {
+  fill: var(--nav-icon);
+}
+
+.srv {
+  fill: var(--primary);
+}
+
+.srvS {
+  stroke: var(--on-primary);
+}
+
+.srvT {
+  fill: var(--on-primary);
+}
+
+.nd {
+  fill: var(--surface-solid);
+  stroke: var(--badge-line);
+}
+
+.ndI {
+  stroke: var(--text);
+}
+
+.ndM {
+  stroke: var(--accent-strong);
+}
+
+.ndDot {
+  fill: var(--faint);
+}
+
+.nt {
+  fill: var(--text);
+}
+
+.ns {
+  fill: var(--muted);
+}
+
+/* ---- the service tabs (.ptabs / .ptab) ---- */
+.ptabh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ptabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 2px rgb(11 16 32 / 0.04);
+}
+
+.ptab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ptab:hover {
+  background: var(--nav-hover);
+}
+
+.ptab[data-on] {
+  background: var(--seg-on);
+  box-shadow: var(--seg-on-shadow);
+}
+
+.ptab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.ptab em {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.lg {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+}
+
+.lg .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.7;
+}
+
+.svcPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 26px;
+  align-items: start;
+}
+
+.pgrid.two {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 2fr);
+}
+
+.pcol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ch {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.tx {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .tasks {
-  display: block;
-  margin-top: var(--sp-4);
-  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* What deletion cannot reach: a hairline note under the ledger, not a box */
-.statement {
-  max-width: var(--measure);
-  padding-block-start: var(--sp-12);
-  border-block-start: 1px solid var(--line);
+.tasks[data-all] {
+  max-height: 330px;
+  padding-right: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tasks[data-all]:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.task:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.task code {
+  max-width: 100%;
+  padding: 1px 8px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.more {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ghost);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--ghost-hover);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.si {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.si:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.si > .icon {
+  margin-top: 2px;
+  color: var(--faint);
+}
+
+.grow {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+
+.th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.terms dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.terms dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.terms dd {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .skeleton {
-  height: 8rem;
-  border-block-start: 1px solid var(--line);
+  height: 14rem;
+  margin-top: var(--sp-20);
+  border-radius: var(--r-panel);
   background: var(--surface-2);
 }
 
-/* The name and the data sent keep a width of their own, so a long purpose never squeezes them into a column of letters */
-@media (min-width: 40rem) {
-  .table {
-    table-layout: fixed;
+@media (max-width: 1100px) {
+  .pgrid {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .table th:nth-child(1) {
-    width: 14rem;
+  .tcol {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .trow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .pgrid,
+  .pgrid.two {
+    grid-template-columns: 1fr;
   }
 
-  .table th:nth-child(3) {
-    width: 20rem;
+  .ptabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .ptab {
+    flex: none;
+  }
+
+  .panel {
+    padding: 16px;
   }
 }
