@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft for review |
-| Date | 2026-11-22 |
+| Status | Draft for review; sections 2.3, 3, 5 and 8 describe the interface redesign as built (2026-11-29) |
+| Date | 2026-11-22, updated 2026-11-29 |
 | Scope | The web app in `web/`: information architecture, every screen, interaction patterns, design system, content rules, accessibility, responsive behaviour, front-end architecture, budgets, testing and requirement traceability |
 | Not in scope | Endpoint contracts (`API.md`), tables (`DATA_MODEL.md`), agent internals (`AI_SYSTEM.md`), backend flows (`ARCHITECTURE.md`) |
 | Binding inputs | `OVERVIEW.md` (routes, entities, API groups, invariants), `REQUIREMENTS.md` (v1 ids), the design review (final vocabulary, routes and resolutions; it wins where this document once differed) |
@@ -17,13 +17,13 @@ OpenElip is a working name. The interface reads the product name from one consta
 | Area | Decision | Why, in one line |
 |---|---|---|
 | Framework | Next.js 16.4 App Router, React 19.3, TypeScript strict | Fixed by OVERVIEW.md; current stable lines verified below |
-| Styling | CSS Modules plus one global `tokens.css` of custom properties | The visual reference in earlier design notes (not published) is already written as CSS variables; zero added dependencies |
+| Styling | CSS Modules plus one global `tokens.css` of custom properties: the frosted-glass system of the owner's approved redesign, light and a black-and-silver dark (section 5) | The design's values port directly to CSS variables; zero added dependencies |
 | Component primitives | React Aria Components | Accessible table, grid list, menu, dialog, radio group and tabs from one library |
 | Server state | TanStack Query v5 on the client; Server Components for first paint | Cache, invalidation from live events, optimistic updates with rollback |
 | API client | `openapi-typescript` types plus `openapi-fetch`, generated from the FastAPI schema | Typed calls with no hand-written client |
 | Forms | React 19 `<form action>` with `useActionState`, native constraint validation, server errors mapped to fields | The API (Pydantic) is the single source of validation truth |
 | Live updates | One native `EventSource` per tab on the per-user stream, plus one per chat reply; events update or invalidate queries | The browser's built-in client sends the session cookie and resumes after a drop |
-| Charts, diffs, icons | Hand-written SVG bars, a small word-level diff, vendored SVG icons | Each is under a hundred lines; no library earns its weight |
+| Charts, diffs, icons | Hand-written SVG charts in `components/charts` (segment meter, donut, ring, share bar, bar chart), a small word-level diff, the design's own line icons plus vendored Lucide icons | Each is under a hundred lines; no library earns its weight |
 | Tests | Vitest and Testing Library, Playwright, `@axe-core/playwright`, Playwright screenshots | One end-to-end tool for flows, accessibility and visual regression |
 
 ---
@@ -80,17 +80,22 @@ The route list is the one in OVERVIEW.md, as updated by the design review. Five 
 | `/unsubscribe` | Public | One-click brief unsubscribe from an email link | BRF-03 |
 | `/onboarding` | Candidate | AI processing consent, resume upload, fact confirmation, constraints, preferences, time zone, first matches | TRU-05, REC-01 to REC-04, REC-06, REC-07 |
 | `/app/today` | Candidate | Morning brief: decisions, introductions, what was done, today's matches, "why not" tab | BRF-01, BRF-02, MAT-02, MAT-06, MAT-07, HIR-04, TWN-02 |
-| `/app/matches/[id]` | Candidate | Requirement evidence table with highlight, save, dismiss, start campaign | MAT-03 to MAT-05, MAT-07, MAT-08, CMP-01 |
+| `/app/matches/[id]` | Candidate | Overview, evidence, job text and constraints tabs; save, dismiss and undo, start campaign | MAT-03 to MAT-05, MAT-07, MAT-08, CMP-01 |
 | `/app/matches/[id]/tailor` | Candidate | Tailoring diff review and export | TLR-01 to TLR-03 |
 | `/app/campaigns` | Candidate | Campaign board | CMP-01, CMP-07, APP-01 |
 | `/app/campaigns/[id]` | Candidate | Timeline, packet, dossier, crew, prep, follow-ups, pause and cancel | CMP-02 to CMP-05, CMP-07, APP-02, GRD-04 to GRD-07 |
 | `/app/record` | Candidate | One-page record with change log | REC-02 to REC-05, CHT-03 |
-| `/app/twin` | Candidate | Twin topics, questions waiting for the candidate, every question and answer | TWN-02 to TWN-04 |
+| `/app/twin` (not built) | Candidate | Twin topics, questions waiting for the candidate, every question and answer | TWN-02 to TWN-04 |
 | `/app/settings` | Candidate | Autonomy dial, brief, introductions and blocked employers, agent tokens, privacy, theme | GRD-01, BRF-03, HIR-07, NET-01, NET-03, TRU-01 to TRU-03, TRU-05, UI-03 |
+| `/app/settings/deleted` | Candidate | Confirmation after account deletion; no session needed | TRU-02 |
+| `/app/agent` | Candidate | Ask the agent, with sources; `?q=` sends a first question (section 3.11) | CHT-01 to CHT-04 |
+| `/setup` | Local mode | Choose the model provider and save the key (section 3.2) | PLT-05 |
+| `/local-session` | Local mode | Opens the owner's session with no sign-in (section 3.1) | PLT-02 |
+| `/hire/roles/new` | Hiring desk | Start a role: title and description, saved as a draft | HIR-02 |
 | `/hire/roles` | Hiring desk | Roles list, organization setup when none exists | HIR-01, HIR-02, HIR-06 |
 | `/hire/roles/[id]` | Hiring desk | Role intake, confirmed requirements, pay range, anonymous preview, publish and close | HIR-02, HIR-03 |
 | `/hire/shortlist/[roleId]` | Hiring desk | Candidates who accepted, with the shared preview; answer each | HIR-05, HIR-06, HIR-08, TWN-01 |
-| `/hire/conversations` | Hiring desk | Ask a candidate's Twin | TWN-01, TWN-02 |
+| `/hire/conversations` (not built) | Hiring desk | Ask a candidate's Twin | TWN-01, TWN-02 |
 | `/hire/answers` | Hiring desk | Answer clock | HIR-06 |
 | `/hire/team` | Hiring desk | Create organization, members, organization agent tokens | HIR-01, NET-01, NET-02 |
 | `/control/runs` | Mission control | The person's own agent runs, including the nightly match run | GRD-06, GRD-02 |
@@ -98,32 +103,60 @@ The route list is the one in OVERVIEW.md, as updated by the design review. Five 
 | `/control/evals` | Mission control | Scoreboard of recorded eval runs only, for any signed-in user | EVL-01 to EVL-05 |
 | `/control/costs` | Mission control | The person's own model cost per campaign and per month | GRD-05, PLT-04 |
 
-State that belongs in the URL instead of a new route: the "why not" view (`/app/today?view=why-not`), the open decision or introduction (`/app/today?decision=<id>`, so an email link can open it), settings sections (`/app/settings?section=privacy`), recorder filters (`/control/recorder?campaign=<id>&step=<id>`), job search query and filters, board filters, and the selected evidence row (`/app/matches/[id]?req=<id>`), the selected requirement on a job page (`/jobs/[id]?req=<ordinal>`).
+State that belongs in the URL instead of a new route, as built: Today's views (`/app/today?view=decisions|matches|why-not`, `&date=`, `&sort=fit`) and the open decision or introduction (`?decision=<id>`, so an email link can open it); onboarding's step (`/onboarding?step=…&doc=…&kind=…`); match tabs and the selected requirement (`/app/matches/[id]?tab=evidence|job|constraints&req=<id>`); job tabs and requirement (`/jobs/[id]?tab=desc|facts&req=<ordinal>`); job search (`/jobs?q=&country=&remote=&source=`); the board's view and closed toggle (`/app/campaigns?view=list&closed=1`); campaign tabs (`/app/campaigns/[id]?tab=timeline|packet|dossier|crew|prep|follow-ups`); record tabs (`/app/record?tab=…`); settings sections (`/app/settings?section=ai|brief|intro|auto|export|delete`, or `#s-<id>`); the recorder (`/control/recorder?campaign_id=|run_id=&step=`); costs (`/control/costs?by=&model=`); evals (`/control/evals?tab=gold|wind&suite=`). Default values are left out of the address.
 
 ### 2.3 Navigation model
 
-**Desktop (1024 px and wider).** A left rail, 220 px wide, holds the current surface's sections, a surface switcher at the top (Candidate app and Mission control for everyone, Hiring desk for organization members), and the account menu at the bottom. The candidate rail shows a count beside Today when decisions are waiting. An "Ask" button at the bottom of the candidate rail opens the chat panel on the right.
+As built in the interface redesign of 2026-11-29 (`web/src/components/shell/`). Breakpoint: 64rem (1024 px at a 16 px root).
 
-**Tablet (640 to 1023 px).** The rail collapses to 64 px icons with visible text labels underneath (labels are never hidden behind hover).
+**Desktop (64rem and wider).** One frosted window (section 5.1) holds a sidebar 228 px wide (`--register-w`) and the main panel. The sidebar stays in view while the page scrolls. From the top:
 
-**Phone (below 640 px).** A bottom bar with the surface's sections. The candidate app has exactly five (Today, Campaigns, Record, Twin, Settings), the hiring desk four plus Team in the account menu, mission control four. Chat opens from a floating button above the bar on candidate screens and takes the full screen as a sheet.
+1. The brand (mark and `PRODUCT_NAME`), linking to `/app/today` in local mode and to `/` in server mode.
+2. **Search ⌘K**, a button that opens the command bar (section 3.26). Signed in only.
+3. Four groups, each with a small uppercase label. The hiring group appears for organization members, and always in local mode.
+
+| Group | Items (route) |
+|---|---|
+| Job search | Today (`/app/today`, with a red count of pending approvals when above zero), Applications (`/app/campaigns`), Jobs (`/jobs`), Your record (`/app/record`) |
+| Agents | Agent (`/app/agent`), Agent runs (`/control/runs`, with a live dot while a run is `running`), Flight recorder (`/control/recorder`) |
+| Hiring | Roles (`/hire/roles`), Answers (`/hire/answers`), Team (`/hire/team`) |
+| Control | Costs (`/control/costs`), Evals (`/control/evals`), Trust (`/trust`), Settings (`/app/settings`) |
+
+Signed out, the sidebar lists only Jobs and Trust.
+
+4. At the foot: the **theme switch** (a moon and "Dark mode" in light, a sun and "Light mode" in dark, and a small two-state switch; section 5.2); in local mode the **Model key** cell (`openai ···a1b2` with a live dot when a key is set, "Not set. Add one" otherwise, linking to `/setup`); in server mode the account menu.
+
+The Today count and the live dot come from `GET /v1/approvals?status=pending` and `GET /v1/control/runs?status=running&limit=1` (refetched every 30 s). The active item carries `aria-current="page"`.
+
+**Phone and tablet (below 64rem).** There is no window and no sidebar:
+
+- A **header** with the brand and round icon buttons: the theme button (moon or sun, "Switch to dark mode" / "Switch to light mode"), Agent runs (with the live dot), Settings, and **Menu**, which unfolds the whole sidebar list (search, groups, theme switch, model key) under the header. Escape closes it and returns focus to Menu; following a link closes it.
+- The page in **one frosted sheet** (radius 24 px).
+- A fixed **bottom tab bar** with four items: Today, Applications, Jobs, Record. Everything else is under Menu.
 
 ```
-Desktop shell (candidate)
-+--------------------+-----------------------------------------------+
-| [OpenElip]  v      |  Page title                      (o) Live     |
-|  Candidate app     |-----------------------------------------------|
-|--------------------|                                               |
-|  Today         (4) |                                               |
-|  Campaigns         |              page content                     |
-|  Record            |                                               |
-|  Twin          (1) |                                               |
-|  Settings          |                                               |
-|                    |                                               |
-|  [ Ask the agent ] |                                               |
-|  Account / theme   |                                               |
-+--------------------+-----------------------------------------------+
+Desktop                                              Phone (below 64rem)
++--------------------------------------------------+ +----------------------+
+| page gradient, drifting glows, grain             | | [mark] OpenElip  (o)=|
+|  +---------------------------------------------+ | |----------------------|
+|  | OpenElip     |                              | | | +------------------+ |
+|  | [Search  ⌘K] |   main panel (radius 20)     | | | | one frosted sheet| |
+|  | JOB SEARCH   |   centred column, 1040 px    | | | |                  | |
+|  |  Today    (2)|   (820 px on Home and        | | | |                  | |
+|  |  Applications|    onboarding)               | | | +------------------+ |
+|  |  Jobs        |                              | | |----------------------|
+|  |  Your record |                              | | | Today Appl Jobs Rec  |
+|  | AGENTS ...   |                              | | +----------------------+
+|  | CONTROL ...  |                              | |
+|  | (moon) Dark mode    [ o]                     | |
+|  | Model key openai ···a1b2                     | |
+|  +---------------------------------------------+ |
++--------------------------------------------------+
 ```
+
+The footer line "Independent open-source project. Not affiliated with Elip." sits under every page; Today writes its own line, which also says where its answers come from.
+
+The design's surface switcher, the floating Ask button and the five-item phone bar of the first draft of this section were not built: the sidebar groups replace the switcher, asking lives on Today's compose box, on `/app/agent` and in the command bar, and the phone bar follows the design's four items.
 
 ### 2.4 Role-based entry
 
@@ -136,7 +169,7 @@ flowchart TD
   C -- no --> O["/onboarding"]
 ```
 
-Every account is a candidate, so the candidate app and mission control are always available; the hiring desk appears for organization members. An organization member who never intends to job-hunt is not pushed through onboarding: the candidate app shows onboarding only when they open it. The surface switcher remembers the last surface per browser. Deep links always win over the default: a link to `/hire/answers` from an email lands there after sign-in.
+Every account is a candidate, so the candidate app and mission control are always available; the hiring desk appears for organization members. An organization member who never intends to job-hunt is not pushed through onboarding: the candidate app shows onboarding only when they open it. Deep links always win over the default: a link to `/hire/answers` from an email lands there after sign-in.
 
 ---
 
@@ -161,292 +194,185 @@ To avoid repeating the same paragraph 25 times, these states are specified once.
 | Live stream lost | The header indicator changes from "Live" to "Reconnecting". After 30 seconds without a connection it reads "Updates paused" with a Refresh button. Data on screen stays. |
 | Demo data | When the server runs the seeded demo (DOC-02), a persistent banner reads "Demo data: every person and company here is invented." |
 
+### 3.0a What the screens show that the backend does not support yet
+
+The redesign was built screen by screen against the existing API (design/IMPLEMENTATION_BRIEF.md). Where the design shows something the backend cannot do, the screen leaves it out or works around it and the code carries a `TODO(backend)` comment. These are every such comment in `web/src` as of 2026-11-29:
+
+| Where | What is missing | What the screen does meanwhile |
+|---|---|---|
+| `features/today/HomeView.tsx:45` | Home's Screened out donut still groups the day's held-back ledger in the browser (up to 1,000 rows). `GET /v1/decisions/counts` now exists and the Matches and Why not views use it; Home does not yet | Pages `GET /v1/decisions` and groups it |
+| `features/onboarding/FactsStep.tsx:318` | Undo on a decided fact: `POST /v1/me/facts/review` cannot send a confirmed or rejected fact back to waiting | No Undo; a decision is changed on the record page |
+| `features/campaigns/tabs/PacketTab.tsx:399` | Undo after approving a packet: no endpoint takes an approval back | No Undo |
+| `features/record/facts.ts:10` | One stable record number: the agent's citations ("Record 5") are aliases numbered per chat session, not the record page's "Record N" ordinal | The two numbers can differ |
+| `features/control/costs.ts:18` | Cost split by model: the ledger response lists model names per row, not cost per model | Model pills filter rows; cost is never re-totalled by model |
+| `features/trust/trust.ts:44` | A description per task on `GET /v1/privacy/subprocessors` | Task codes are paired with the sentences of the provider's one `purpose` string when the counts match, else shown apart |
+
+The other gaps the redesign plan listed are now served by the backend and wired into the screens: decision counts (`GET /v1/decisions/counts`), Undo after Dismiss (`undismiss`), the jobs Source filter (`source` and `meta.sources`), typed interview prep (`InterviewPrep`), "Waiting for you" on runs (`waiting_for_approval`), eval history (`/v1/control/evals/suites/{suite}/history`), structured provider terms on the public subprocessors list (`terms`), local-mode deletion by typing DELETE, and company logos (`company_logo_url`, `GET /v1/logos/{sha256}`). A `TODO(logo lane)` comment at `features/campaigns/CampaignHeader.tsx:172` is stale: the line under it already passes the campaign's `company_logo_url`.
+
 ### 3.1 Sign-in (`/sign-in`)
 
-**Purpose.** Sign in with an emailed one-time code (PLT-02). **Who.** Anyone. **Data.** `/v1/auth` (request a code, then create a session). The session is an `HttpOnly` cookie that lasts 30 days from last use and at most 90 days in total; sign-out revokes it.
+**Purpose.** Sign in with an emailed one-time code (PLT-02), in server mode. **Who.** Anyone. **Data.** `POST /v1/auth/codes`, then `POST /v1/auth/sessions` with `{email, code, timezone}`. The session is an `HttpOnly` cookie that lasts 30 days from last use and at most 90 days in total; sign-out revokes it. **Route state.** `?next=` (checked by `safeNextPath`; the default landing is `/jobs`). Someone already signed in goes straight to `next`; in local mode the page redirects to `/local-session?next=…`.
 
-```
-+---------------------------------------------+
-|  OpenElip                                   |
-|                                             |
-|  Sign in                                    |
-|  We will email you a one-time code.         |
-|                                             |
-|  Email  [ you@example.com              ]    |
-|         [ Send code ]                       |
-|                                             |
-|  -- after sending --                        |
-|  Code sent to you@example.com. Change       |
-|  Code   [ _ _ _ _ _ _ ]  (paste allowed)    |
-|         [ Sign in ]   Resend in 0:45        |
-+---------------------------------------------+
-```
+**Layout.** A title block "Sign in" with "We will email you a one-time code. There is no password.", and the note "The first time you sign in with an address, that creates your account."
 
-**Phone.** Same single column. The code field uses `inputmode="numeric"` and `autocomplete="one-time-code"` so phones offer the code from the message.
+- Step 1: "Email" and "Send code". The form always moves on to step 2, so the page never says whether an address has an account.
+- Step 2: "Code sent to **{email}**. It is valid for {time}." The "Code" field ("Six digits. Pasting is fine.", `inputmode="numeric"`, `autocomplete="one-time-code"`) and "Sign in". "Resend in m:ss" during a 45 s cooldown, then "Send a new code"; "Use a different email".
 
-**Actions.** Send code; enter code; resend after a cooldown; change email. **States.** `401 code_invalid`: "That code does not match or has expired. Check it, or send a new one." `429 rate_limited`: "Too many attempts. Try again in a few minutes." (with the time when the response gives one). Email sending not set up on this server: "This server cannot send email yet. Ask the person who runs it." The page never says whether an email has an account. **Requirements.** PLT-02, WCAG 3.3.8 (pasting is allowed; no cognitive test).
+**After sign-in.** With the default `next` and at least one organization, the page reads `GET /v1/me/record`: no facts lands on `/hire/roles`, otherwise on `next`.
 
-### 3.2 Onboarding (`/onboarding`)
+**States.** "Enter your email address." / "Enter a valid email address."; "Enter the six digits from the email."; a wrong code with "N tries left."; "That code can no longer be used. Send a new one."; `429 rate_limited` with the wait. **Requirements.** PLT-02, WCAG 3.3.8 (pasting is allowed; no cognitive test).
 
-**Purpose.** Turn a resume and a short conversation into a confirmed record and show first matches in the same session. **Who.** A candidate without a confirmed record. **Data.** `/v1/privacy` (providers, consent), `/v1/me` (documents, facts, constraints, preferences, time zone), `/v1/chat` (session kind `onboarding`), `/v1/autonomy` and `/v1/twin` (only for the optional Twin switch), `/v1/matches`. The step is URL state (`?step=facts`) so refresh and back work.
+**Local mode: `/local-session`.** There is no sign-in. The page shows "Opening your workspace.", calls `POST /v1/auth/local` with the browser's time zone, then reloads to `?next=`. On failure: "Could not open your workspace" and "Try again".
+
+### 3.2 Onboarding (`/onboarding`) and model setup (`/setup`)
+
+**Purpose.** Turn a resume into a confirmed record, set the rules, and reach the first matches in one sitting. **Who.** A candidate without a confirmed record. **Data.** `GET /v1/privacy/subprocessors` and `PATCH /v1/me` (consent, time zone), `/v1/me/documents`, `/v1/me/facts`, `/v1/me/constraints`, `/v1/me/preferences`, `GET /v1/matches`. **Route state.** `?step=consent|upload|facts|constraints|preferences|matches` (default `consent`), `&doc=<uuid>` for the resume being read, `&kind=experience|skills|education|other` for the facts sub-tab.
+
+**Shared head.** Eyebrow "Setting up your career record", the step title as `h1` ("AI processing", "Upload your resume", "Check what we read", "Your hard constraints", "Your preferences", "Time zone and first matches") and "Next: {next title}". Under it the **seven-step indicator** (`Steps`, section 5.7): Get started (links to `/app/today`), AI consent, Resume, Facts, Constraints, Preferences, First matches. Done steps show a green check and link back; the current one has `aria-current="step"`. The facts and preferences steps use the wide column, the others the 820 px column.
 
 ```mermaid
 flowchart LR
-  A[1 AI processing consent] --> U[2 Upload resume]
-  A -. not now .-> K[Type the record by hand later]
-  U --> F[3 Confirm facts]
-  F --> C[4 Hard constraints]
-  C --> P[5 Preferences and introductions]
-  P --> M[6 Time zone and first matches]
-  F -. hidden text found .-> W[Warning panel]
+  G[Get started on Today] --> A[AI consent]
+  A --> U[Resume]
+  A -. Not now .-> C
+  U --> F[Facts]
+  U -. Skip .-> C
+  F --> C[Constraints]
+  C --> P[Preferences]
+  P --> M[First matches]
 ```
 
-**Step 1, AI processing (TRU-05).** A consent sheet (section 4.6) names each model provider from `/v1/privacy/subprocessors`, what is sent to it and why. "Agree" records the `ai_processing` consent. "Not now" continues without AI: the resume cannot be read automatically, so the candidate goes to step 4 and can type facts on `/app/record` later; search works. The sheet is shown again when the provider list changes.
+**AI consent (TRU-05).** The design's consent screen (owner decision 7). Before agreeing: "To read your resume and help with your record, this installation sends text to the AI model providers below. Nothing is sent until you agree.", each provider with "Receives" and "Used for", then "Agree" and "Not now". After agreeing: an "Agreed" tag, "You agreed to AI processing on {time}. You can withdraw this in Settings at any time.", the date, and "Withdraw" linking to `/app/settings?section=ai`. A changed provider list asks again ("…for a different list of providers. Agree again…"). With no model on the server: the AI-off notice and "Continue without AI". "Not now" and the skips land on the constraints step, which explains why the resume was not read.
 
-**Step 2, upload.** A drop zone that is also a button ("Choose a PDF or DOCX, up to 10 MB"). Progress names the stage ("Reading text", "Extracting facts"), read by polling the long-running status (`queued`, `running`, `succeeded`, `failed`), not a fake bar. `413 payload_too_large` and `415 unsupported_media_type` show the limit and the accepted types.
+**Resume.** A drop zone that is a button, "Choose a PDF or DOCX, up to 10 MB", "or drop the file here. Text a person cannot see on the page is removed, and you are shown what it said.", and "Skip this step". `POST /v1/me/documents`, then `GET /v1/me/documents/{id}` every 2 s: "Queued" or "Reading" ("Reading text and extracting facts.", a progress line); "Not read" with "Choose another file"; "Read" with "Read {name}: N facts found, M to review.", two tiles (Facts found, To review), a meter with one bar per fact, the hidden-text panel (REC-06) and "Review the facts". Size, type, `ai_disabled` and `consent_required` errors name the limit or the reason.
 
-**Step 3, confirm facts.**
+**Facts (REC-01, REC-02).** Left, "To review", "Each fact shows the resume line it came from.": a segmented control by kind (Experience, Skills, Education, Other) with the count still unconfirmed (red when above zero); rows with Confirm, Fix (an inline "Correct this fact", "Save and confirm") and Reject; status tags "Needs you", "Confirmed", "Fixed", "Rejected", "Check the names and dates". Seven rows show (eighteen for skills), then "Show N more facts". Right rail: "Review progress" (one bar per fact; To review, Confirmed, Rejected), "What we read" (a **Donut** of facts by kind: Skill, Achievement, Role, Education, Project, Certification, Other), and "Confirm all remaining" ("Each one can still be changed on your record page."), which leaves facts that need checking alone. Writes go to `POST /v1/me/facts/review`. There is no Undo on a decided fact (`TODO(backend)`, section 3.0a).
 
-```
-+-----------------------------------------------------------------------+
-| Step 3 of 6   Check what we read                         12 to review |
-|-----------------------------------------------------------------------|
-| ! We removed 2 pieces of hidden text from your file (white text,      |
-|   off-page). They are not used. [See what was removed]               |
-|-----------------------------------------------------------------------|
-| FACT                              FROM YOUR RESUME           STATUS   |
-| Backend engineer, Globex          L4  "Backend Engineer,      [Confirm]|
-| 2021-03 to 2024-06                    Globex, Mar 2021 -      [Fix]    |
-|                                       Jun 2024"               [Reject] |
-| Python, 5 years                   L6-L9 "Built and ran ..."   Confirmed|
-| Led 4 engineers                   L12 "Led a team of four"    [Confirm]|
-|-----------------------------------------------------------------------|
-| [Confirm all remaining]  (each still reviewable later)   [Continue ->]|
-+-----------------------------------------------------------------------+
-Example content.
-```
+**Constraints (REC-03).** "A hard constraint is a rule, enforced in code: a job that breaks it is never shown to you. …" One panel, "Rules the agent enforces", with a **SegmentMeter** "N of 7 enforced" and a row per kind in this order: Location, Remote policy, Work authorization, Salary floor, Employment type, Seniority, Excluded companies. A row shows its statement or "Not set (not enforced)". "Set" or "Edit" opens typed fields, then "Read it back" shows "We will enforce: "…". Is that right?" with Confirm and Change. A rule the API cannot enforce (`422 constraint_not_enforceable`) offers "Save as a preference instead".
 
-Each fact shows the resume line that contains its source span (REC-01). "Fix" opens the fact inline with the source line beside it; saving creates a corrected fact with source `candidate_edit` and marks the old one superseded. Only confirmed facts are used anywhere (REC-02); the Continue button states how many facts remain "To review" and that they are ignored until confirmed. Hidden or off-page text is listed with what it said (REC-06).
+**Preferences (REC-04).** Two cards, "Constraints hide" and "Preferences rank". "Add a preference" takes the text and a strength ("I would like this", "I would rather avoid this", "This is a dealbreaker"), which map onto the API's weights; a dealbreaker offers "Make this a hard constraint". "Saved preferences" lists them ("No preferences yet. Jobs will be ranked on fit alone.").
 
-**Step 4, hard constraints.** A guided intake, one constraint per card: location, remote policy, work authorization, salary floor (amount, currency, period), employment type, seniority, excluded companies (REC-03). Each card shows the agent's restatement ("You will never see jobs that pay less than INR 30,00,000 a year.") and a Confirm button. Skipping a constraint is allowed and shown as "Not set (not enforced)". A dealbreaker the API cannot enforce (`422 constraint_not_enforceable`) is offered as a preference instead, with the notice from step 5.
+**First matches (BRF-01).** "Your brief" with a clock face at 07:00 and "Your brief arrives by 07:00 in {zone}" with "Change". "Confirm and look for my first matches" saves the time zone (`PATCH /v1/me`) and polls `GET /v1/matches` every 5 s, up to 24 times. Up to five match cards follow, then "Go to Today". Zero is valid: "Nothing in the current index meets your constraints well enough yet. …"
 
-**Step 5, preferences and introductions.** Free text and chips for soft preferences, with the notice "We cannot check this in job data, so it is a preference, not a guarantee." (REC-04). If the candidate volunteers a protected characteristic (age, religion, health, family status and similar), a notice reads "We do not keep this in your record." and it is not saved to the Career Record (REC-07; the exact scope follows owner decision G4). The API recognises the common wordings, as labels and as plain sentences, and not every wording (AI_SYSTEM 4.9). Two explicit choices with nothing pre-selected:
-- "Open to introductions from employers" (Yes or Not now), which records the `open_to_introductions` consent.
-- Only if the owner accepts G2: "Let my Twin answer from my confirmed record" (default off). On, it sets the Twin answers dial row to Tell me after and the topics experience, skills, education and projects to Answer; current pay and contact details stay Never.
+**`/setup` (local mode, PLT-05).** Eyebrow "Setup · Model key", `h1` "Set up your model", the same step indicator with Get started current. Stat tiles Provider and Key ("Set", "ends XXXX", or "Not set"); a row "A key ending in XXXX is in use", "Set in .env" or "Saved here". The form: provider (OpenAI, Anthropic), "API key", "Save key" (`PUT /v1/settings/model-key`), "Skip for now" ("Skip for now, explore with demo data" with the fake provider). The key never reaches the browser after saving. Outside local mode the page says it is not available.
 
-**Step 6, time zone and first matches.** The time zone is detected from the browser and confirmed ("Your brief arrives by 07:00 in Asia/Kolkata. Change"). Then up to five matches appear with the same cards as Today; they count toward today's five. Zero is valid: "Nothing in the current index meets your constraints well enough yet. Your first brief arrives tomorrow by 07:00."
+**Get started.** In local mode Today shows a "Get started" panel, "Two things before your first match run", with the step indicator and two cards: "Add a model key" (`/setup`) and "Upload your resume and set your rules" (`/onboarding`).
 
-**Phone.** One step per screen, sticky Continue button at the bottom; the facts table becomes one card per fact with the source line under the fact. **States.** Unreadable file ("We could not read text from this file. If it is a scanned image, upload a text PDF or a DOCX."); extraction partly failed (facts that were read are shown, the rest listed by section); AI not agreed (steps 2 and 3 are skipped with a note). **Requirements.** TRU-05, REC-01 to REC-04, REC-06, REC-07, BRF-01 (time zone).
+**Phone.** One column; the step indicator scrolls sideways. **Requirements.** TRU-05, REC-01 to REC-04, REC-06, REC-07, BRF-01 (time zone), PLT-05.
 
 ### 3.3 Today (`/app/today`)
 
-**Purpose.** The morning brief: decisions that need the candidate, introductions waiting for an answer, what was done since the last brief, and today's matches (BRF-02, MAT-02). **Who.** Candidate. **Data.** `/v1/briefs` (brief and its items of kind `match`, `approval`, `activity`, `introduction`; readiness is polled), `/v1/approvals` (pending approvals), `/v1/introductions` (asks waiting for the candidate), `/v1/matches`, `/v1/decisions` (the why-not ledger).
+**Purpose.** The morning brief: what needs the candidate, how today's matches fit, what was screened out, and the agent one question away (BRF-02, MAT-02). **Who.** Candidate. **Data.** `GET /v1/matches` (`?date=`), `GET /v1/decisions?outcome=withheld,filtered&from=&to=` (followed by cursor, at most 10 pages of 100), `GET /v1/decisions/counts?date=`, `GET /v1/briefs?limit=1` then `GET /v1/briefs/{id}`, `GET /v1/approvals?status=pending`, `GET /v1/campaigns?include_closed=false` (company names), and on the Decisions view `/v1/introductions` and `/v1/signals`. **Route state.** No `?view` and no `?decision` shows **Home**; `?view=decisions|matches|why-not` or `?decision=<id>` shows the three-view page; `?date=YYYY-MM-DD` reads another day; `?sort=fit` on the matches view.
+
+**Home** (`features/today/HomeView.tsx`, the 820 px column):
 
 ```
-+---------------------------------------------------------------------------+
-| Today, Sun 22 Nov                         Brief sent 06:58 IST   (o) Live |
-| Four decisions need you.                                                 |
-|---------------------------------------------------------------------------|
-| [ Decisions (4) ]  [ Matches (3) ]  [ Why not ]                          |
-|---------------------------------------------------------------------------|
-| APPLICATION PACKET  Senior Backend Engineer, Acme Co.                     |
-|              Meets 4 of 5 required. Packet ready for you to submit on    |
-|              their site. Verified open 06:12.                             |
-|              [Approve packet]  [Edit]  [Skip]                             |
-|---------------------------------------------------------------------------|
-| INTRODUCTION Globex asks about Platform Engineer                         |
-|              See exactly what they would receive. Expires 29 Nov.         |
-|              [Review and accept]  [Decline]                               |
-|---------------------------------------------------------------------------|
-| FOLLOW UP    Initech, no reply in 7 days. Two-line note to the address  |
-|              you entered.        [Approve]  [Edit]  [Skip]                |
-|---------------------------------------------------------------------------|
-| TWIN ANSWER  Acme Co. asked: notice period? Not in your record.          |
-|              [Reply]  [Decline to answer]                                 |
-|===========================================================================|
-| WHAT WAS DONE SINCE FRI 21 NOV, 07:00   (measured operational data)      |
-|  Researched 3 companies           Drafted 2 follow-ups                   |
-|  Prepared 1 packet                Blocked 1 action  -> see why            |
-|  Scanned 1,240 open jobs  (match run 7f3a)                               |
-+---------------------------------------------------------------------------+
++------------------------------------------------------------------+
+| SATURDAY, NOV 28                                                 |
+| Good evening.                                                    |
+| 2 decisions need you.                                            |
+|------------------------------------------------------------------|
+| Fit across today's five            Required items met, per role  |
+|  (A) Acme Co.   Senior Backend   [#####---]  5/8   All matches ->|
+|  (G) Globex     Data Engineer    [######--]  6/8                 |
+|   ■ met  □ not yet shown in your record                          |
+|------------------------------------+-----------------------------|
+| Screened out          Why not ->   | Needs you          2        |
+|   ( donut  23 )  required not met 11|  (A) Acme Co.               |
+|                  weak fit 9         |  Application packet is      |
+|                  hard constraint 3  |  ready for review           |
+|                                     |  [Review packet]            |
+|------------------------------------------------------------------|
+| * Which of today's matches fits my record best?                  |
+| * Why were 23 roles screened out?                                |
+| [ Ask about your matches, applications or record…          (^) ] |
++------------------------------------------------------------------+
 Example content.
 ```
 
-**Phone.** Tabs become a segmented control under the title. Decision cards stack full width with buttons in one row (wrapping when needed). "What was done" sits below the decisions as a two-column list.
+- Eyebrow: the local date ("Saturday, Nov 28"). `h1`: "Good morning.", "Good afternoon." or "Good evening." in the person's time zone. Then "Nothing needs you right now." or "N decisions need you." (pending approvals plus match decisions in the latest brief).
+- **Fit across today's five** ("Fit across the day's five" for another date), "Required items met, per role", link "All matches". One row per match: company badge, company, title, a **SegmentMeter** (one cell per required requirement, filled when its verdict is `met`; cells keep one width across rows), "met/total", or "No required items listed". The legend says "met" and "not yet shown in your record", never "missing". Each row opens the match.
+- **Screened out**, "N roles, each with a reason", link "Why not": a **Donut** captioned "screened out" with one slice per reason that occurs (owner decision 5), and a legend with each count linking to the Why not view.
+- **Needs you**: a count badge ("all clear" or "N decisions"); one card per pending approval with the company badge, the company, "Application packet is ready for review" or "A follow-up is waiting for your approval", and **Review packet**, which opens the campaign's Packet tab (or Follow-ups). Approval happens there, on content the candidate has seen (owner decision 1). A line counts the brief's match decisions waiting in the review queue (`?view=decisions`).
+- **Suggested questions**, built from the day's data with no model call: "Which of today's matches fits my record best?", "What is missing from my record for {company}?", "Why were N roles screened out?".
+- **Compose box** "Ask your agent": sending opens `/app/agent?q=…`.
+- Footer: "Answers come only from your record and today's verified jobs." and the independence statement.
 
-**Matches tab.** Zero to five match cards (MAT-02): title, company, location (or "Location not stated"), the requirement summary ("Meets 4 of 5 required"), constraint notes ("Pay: not stated (unverified)"), source board and "Verified open 06:12" (IDX-05, IDX-07). A job shown again because it changed (reason `material_change`) carries a "Changed since you saw it" pill and a one-line summary of what changed (MAT-07).
+**Decisions, Matches and Why not** (`features/matches/TodayView.tsx`). Tabs with counts: Decisions (waiting count, red above zero; shown when a brief exists or something waits), Matches (match count), Why not (withheld plus filtered, from `/v1/decisions/counts`). Without `?view`, the page opens on Decisions when anything waits, else on Matches. A paused brief shows "Your morning brief is paused." with "Resume brief".
 
-**Why-not tab.** Withheld and filtered jobs grouped by reason code with counts and examples, using the labels in section 6.2 ("Filtered by your constraints (212)", "Withheld: a citation did not resolve (2)", "Below today's five (31)"). Each row opens the job and the specific rule (MAT-06, MAT-05).
+- **Decisions.** A title block (Needs you, Matches, Brief: Paused, Delivered or Not yet), open introductions (`?decision=<uuid>` opens one, section 4.6), the review queue of decision cards (section 4.1), the brief's agent items and pending approvals, and "What was done since your last brief" ("Counted from your match runs."). Empty: "Your first brief arrives by 07:00 tomorrow. …" or "Nothing needs you today."
+- **Matches** (MAT-02, MAT-07, IDX-05, IDX-07). "Today's five matches." with "Each role was checked open on its source today. Fit counts the required items your record already shows." A grid of cards: rank, company, location; tags for Remote or the arrangement, each unverified field ("Location unverified", "Pay not stated"), a material change, Saved, Dismissed; the "No evidence" gap line; "Verified open {time} · Source: {board}"; a ring "X of Y required met"; "Tailor resume" and "Ask". A dismissed card offers "Undo dismiss" (`undismiss`). A "Sort" control (Today's ranking, Fit) shows with more than one match. The last cell, "Today at a glance", counts Needs you, Matches, Screened out and the brief. With no model key a notice says requirement tables need one.
+- **Why not** (MAT-05, MAT-06). "Why N roles didn't make it." Left, "Screened out, by reason": a donut from `/v1/decisions/counts`, one button per reason that occurs with its count and a share meter, the note "A role can carry more than one reason, so the groups add up to more than N.", and "Show all N". Right, the list for the chosen group: each row links to the job (or to the match, for `below_daily_cap`) and says "Not met: …", the constraint that filtered it, or "Not scored", plus "N no evidence". Ten rows a page ("1–10 of N roles"). A note says how many roles the latest run's constraints removed and that the ledger keeps the best-ranked sample.
 
-**Actions.** Decision card actions (section 4.1); accepting or declining an introduction (section 4.6); open a match; open why-not; open the recorder from any "what was done" line. **States.** No brief yet (first day): "Your first brief arrives by 07:00 tomorrow." Brief paused: banner with "Resume brief". No decisions: the Matches tab is selected by default and the header reads "Nothing needs you today." **Requirements.** BRF-01, BRF-02, MAT-02, MAT-05, MAT-06, MAT-07, IDX-05, IDX-07, CMP-03, CMP-04, HIR-04, TWN-02.
+**States.** No run yet: "No match run has finished for this day yet. Runs start after 03:00 in your time zone." with "See the day before". Nothing fit: "Nothing met your constraints well enough on this day." Errors per panel with Retry. **Phone.** Home's panels stack in one column; the question chips scroll sideways in one row. **Requirements.** BRF-01, BRF-02, MAT-02, MAT-05, MAT-06, MAT-07, MAT-08, IDX-05, IDX-07, CMP-03, CMP-04, HIR-04.
 
 ### 3.4 Match detail (`/app/matches/[id]`)
 
-**Purpose.** Show why a job fits, requirement by requirement, with every claim highlighted in the job text and the resume (MAT-03, MAT-04). **Who.** Candidate. **Data.** `/v1/matches` (match, evidence, constraint checks, change summary), `/v1/jobs` (job text with requirement spans), `/v1/me` (resume text by line).
+**Purpose.** Why a job fits, requirement by requirement, with every claim found in the job text and the resume (MAT-03, MAT-04). **Who.** Candidate. **Data.** `GET /v1/matches/{decision_id}`; on `404` or `422` the page reads `GET /v1/decisions/{id}` and shows the held decision instead ("This job no longer meets your constraints." or "This job was held back, so there is no match to open.", with the reason and "Where it fell short"). The resume text comes from `GET /v1/me/documents/{id}?include=text`. **Route state.** `?tab=evidence|job|constraints` (Overview is the default and is left out of the address) and `?req=<requirement id>`, written with `replaceState`.
 
-```
-+------------------------------------------------------------------------------+
-| Senior Backend Engineer, Acme Co.          Greenhouse  Verified open 06:12   |
-| Bengaluru or remote (India)          Pay: not stated in the posting          |
-| [Start campaign]  [Tailor resume]  [Save]  [Dismiss...]                      |
-|------------------------------------------------------------------------------|
-| REQUIREMENT (from the job)        KIND      VERDICT       YOUR EVIDENCE       |
-| > "5+ years of Python in prod"    required  [v Met]       L4-L9 Python, 5 yr  |
-|   "PostgreSQL at scale"           required  [~ Partly met] L14 MySQL at scale |
-|   "Kubernetes"                    preferred [? No evidence] Record is silent  |
-|   "Owns on-call rotations"        required  [x Not met]   L12 states no on-call|
-|------------------------------------------------------------------------------|
-| JOB TEXT                               | YOUR RESUME                         |
-| ...We are looking for an engineer with | 4  Backend Engineer, Globex          |
-| [5+ years of Python in production]     | 5  Mar 2021 to Jun 2024              |
-| who has run PostgreSQL at scale...     | 6  [Built and ran Python services]   |
-|                                        | 7  [...]                             |
-+------------------------------------------------------------------------------+
-Example content.
-```
+**Head.** Crumbs Today / Matches / company. Eyebrow "Match · Required items checked against your record", the job title, the company badge, company and location, and the match summary. Actions: **Start campaign** (`POST /v1/campaigns`; an existing one: "You already have a campaign for this job. Open it."), Tailor resume, View posting, Save or Saved, and "Dismiss..." (a dialog "Why are you dismissing it?" with the reasons and "Anything to add? (optional)"), after which "Dismissed from today" offers **Undo** (`{"kind": "undismiss"}`). Banners: closed job, material change, and a proposed record change from a dismissal reason ("…see your record"), which changes nothing until confirmed.
 
-Selecting a row (click, Enter, or Space) highlights the exact job sentence and the resume lines that contain the cited fact's span, and scrolls both panes to them (section 4.2). The selected row is URL state (`?req=`). Constraint checks appear in a small table under the requirements: each hard constraint the candidate set, with "Satisfied" or "Not stated (unverified)"; an unknown value passes a constraint and is shown that way. A job that violates a hard constraint never reaches this page (invariant 1); if a stale link points to one, the page shows "This job no longer meets your constraints" with the reason and no evidence table.
+**Tabs** ("Match sections"): Overview (count met/required), Evidence (count of items), Job text, Constraints (count verified/total). This is the `04-match-detail` layout for both themes (owner decision 7).
 
-**Start campaign** approves the match and starts a campaign at Researching (CMP-01). **Dismiss with reason (MAT-08).** A menu of reasons ("Too senior", "Wrong location", "Not my field", "Company", "Other"). Some reasons return a proposed record change ("Add an excluded company: Acme Co.?"), shown as a proposal card that changes nothing until confirmed.
+- **Overview.** "Required items met", "One segment per requirement, in posting order. Select one to read it.": the segment strip with the big count. "Posting facts", "Read from the posting": Location, Remote, Pay, Source, Verified open. "Not fully met" (or "Every required item is met") with up to five gaps and "All requirements".
+- **Evidence.** "Requirements and your evidence": filters All, Met, Partly met, Not met, No evidence; the selected requirement with Previous and Next; "Your evidence" saying "From your resume", "Added by you" or "No evidence in your record".
+- **Job text.** "Job text and your resume", "The posting on the left, your resume's words for the selected requirement on the right": requirement chips select a row, and both panes highlight and scroll (section 4.2).
+- **Constraints.** "Your hard constraints", "Checked against what the posting states", "Edit constraints": a table (Constraint, What you set, This job) and a **ProgressRing** "Constraints verified: X of Y". An unknown value passes and is said so ("The posting does not state …, so … unverified."). No constraint set: "You have not set a hard constraint. Not set (not enforced)."
 
-**Phone.** The requirement table becomes stacked rows (requirement, verdict pill, evidence line). Selecting a row opens a bottom sheet showing the job quote above the resume quote, each with its highlight and a "Show in full text" link. The two text panes become tabs ("Job text", "Your resume").
-
-**States.** Job closed (`410 job_closed`): banner "This job closed on 21 Nov. Kept here for your records." and Start campaign disabled with that reason. Evidence withheld (MAT-05): the job does not appear as a match; a stale link shows "Withheld: a citation did not resolve". Job changed: "Changed since you saw it: pay range added." **Requirements.** MAT-03, MAT-04, MAT-05, MAT-07, MAT-08, IDX-05, IDX-08 (spans), CMP-01.
+A job that violates a hard constraint never reaches this page (invariant 1). **Phone.** The tabs scroll sideways as a segmented control; requirement rows open their evidence; the job text stacks above the resume. **Requirements.** MAT-03, MAT-04, MAT-05, MAT-07, MAT-08, IDX-05, IDX-08, CMP-01.
 
 ### 3.5 Tailoring review (`/app/matches/[id]/tailor`)
 
-**Purpose.** Review proposed resume edits for one job, edit by edit, and export (TLR-01 to TLR-03). **Who.** Candidate. **Data.** `/v1/tailored-resumes` (proposals, verifier results, discarded count, export).
+**Purpose.** Review proposed resume edits for one job and export (TLR-01 to TLR-03). **Who.** Candidate. **Data.** `GET/POST /v1/tailored-resumes` (polled every 1.5 s while drafting), `POST /v1/tailored-resumes/{id}/decisions`, `…/file?format=pdf|docx`, `POST /v1/applications/packets`, `POST /v1/applications`. Only shown matches; anything else is not found.
 
-```
-+-----------------------------------------------------------------------------+
-| Tailored resume for Senior Backend Engineer, Acme Co.                      |
-| 6 edits proposed. 2 discarded before you saw them  [why]                   |
-| Approved 3   Rejected 1   Undecided 2          [Export PDF] [Export DOCX]  |
-|-----------------------------------------------------------------------------|
-| EXPERIENCE, Globex, bullet 2                                     Edit 1 of 6|
-|  - Built Python services for payments                                      |
-|  + Built and ran Python services for payments at 2,000 requests a second   |
-|  Supported by: L6 "Built and ran ...", fact "Throughput 2,000 rps"        |
-|  [Approve]  [Reject]                                          Approved v   |
-|-----------------------------------------------------------------------------|
-| SKILLS                                                           Edit 2 of 6|
-|  - Python, Go, MySQL                                                       |
-|  + Python, MySQL, Go                                                       |
-|  Reordered to match the job's emphasis. No new skills.                     |
-|  [Approve]  [Reject]                                                       |
-+-----------------------------------------------------------------------------+
-Example content.
-```
+**Layout.** Crumbs Today / company / Tailor resume; eyebrow "Tailor your resume". When ready, the summary "N edits proposed. M discarded before you saw them" and "Nothing changes in your resume until you approve it", counts (Edits proposed, Undecided, Approved edits, Discarded), a meter with one cell per edit (approved, rejected, undecided), and "Why were they discarded?" with counts by reason (TLR-02). Edit cards show numbered lines and "Supported by your record: fact N", with Approve and Reject; four show, then "Show N more edits". "Export your resume": Export PDF and Export DOCX, with the approved edits only. "Application packet", tagged "Nothing is sent": Prepare packet, the short note and answers with Copy, "Download packet PDF", and "Record that I applied".
 
-The discarded count is always visible and links to the recorder entries that explain each discard (TLR-02). Export uses the approved edits only; undecided edits are left out, and the export button says so ("Export with 3 approved edits; 2 undecided are left out"). **Phone.** Unified diff only (removed line above added line), one edit per card, Approve and Reject as full-width buttons. **States.** Verifier still running (edits appear as they pass); all edits discarded ("Every proposed edit added something your record does not contain, so none are shown. Your resume is unchanged."); export failed (retry, edits kept). **Requirements.** TLR-01, TLR-02, TLR-03, invariant 3.
+**States.** "Tailor my resume"; "Tailoring your resume for {title}..."; failed with "Try again"; AI off, consent missing, or no resume; "Every proposed edit added something your record does not contain…"; "No edits were proposed. Your resume is unchanged." **Requirements.** TLR-01, TLR-02, TLR-03, APP-02, invariant 3.
 
-### 3.6 Campaign board (`/app/campaigns`)
+### 3.6 Applications and the campaign board (`/app/campaigns`)
 
-**Purpose.** Every campaign on one board by stage (CMP-01). **Who.** Candidate. **Data.** `/v1/campaigns`, `/v1/applications`, `/v1/approvals` (pending counts for badges).
+**Purpose.** Every campaign by stage, and the applications the candidate recorded (CMP-01, APP-01). **Who.** Candidate. **Data.** `GET /v1/campaigns?include_closed=`, `GET /v1/applications`, `POST /v1/applications/{id}/status`. **Route state.** `?view=list` (Board is the default) and `?closed=1`.
 
-```
-+----------------------------------------------------------------------------------+
-| Campaigns                       Filter: [All] [Needs you]   Show closed [ ]      |
-|----------------------------------------------------------------------------------|
-| RESEARCHING(2)| NEEDS YOU (1) | APPLIED (2)  | TALKING (1) | INTERVIEW(1)| OFFER(1)|
-| +-----------+ | +-----------+ | +----------+ | +---------+ | +---------+ | +------+|
-| | Hooli     | | | Acme Co.  | | | Globex   | | | Wayne   | | | Umbrella| | |Soylent|
-| | dossier   | | | packet    | | | day 7    | | | they    | | | Thu     | | |offer  |
-| | 3 of 5    | | | ready     | | | [Needs   | | | said yes| | | 15:00   | | |logged |
-| | [:]       | | | [:]       | | |  you]    | | | [:]     | | | prep [:]| | | [:]  |
-| +-----------+ | +-----------+ | | [:]      | | +---------+ | +---------+ | +------+|
-|               |               | +----------+ |             |             |         |
-|               |               | | Initech  | |             |             |         |
-|               |               | | from an  | |             |             |         |
-|               |               | | intro.   | |             |             |         |
-|               |               | | [Paused: | |             |             |         |
-|               |               | |  budget] | |             |             |         |
-+----------------------------------------------------------------------------------+
-Example content.  [:] = "Record status..." menu
-```
+**Layout.** Eyebrow "Applications", `h1` "Your campaigns", "Your agents research and prepare each application. Nothing leaves without your approval, and you record every change of status yourself.", and "See your matches". Three stat tiles: Needs you (red above zero, with a **SegmentMeter** "N of M open campaigns need you"), Open campaigns (the companies), Applications recorded ("Recorded by you when you apply"). A bar with "Campaigns", the Board/List segmented control and "Show closed" (`aria-pressed`).
 
-The stages are `researching`, `needs_you`, `applied`, `talking`, `interview`, `offer`, `closed` (labels in section 6.2). Approving a match starts a campaign at Researching; accepting an introduction starts one at Applied, tagged "From an introduction". Needs you is a stage only before Applied; after that, a pending approval (for example a drafted follow-up) shows as a "Needs you" badge on the card and the card does not move. A paused campaign stays in its column with a pill that names the reason: "You paused", "Budget reached" or "Possible scam". Closed campaigns are hidden by default and shown in a seventh column when "Show closed" is on, each with its closing reason: Rejected, No response, Cancelled, Job closed, Offer accepted, Offer declined.
+- **Board.** Columns Needs you, Researching, Applied, Talking, Interview, Offer, and Closed when shown, each with a count ("Nothing here" when empty; "The N most recently closed of M."). A card has the company badge, the company, tags (From an introduction, the pause reason, Needs you, the closing reason), the title, the next step ("{Agent} · text") and "Last activity {time}".
+- **List.** The same campaigns as a table: Role, Stage ("Applied · Needs you"), Latest, Last activity.
+- **Applications.** A table (Role, Status, History) with the "Record status..." menu per row, using APP-01's statuses. Recording one moves the linked campaign; Talking is reached only when an employer says yes. There is no drag and drop.
 
-**Recording a status.** Stages mostly move by themselves from campaign events. The candidate records application progress through each card's "Record status..." menu, using APP-01's statuses: Applied, Interview, Offer, Rejected, No response. Recording one moves the linked campaign (Applied to Applied, Interview to Interview, Offer to Offer, Rejected and No response to Closed with that reason). Talking is a campaign stage only and is reached when an employer says yes. There is no drag and drop in v1: these changes are rare and meaningful (Interview starts the Coach), a menu is the WCAG 2.5.7 single-pointer alternative anyway, and dropping drag removes a whole class of bugs.
-
-**Phone.** One column at a time with a horizontally scrollable stage selector showing counts ("Needs you 1"). Cards are full width. **States.** No campaigns: "A campaign starts when you approve a match or accept an introduction. Today has 3 matches." with a link. **Requirements.** CMP-01, CMP-07, APP-01, GRD-07.
+The stages and the paused and closed labels are as before (section 6.2). **States.** "No campaigns yet." with "Open a match and press Start campaign, …"; "You have not recorded any applications. …" **Phone.** The stat tiles stack; the board scrolls sideways with its columns; tables scroll inside their panel. **Requirements.** CMP-01, CMP-07, APP-01, GRD-07.
 
 ### 3.7 Campaign detail (`/app/campaigns/[id]`)
 
-**Purpose.** Everything about one opportunity: what happened, what is being prepared, which agents are working on it, and the controls to stop it. **Who.** Candidate. **Data.** `/v1/campaigns` (timeline, dossier, steps, budget), `/v1/applications` (packet, status), `/v1/approvals`, `/v1/control` (cost and recorder rows for this campaign), `/v1/introductions` (for campaigns started by an introduction), `/v1/autonomy` (the default budget).
+**Purpose.** Everything about one opportunity and the controls to stop it. **Who.** Candidate. **Data.** `GET /v1/campaigns/{id}` (polled every 15 s, every second for 30 s after an approval), `GET /v1/control/recorder?campaign_id=`, `GET /v1/applications`, `GET /v1/applications/packets/{id}`, `GET /v1/approvals/{id}` and approve or reject, `POST /v1/campaigns/{id}/pause|resume|cancel`, `PATCH /v1/campaigns/{id}`, `POST /v1/control/actions/{id}/undo`, `GET /v1/autonomy`. **Route state.** `?tab=timeline|packet|dossier|crew|prep|follow-ups`. With no tab the page opens on the tab of the first pending approval (Packet or Follow-ups), else Timeline. A campaign from an introduction has no Packet and no Follow-ups tab.
 
-```
-+------------------------------------------------------------------------------+
-| Acme Co., Senior Backend Engineer            Stage: NEEDS YOU      (o) Live   |
-| Started 18 Nov   Cost so far USD 0.41 of USD 0.75 budget  [Pause] [Cancel...] |
-|------------------------------------------------------------------------------|
-| [Timeline] [Packet] [Dossier] [Crew] [Prep] [Follow-ups]                     |
-|------------------------------------------------------------------------------|
-| CREW              STEP            STATUS              CHECKS                  |
-|  RESEARCHER       research        Done                passed                  |
-|    Dossier: 9 sources                                                         |
-|  ANALYST          fit             Done                passed                  |
-|    4 of 5 required met, citations valid                                       |
-|  WRITER           packet_draft    Done                2 edits discarded       |
-|    5 edits proposed                                                           |
-|  OPERATOR ROLE    packet          Needs you                                   |
-|    Waiting for you to approve the packet                                      |
-|  CHASER           follow_up:1     Waiting until 2 Dec                         |
-|  COACH            interview_prep  Queued                                      |
-|  Each row opens its steps in the recorder.                                    |
-+------------------------------------------------------------------------------+
-Example content. The budget shown is an example; the default comes from GET /v1/autonomy.
-```
+**Shared header** (all six tabs). Crumb Applications / company; company badge; the company as eyebrow and the job title as `h1`. "Review and approve" (when an approval waits; it moves focus to the approval), Pause / Resume / "Resume anyway" (scam), Cancel… (a dialog listing what stops and what cannot be undone), and "Record status..." once an application exists. A status strip: Stage, Next step, Drawn by, Checked by (the Guardian, with "X of Y checks passed" from the recorder's verdicts), Your approval ("Waiting for you" or "Approved {time}"), Cost so far ("USD x.xx" with a bar "of USD y budget"). Banners for the Guardian's pauses (GRD-07): budget ("Paused: this campaign reached its USD … budget. Raise the budget and resume, or cancel.", with "New budget (USD)" and "Raise budget and resume"), scam ("Paused: this posting looks like a scam, so nothing was shared. Resume only if you are sure it is real.", with the signals quoted), and "You paused this campaign." Then the tab strip: Timeline, Packet, Dossier, Crew, Prep, Follow-ups.
 
-The crew shown on a campaign is the Researcher, Analyst, Writer, Operator role, Chaser and Coach, each with the Guardian's check results for its step. The nightly match run (the Scout) is not part of a campaign and appears only in `/control/runs`. Step status labels are in section 6.2.
+- **Timeline.** "What the crew did", "N steps by M agents": filter chips per agent with counts, time-stamped steps with a Blocked pill where one was blocked, "Show N more of M", and "Flight recorder" (`/control/recorder?campaign_id=`).
+- **Packet** (CMP-03, APP-02). "Application packet", "N items: X drafted by the Writer from your record, Y you answer yourself", with sub-tabs "Drafted from your record" and "You answer these" (pay, notice, start date and work authorisation are never answered for the candidate). The side panel "Your approval": "After you approve, the Guardian decides whether to release your submit kit. The system never submits anything for you.", **Approve packet** (with Edit and "Approve with my edits" where a draft applies), then the receipt. Once released, "Your submit kit": download the packet, open the posting, "Record that I applied". "At a glance" counts the items and the checks. **Blocked state**: "The Guardian did not release this packet.", "X of Y checks passed.", a disabled Approve and "See why on the Timeline", the removed sentences counted. There is no Undo after approving a packet (`TODO(backend)`, section 3.0a).
+- **Dossier** (CMP-02). "Company dossier": topic filters with counts, numbered claims each with its quote, source and fetch time, "Not found on the company's pages:" topics, and the Researcher card.
+- **Crew** (GRD-06). "The crew on this campaign", "Each agent does one job; the Guardian checks every outside action": "X of N done", one card per step with the agent, its duty, status, output or "To do: …", and a link to what it made.
+- **Prep** (CMP-05). Empty: "No interview recorded yet", "Preparation starts when you record an interview." Filled, from the typed `prep`: "Questions they may ask", each tied to a job requirement, filterable by "Gaps in your record"; "Ask them", from the company's own pages; "Checked against your record", with what the checks removed counted by reason.
+- **Follow-ups** (CMP-04, GRD-04). "Each one waits for your approval, then for the undo window, before it sends." Approve, Edit, Skip, then the undo countdown (section 4.5). "Where follow-ups go": the address and quiet days. "How it runs": five steps, the address, the quiet days, the draft, your approval, and "N minutes to undo" from `/v1/autonomy`. "At most two follow-ups are sent for one campaign."
 
-**Tabs.**
-- **Timeline.** Every event newest first: stage changes, agent steps, approvals, follow-ups (with the undo countdown while one is Scheduled, section 4.5), blocked actions with reasons, and pauses with their reason.
-- **Packet.** The application packet: tailored resume (link to its diff review), answers to common questions (each answer cites record facts; questions about pay, notice period or documents are left blank and marked "You answer this"), a short note, and the posting link. "Approve packet" approves the `submit_application` action (CMP-03). Approval releases the submit kit (download the resume, copy the answers, open the posting); the system never submits. When the candidate records Applied, the action is complete and the stage moves.
-- **Dossier.** The one-page company dossier; each sentence carries a citation chip to its source URL, quote and fetch time (CMP-02).
-- **Crew.** Live step status (GRD-06), as above.
-- **Prep.** Coach output built from evidence gaps and the dossier (CMP-05); each point links to the gap row in the match evidence table.
-- **Follow-ups.** At most two per campaign (`follow_up:1`, `follow_up:2`). Each draft names the recipient address the candidate typed; replies go to the candidate. Approve, Edit, Skip; nothing is sent without approval, and an approved follow-up waits in the undo window (CMP-04, GRD-04). Whether the platform sends at all is owner decision G1; if the owner chooses draft-only, Approve becomes "Copy and send it yourself".
-
-A campaign started by an accepted introduction has only the research and interview-prep steps, so its Packet and Follow-ups tabs are absent; its header shows the employer's answer clock ("Acme Co. owes an answer by 25 Nov").
-
-**Pause and cancel (CMP-07).** Pause stops all agent work and holds any scheduled follow-up; the header shows "Paused 22 Nov 09:14 (you paused)" and Resume. Cancel asks for confirmation and lists what will stop (pending approvals expire, a scheduled follow-up is cancelled, queued steps stop) and what cannot be undone (anything already sent); the campaign closes as Cancelled. A linked introduction is not withdrawn: the employer still owes an answer.
-
-**Guardian pauses (GRD-07).** When the campaign reaches its budget the Guardian pauses it: "Paused: this campaign reached its USD 0.75 budget. Raise the budget and resume, or cancel." When a posting shows signs of a scam: "Paused: this posting shows signs of a scam." followed by the recorded reasons as plain sentences and "Resume anyway" or "Cancel". No scam score is shown. **Phone.** Tabs become a scrollable tab strip; crew rows drop the description to a second line. **Requirements.** CMP-02 to CMP-05, CMP-07, APP-02, GRD-02 to GRD-07.
+**States.** Not found: "This campaign does not exist, or it is not yours." **Phone.** The tab strip scrolls; the status strip wraps. **Requirements.** CMP-02 to CMP-05, CMP-07, APP-02, GRD-02 to GRD-07.
 
 ### 3.8 Record (`/app/record`)
 
-**Purpose.** The whole Career Record on one page, editable, with a change log (REC-05). **Who.** Candidate. **Data.** `/v1/me` (facts, constraints, preferences, documents, change log), `/v1/chat` (pending proposals).
+**Purpose.** The whole Career Record, editable, with a change log (REC-05). **Who.** Candidate. **Data.** `GET /v1/me/record`, `GET /v1/me/facts?status=unconfirmed`, `GET /v1/me/events` (the change log, paged; and `?status=proposed`), `POST /v1/me/events/{id}/confirm|decline`, the fact, constraint and preference routes. **Route state.** `?tab=constraints|preferences|documents|log` (Facts is the default).
 
-```
-+------------------------------------------------------------------------------+
-| Your record                       Last changed 21 Nov 18:02    [Upload new]  |
-|------------------------------------------------------------------------------|
-| 1 change proposed by the agent: "Add excluded company: Acme Co."             |
-|   [Confirm]  [Decline]                                                       |
-|------------------------------------------------------------------------------|
-| HARD CONSTRAINTS (enforced in code)                                          |
-|   Location        Bengaluru, Pune, or remote in India         [Edit]         |
-|   Salary floor    INR 30,00,000 a year                        [Edit]         |
-|   Work auth.      India: citizen                               [Edit]         |
-|   Seniority       Not set (not enforced)                       [Set]          |
-| PREFERENCES (used for ranking, not guaranteed)                               |
-|   "Small teams"   "No heavy travel" (could not be typed as a constraint)    |
-| EXPERIENCE / SKILLS / EDUCATION                                              |
-|   Backend engineer, Globex, 2021-03 to 2024-06    L4    Confirmed  [Edit]   |
-|   ...                                                                        |
-| DOCUMENTS   resume-2026-11.pdf (2 hidden text items removed)                 |
-|------------------------------------------------------------------------------|
-| CHANGE LOG                                                                   |
-|  21 Nov 18:02  Salary floor  INR 28,00,000 -> INR 30,00,000  You, in chat    |
-|  20 Nov 09:40  Fact "Led 4 engineers"  To review -> Confirmed  You         |
-+------------------------------------------------------------------------------+
-Example content.
-```
+**Layout.** Eyebrow and `h1` "Your record", "Only what you confirm is used. Every change is logged in the Change log. Each confirmed fact has a number, Record N, in the order it was added." Agent proposals first ("N changes proposed by the agent", "Nothing changes until you confirm it.", Confirm and Decline; CHT-03). A strip "Your record in numbers": Confirmed facts (a composition bar by kind), Waiting for review (red, "Review them"), Resumes read, Constraints set ("N of 7", a **SegmentMeter**). Tabs with counts: Facts, Constraints ("N of 7"), Preferences, Documents, Change log.
 
-Every change log row shows before, after, source (From your resume, Edited by you, Confirmed from chat) and time (REC-05). Agent proposals change nothing until confirmed (CHT-03). Editing a hard constraint shows what it will do ("From tomorrow's run, jobs below INR 30,00,000 are filtered out. Past matches are not rewritten."). **Phone.** Sections become collapsible groups with the change log last. **Requirements.** REC-02 to REC-05, CHT-03.
+- **Facts.** "Facts to review (N)", then "Experience, skills and education" with "Record N" numbers and "Add a fact".
+- **Constraints.** "Hard constraints", "Enforced in code", "N of 7 set", the same cards as onboarding.
+- **Preferences.** "Used for ranking, not guaranteed", "How much does it matter?".
+- **Documents.** "N resumes read" and "Upload new" (to `/onboarding?step=upload`, when AI is ready).
+- **Change log.** "Every change to your record": When, What changed, Before, After, Source, with "Load more".
+
+The "Record N" ordinal and the agent's citations ("Record 5" in chat) are numbered differently (`TODO(backend)`, section 3.0a). **Phone.** One column; tables scroll inside their panel. **Requirements.** REC-02 to REC-05, CHT-03.
 
 ### 3.9 Twin (`/app/twin`)
+
+**Not built.** There is no `/app/twin` route or screen and no Twin route in the API; the redesign drew none. The specification below is kept for when it is built.
 
 **Purpose.** Set what the Twin may discuss, answer what it could not, and read every exchange (TWN-02 to TWN-04). **Who.** Candidate. **Data.** `/v1/twin` (topic settings, sessions, messages), `/v1/approvals` (pending `twin_answer` approvals), `/v1/autonomy` (the Twin answers dial row).
 
@@ -486,123 +412,68 @@ The Twin exists for an employer only after the candidate accepted an introductio
 
 ### 3.10 Settings (`/app/settings`)
 
-**Purpose.** Every control the candidate has over the system. Sections are URL state (`?section=`). **Who.** Candidate. **Data.** `/v1/autonomy`, `/v1/briefs` (frequency), `/v1/me` (time zone, blocked employers, agent tokens at `/v1/me/agent-tokens`), `/v1/privacy` (consents, export, delete, audit log, sub-processors).
+**Purpose.** Every control the candidate has over the system, one section at a time. **Who.** Candidate. **Data.** `GET /v1/me` and `PATCH /v1/me` (consents, brief, time zone), `GET/PUT /v1/autonomy`, `GET /v1/privacy/subprocessors`, `POST /v1/privacy/exports`, `GET /v1/privacy/requests/{id}`, `POST /v1/privacy/deletion`, and in server mode `POST /v1/auth/codes`. **Route state.** `?section=ai|brief|intro|auto|export|delete` (default `ai`; the older names `privacy`, `introductions`, `autonomy` and `account` still work). The hash `#s-<id>` opens a section too, so `/app/settings#s-delete` (linked from Trust) lands on Delete.
 
-| Section | Contents | Requirements |
-|---|---|---|
-| Autonomy | The autonomy dial (section 4.4) and the default campaign budget from `/v1/autonomy` (read only here; a campaign's own budget is raised on its page) | GRD-01, GRD-07 |
-| Brief | Daily, weekly or paused; delivery time zone; brief email on or off (the `brief_email` consent); one-click unsubscribe status | BRF-01, BRF-03 |
-| Introductions | "Open to introductions from employers" (the `open_to_introductions` consent); blocked employers: add a company by name (autocomplete from the index, free text allowed), list with remove | HIR-04, HIR-07 |
-| Agent tokens | Create a token for your own agent: name, scopes ("Search my matches" `matches:read`, "Read explanations" `explanations:read`), lifetime 1 to 90 days (default 30). Creating the first token shows the agent-access consent sheet. The secret (prefix `agt_`) is shown once with Copy. List with state (Active, Revoked, Expired), last used, and Revoke. A refused-calls log per token; a token refused 20 times in an hour is rate-limited until the hour ends | NET-01, NET-03 |
-| Privacy | AI processing: the providers named, the date agreed, Withdraw (AI features then turn off) and a prompt to agree again when the provider list changes. Export all data (a long-running job, polled; then a download link, kept 7 days). Audit log of every automated decision, filterable, each row linking to the recorder. Delete account | TRU-01, TRU-02, TRU-03, TRU-05 |
-| Appearance | Theme: system, light, dark | UI-03 |
+**Layout.** Eyebrow "Control", title "Settings", "Your AI consent, your morning brief, what your agents may do on their own, and your data." Left, a vertical section list (arrow keys, Home and End), numbered, each with a one-line state; right, one card, with Previous, Next and "Section N of 6" at its foot.
 
-**Delete account.** A dialog lists what will be removed (record, documents, embeddings, campaigns, messages, introductions and Twin threads, tokens) and states that copies made outside the system, such as an email an employer already received, cannot be reached. Confirming requires a fresh one-time code emailed for this purpose. After deletion the person is signed out to a confirmation page. **Phone.** A section list that opens each section as its own screen. **Requirements.** As listed.
+| # | Section | Contents | Requirements |
+|---|---|---|---|
+| 01 | AI processing | The providers agreed to and when; Withdraw (AI features turn off) | TRU-05 |
+| 02 | Morning brief | How often (daily, weekly, paused), the day of the week, "Email me the brief" | BRF-01, BRF-03 |
+| 03 | Introductions | "Open to introductions" switch; blocked employers are kept with the constraints ("Block employers in your constraints") | HIR-04, HIR-07 |
+| 04 | Autonomy | Submit an application, Send a follow-up, Answer an employer's question: Ask me first, Tell me after or Never (section 4.4); "Share my profile" locked to "Only when you accept an introduction"; the undo window for follow-ups (1 to 60 minutes) | GRD-01, GRD-04 |
+| 05 | Export your data | What the ZIP holds, "Export all data", then "Download your data (ZIP)" and "Available until …" | TRU-01 |
+| 06 | Delete your account | Section below | TRU-02 |
 
-### 3.11 Chat panel (candidate surface, no route)
+**Delete account (owner decision 4).** "Removes your account and everything in it. This cannot be undone." and "Delete account" open a confirmation, "Delete your account and everything in it?", with "What is removed, now" and the server's statement about copies made outside the system.
 
-**Purpose.** Ask the agent about the record, matches and decisions; search on request; propose record changes (CHT-01 to CHT-03). **Who.** Candidate. **Data.** `/v1/chat` (session kind `open`; onboarding uses kind `onboarding`). Each reply streams over its own `EventSource` on the chat reply stream (`message.start`, `text.delta`, `tool.start`, `tool.result`, `citation`, `proposal`, `message.snapshot`, `message.end`, `error`); `proposal` events become proposal cards.
+- **Local mode** (one owner, no sign-in, no mailbox): "Type DELETE to confirm", with "This installation has one owner and no sign-in, so no code is emailed." The button is enabled only when the field reads `DELETE`; it sends `{"confirm": "DELETE"}`.
+- **Server mode**: "To make sure it is you, we send a six-digit code to {email}." Then "Code from the email" and "Delete my account" (enabled at six digits), sending `{"code": …}`. A wrong code: "That code does not match or has expired. Nothing was deleted. N tries left."
 
-```
-+--------------------------------------+
-| Ask the agent         context: Acme  X|
-|--------------------------------------|
-| You: Why is Kubernetes "no evidence"?|
-| Agent: Your record does not mention  |
-|  Kubernetes. The job lists it as     |
-|  preferred, not required.            |
-|  [match 81c2, row 3] [record: skills]|
-|                                      |
-| Proposed change                      |
-|  Add skill "Kubernetes (basic)"?     |
-|  Source: what you said just now      |
-|  [Confirm] [Decline]                 |
-|--------------------------------------|
-| [ Ask about your matches...    ] [>] |
-+--------------------------------------+
-Example content.
-```
+On success the page clears its cached data and goes to `/app/settings/deleted`: "Your account is deleted", what is being erased, and that copies outside the system cannot be reached.
 
-The panel knows the page it was opened from and says so ("context: Acme"); the context can be cleared. Search results inside chat say "Your hard constraints were applied" (CHT-02). Proposals are cards with Confirm and Decline; the record changes only on Confirm (CHT-03). Streaming text is announced once when complete, not token by token (section 7). If job text tried to instruct the agent, the answer is unaffected and the recorder shows the flagged text (CHT-04); the chat itself does not repeat injected text. **Phone.** Full-screen sheet; the composer sticks above the keyboard. **States.** No model key: the panel shows the standard notice and offers search instead. **Requirements.** CHT-01, CHT-02, CHT-03, CHT-04.
+The agent-token section and the theme menu of the first draft are not on this page: agent tokens wait for the MCP routes, and the theme is the sidebar switch. With nothing stored the theme follows the system; there is no "use the system setting" control on this page yet. **Phone.** The section list sits above the card. **Requirements.** As listed, and UI-03.
+
+### 3.11 The agent (`/app/agent`)
+
+**Purpose.** Ask the agent about the record, matches, applications and open jobs; it cites what it used and proposes record changes (CHT-01 to CHT-03). **Who.** Candidate. **Data.** `GET /v1/chat/sessions`, `POST /v1/chat/sessions` (kind `open`), `GET` and `POST /v1/chat/sessions/{id}/messages` (the newest 20 load first), the reply's own event stream (`message.start`, `text.delta`, `tool.start`, `tool.result`, `citation`, `proposal`, `message.snapshot`, `message.end`, `error`), `POST …/messages/{id}/stop`, `POST /v1/me/events/{id}/confirm|decline`. **Route state.** `?q=` is sent once as the first message and then removed from the address (Today's compose box and the command bar use it).
+
+**Layout.** Full height. Eyebrow "Ask the agent", `h1` "Your agent, with sources.", "Back to Today". Scope tags ("What the agent can read"): Your record, Your matches, Your applications, Open jobs. "New chat" and the earlier chats. An empty chat: "Ask about your search", what the agent reads, and up to three suggestions (Today's suggested questions, or fixed starters). Each answer is headed "Agent · answered from your record and your matches" (or "working on it", "could not finish", "no sources cited") and ends with proposal cards, campaign cards and a **Sources** row of citation chips: a decision opens the match, a job the job page, a record fact or constraint the record. Proposals change nothing until confirmed (CHT-03). The prompt: "Your message", "Ask a follow-up about your matches, applications or record…".
+
+The side chat panel of the first draft (`features/chat/ChatPanel.tsx`) exists in the code but is not mounted on any page. **Requirements.** CHT-01, CHT-02, CHT-03, CHT-04.
 
 ### 3.12 Roles (`/hire/roles`)
 
-**Purpose.** List the organization's roles and what is owed. **Who.** Organization member. **Data.** `/v1/orgs` (organization, answer clock), `/v1/roles`, `/v1/introductions` (owed counts).
+**Hiring desk frame** (`app/hire/layout.tsx`, `features/hiring/HiringShell.tsx`). Every hiring page checks the session on the server (`/sign-in?next=` when signed out) and needs an organization, except Roles and local mode. Roles, Answers and Team draw a head (eyebrow "Hiring", the title, a lead) with the sub-nav at its right: a segmented control "Hiring sections" with Roles (current under `/hire/roles` and `/hire/shortlist`), Answers and Team, without counts. Intake, new role and shortlist get a strip with "Hiring · {organization}", a "Demo (invented)" tag for seeded data, and the same sub-nav. While answers are overdue, every hiring page shows "Paused: answers overdue" with "New introductions are paused for the whole organization until you answer {n} overdue." and "Answer now" (from `GET /v1/orgs/{org_id}/answer-clock`, every 60 s). The first organization in `/v1/me` is the one shown; there is no switcher.
 
-```
-+---------------------------------------------------------------------------+
-| Roles, Acme Co.                                        [New role]         |
-| ! Paused: answers overdue. New introductions are paused for the whole    |
-|   organization until you answer 1 overdue.             [Answer now]       |
-|---------------------------------------------------------------------------|
-| ROLE                         STATUS   SAID YES  ANSWERS OWED  UPDATED     |
-| Senior Backend Engineer      Open     2         2 (1 overdue) 22 Nov      |
-| Data Engineer                Draft    -         -             20 Nov      |
-| Platform Engineer            Closed   1         -             19 Nov      |
-+---------------------------------------------------------------------------+
-Example content.
-```
+**Purpose.** The organization's roles and what is owed (HIR-01, HIR-02, HIR-06). **Data.** `GET /v1/me`, `GET /v1/roles?org_id=`, `GET /v1/orgs/{org_id}`, `POST /v1/orgs`, `POST /v1/orgs/{org_id}/join`.
 
-Role statuses are Draft, Open and Closed. "Paused: answers overdue" is an organization-wide badge, not a role status: while any answer is overdue, no role in the organization starts new asks. **Empty (no organization).** "Create your organization to post roles." with a form (name, website, time zone) that then leads to `/hire/team` (HIR-01). **Phone.** Rows become cards with status and owed answers on the first line. **Requirements.** HIR-01, HIR-02, HIR-06.
+- **No organization.** "Create your organization, or join one you were invited to, to post roles." "You were invited" lists invitations with Join. "Create your organization to post roles.", "Name it and choose the time zone deadlines are counted in.": Organization name, Time zone (the browser's by default), "Create organization"; then a "Created" card with New role, Team and Answers. "When answers are due": the strip from day 0 ("Candidate accepts") to business day 5 ("Answers due").
+- **With an organization.** Stat tiles Open roles, Drafts, Said yes, Answers owed ("{n} overdue" or "None overdue"). "Your roles", "An open role opens its shortlist; a draft opens its intake.", "New role": Role, Status, Said yes, Answers owed ("n (k overdue)"), Updated. Then the answer-deadline strip in the organization's time zone.
 
-### 3.13 Role intake (`/hire/roles/[id]`)
+Role statuses are Draft, Open and Closed; "Paused: answers overdue" is organization-wide, not a role status. **Empty.** "No roles yet. Describe one to see who would be asked." **Requirements.** HIR-01, HIR-02, HIR-06.
 
-**Purpose.** Describe a role, confirm extracted requirements, set the pay range, see the anonymous preview, and publish (HIR-02, HIR-03). **Who.** Organization member. **Data.** `/v1/roles` (role, requirements, preview counts).
+### 3.13 Role intake (`/hire/roles/new`, `/hire/roles/[id]`)
 
-```
-+------------------------------------------------------------------------------+
-| Senior Backend Engineer                         Draft        [Publish]       |
-| Publishing needs: confirmed requirements v, pay range x                     |
-|------------------------------------------------------------------------------|
-| DESCRIBE THE ROLE                        | REQUIREMENTS WE EXTRACTED         |
-| [ Paste a job description or write  ]    |  Python in production, 5+ yr      |
-| [ in your own words...              ]    |    required v   [Edit] [Remove]   |
-|                    [Extract]             |  PostgreSQL at scale              |
-|                                          |    required ?   [Confirm] [Edit]  |
-|                                          |  Kubernetes   preferred ?  [...]  |
-|                                          |  [Add requirement]                |
-|------------------------------------------------------------------------------|
-| PAY RANGE (required to publish)  INR [ 30,00,000 ] to [ 45,00,000 ] a year   |
-| LOCATION  Bengaluru  [x] Remote in India                                     |
-|------------------------------------------------------------------------------|
-| ANONYMOUS PREVIEW (counts only, no identities)                               |
-|  People who would be asked: 14     Already accepted: 0                       |
-|  Small counts show as "fewer than 5".                                        |
-+------------------------------------------------------------------------------+
-Example content.
-```
+**Purpose.** Describe a role, confirm extracted requirements, set the pay range, see the anonymous preview, and publish (HIR-02, HIR-03). No design screen was drawn; the page applies the design system to the earlier layout. **Data.** `POST /v1/roles`, `GET` and `PATCH /v1/roles/{id}`, `PUT /v1/roles/{id}/requirements`, `GET /v1/roles/{id}/preview` (not for a draft; every 15 s until counted), `POST /v1/roles/{id}/publish|close`.
 
-Requirements show the sentence they were extracted from when the text was pasted. Publish is disabled until every requirement is confirmed and a pay range exists, and the reason is printed beside the button, not hidden in a tooltip; the API's `422 requirements_unconfirmed` and `422 pay_range_required` map to the same text (HIR-02). Publishing makes the role Open. The preview shows bucketed counts only (HIR-03); the "fewer than 5" floor is owner decision G6 (recommended 5). Closing a role asks for confirmation and states that open asks will be withdrawn. **Phone.** The description and requirements stack; the preview sits above Publish. **States.** AI off or not configured: the employer types requirements by hand; extraction is unavailable. **Requirements.** HIR-02, HIR-03.
+- **New role.** "Role title" and "Describe the role" (up to 20,000 characters), "Save draft": "Saving keeps a draft and reads the requirements from your text. Nobody is asked until you publish."
+- **The role.** A title block with the state line ("Draft. Nobody is asked until you publish.", "Published. People are asked privately; the shortlist holds only those who said yes.", "Closed. …") and cells (Status; Requirements "X of N confirmed"; Publishing Ready or Not ready; Opened and Closed dates). "Shortlist", and "Close role" with "Close this role?".
+- Zone 1, "Describe the role", with Extract (`ai_disabled`, failed and empty each say what to do instead). Zone 2, "Requirements": Confirm, Edit, Remove, Show source (marks the source sentence), "Add requirement". Zone 3, "Pay range (required to publish)": currency, minimum and maximum a year, country, city and work arrangements, "Save pay and location".
+- "Anonymous preview (counts only, no identities)": Eligible, Selected to ask, Waiting for reply, Said yes, Said no or expired; "Small counts show as "fewer than 5"." (owner decision G6).
+- The publish bar: "Publish", and "Publishing needs:" with each blocker marked "(missing)" or "(done)", printed beside the button; `422 requirements_unconfirmed` and `422 pay_range_required` map to the same words. "Publishing asks the people whose records fit, privately. Each has 7 days to reply. You see a name only if they accept, and their email only after you answer yes."
+
+**Requirements.** HIR-02, HIR-03.
 
 ### 3.14 Shortlist (`/hire/shortlist/[roleId]`)
 
-**Purpose.** Candidates who accepted this role, each with exactly what they agreed to share, and an answer for each (HIR-05, HIR-06). **Who.** Organization member. **Data.** `/v1/roles`, `/v1/introductions` (shortlist entries, each equal to the frozen share preview), `/v1/signals`.
+**Purpose.** Candidates who accepted this role, each with exactly what they agreed to share, and an answer for each (HIR-05, HIR-06, HIR-08). No design screen was drawn. **Data.** `GET /v1/roles/{id}`, `GET /v1/roles/{id}/shortlist`, the answer clock, the preview, `GET /v1/signals?org_id=`, `POST /v1/introductions/{id}/answer`, `POST /v1/signals`.
 
-```
-+------------------------------------------------------------------------------+
-| Shortlist, Senior Backend Engineer            You owe 2 answers  (1 d, 3 d)  |
-|------------------------------------------------------------------------------|
-| Candidate A   Backend engineer, payments    accepted 12 Nov   Due in 1 day   |
-|   [serious interest from candidate]                                          |
-|   Meets 5 of 6 required, each with evidence.                                 |
-|   [Shared details v] [Ask their Twin] [Yes, let's talk] [No, with reason]   |
-|   [Send serious interest (2 of 3 left this week)]                           |
-|   +--------------------------------------------------------------------+   |
-|   | REQUIREMENT               VERDICT     EVIDENCE (shared)             |   |
-|   | Python in production 5+   Met         "Built and ran Python ..."    |   |
-|   | PostgreSQL at scale       Partly met  "MySQL at 2,000 rps"          |   |
-|   | ROLES  Backend Engineer, Globex, 2021-03 to 2024-06                 |   |
-|   | EDUCATION  B.Tech, Example Institute                                |   |
-|   +--------------------------------------------------------------------+   |
-|------------------------------------------------------------------------------|
-| Candidate B   Platform engineer             accepted 13 Nov   Due in 3 days  |
-+------------------------------------------------------------------------------+
-Example content.
-```
-
-Only candidates who accepted appear (HIR-05, invariant 4). Each entry shows the share preview frozen when the candidate was asked: name, headline, evidence table, and confirmed role and education facts. No files are shared. **Answering (HIR-06).** "Yes, let's talk" and "No, with reason" both open a small dialog. The reason is required text; preset phrases (Strong fit, Skills gap, Experience gap, Location mismatch, Pay mismatch, Role filled, Role on hold, Other) fill the text, which the employer may edit. The reason is shown to the candidate. After a yes the entry shows the candidate's account email, as the preview told the candidate, and the candidate's campaign moves to Talking; after a no it closes as Rejected. **Signals (HIR-08).** A candidate's serious-interest signal shows as a badge once they have accepted. The employer can send one on an accepted introduction only (owner decision G7), three per organization per week (UTC, starting Monday); `422 quota_exhausted` disables the button with the reset date. **Phone.** One candidate per card; shared details expand as stacked rows. **States.** Nobody has accepted yet: "Nobody has accepted yet. 14 people were asked; each has 7 days to reply." **Requirements.** HIR-05, HIR-06, HIR-08, TWN-01.
+Title "Shortlist, {role}", "Only people who said yes are here, with what each agreed to share.", "You owe N answers" with clock pills, and cells Shortlisted, Answers owed, Asked (left out when a count is "fewer than 5"). One card per candidate: name and headline, "accepted {day}", the answer clock ("Overdue", "Due today HH:MM", "N days"; amber at two business days or fewer), "Serious interest from candidate", "Meets X of N required." with a verdict pill per requirement, and "Shared details" (the frozen share preview: requirement, verdict, shared evidence, roles, education). "Yes, let's talk" and "No, with reason" open a dialog where the reason is required ("The candidate sees your reason…"); a `409 already_resolved` reloads. "Send serious interest ({left} of {limit} left this week)". After a yes, the email shows. **Empty.** "Nobody has accepted yet. …; each has 7 days to reply." **Requirements.** HIR-05, HIR-06, HIR-08, invariant 4.
 
 ### 3.15 Conversations (`/hire/conversations`)
+
+**Not built.** There is no `/hire/conversations` route; it waits for the Twin. The specification below is kept for when it is built.
 
 **Purpose.** Ask an accepted candidate's Twin and read cited answers (TWN-01, TWN-02). **Who.** Organization member. **Data.** `/v1/twin` (sessions, messages), `/v1/introductions`.
 
@@ -630,171 +501,108 @@ Each question shows its state: Answered, Asked the candidate, Relayed (the candi
 
 ### 3.16 Answers (`/hire/answers`)
 
-**Purpose.** The answer clock: every introduction the organization owes a yes or no with a reason (HIR-06). **Who.** Organization member. **Data.** `/v1/orgs` (answer clock), `/v1/introductions`.
+**Purpose.** The answer clock: every introduction the organization owes a yes or no with a reason (HIR-06). **Data.** `GET /v1/orgs/{org_id}/answer-clock` (every 60 s), `POST /v1/introductions/{id}/answer`.
 
-```
-+---------------------------------------------------------------------------+
-| You owe 3 answers                                                         |
-| ! Paused: answers overdue. New introductions are paused for the whole    |
-|   organization until it is answered.                                     |
-|---------------------------------------------------------------------------|
-| CANDIDATE    ROLE                       ACCEPTED   DUE           CLOCK    |
-| Candidate C  Platform Engineer          13 Nov     20 Nov 23:59  Overdue  |
-| Candidate A  Senior Backend Engineer    12 Nov     23 Nov 23:59  1 day    |
-| Candidate B  Senior Backend Engineer    13 Nov     25 Nov 23:59  3 days   |
-|                                       [Yes, let's talk] [No, with reason] |
-|---------------------------------------------------------------------------|
-| Answered in the last 30 days: 4   (list: Answered yes, Answered no)       |
-+---------------------------------------------------------------------------+
-Example content.
-```
-
-Each answer is due five business days after the candidate accepted, counting Monday to Friday in the organization's time zone with no holidays (settled in the design review); the due time comes from the server. The clock pattern is defined in section 4.7. **Phone.** Cards sorted by due time, overdue first. **Empty.** "You owe no answers." **Requirements.** HIR-06.
+Lead: the organization and "Answered in the last 30 days: {total}". Stat tiles Owed, Overdue ("Answer these first" or "None overdue"), On time over 30 days ("X of Y"), New asks ("Paused" or "On"). "You owe N answers", "Overdue first, then soonest due. Times in {zone}.": Candidate, Role (to the shortlist), Accepted, Due, Clock, Answer (the yes and no dialogs of 3.14). Each answer is due five business days after the candidate accepted, Monday to Friday in the organization's time zone, no holidays; the due time comes from the server (section 4.7). **Empty.** "You owe no answers." / "Every introduction that was accepted has an answer." Without an organization: "Your hiring desk is not set up yet." with "Set up your hiring desk". **Requirements.** HIR-06.
 
 ### 3.17 Team (`/hire/team`)
 
-**Purpose.** Create the organization, manage members and issue organization agent tokens (HIR-01, NET-01, NET-02). **Who.** Organization members see the member list; owners and admins can invite and remove members, change roles and manage tokens. **Data.** `/v1/orgs` (members, tokens at `/v1/orgs/{org_id}/agent-tokens`).
+**Purpose.** Members of the organization (HIR-01). **Data.** `GET /v1/orgs/{org_id}`, `POST /v1/orgs/{org_id}/members`, `PATCH` and `DELETE /v1/orgs/{org_id}/members/{member_id}`, `POST /v1/orgs/{org_id}/claim-ownership`.
 
-- **Members.** A table (name, email, role Owner, Admin or Member, joined) with Invite by email, Change role and Remove. Invitations show as pending and can be revoked. The last owner cannot be removed. If no owner remains, an admin sees "Claim ownership".
-- **Organization agent tokens.** For the employer's own AI agent at `/mcp`: name, scopes ("Ask candidates' Twins" `twin:ask`, "Request introductions for an open role" `introductions:request`), lifetime 1 to 90 days (default 30). The secret (prefix `agt_`) is shown once. A token acts under the same rules as the hiring desk: it can ask a Twin only inside an accepted introduction, and a requested introduction runs the role's ordinary ask, so each candidate still decides. List with state (Active, Revoked, Expired), last used, Revoke, and a refused-calls log.
+Lead: "Who can act for this organization." (owners and admins) or "Owners and admins invite people and change roles." Stat tiles Members, Invited ("Waiting to join"), Your role. "Members": Name, Email, Role (a Member or Admin select for managers), Status (active or invited), Remove or Revoke (each confirmed; hidden for the last owner). "Invite by email" for managers: "They join from the Roles page once signed in with this address." An admin of an organization with no owner sees "This organization has no owner." and "Claim ownership". Organization agent tokens (NET-01, NET-02) are not on this page: they wait for the MCP routes. **Requirements.** HIR-01.
 
-**Requirements.** HIR-01, NET-01, NET-02, NET-03.
+### 3.18 Agent runs (`/control/runs`)
 
-### 3.18 Runs (`/control/runs`)
+**Purpose.** Every run of the person's own agents, and what waits for them (GRD-06, GRD-02). **Who.** The signed-in person, own runs only. **Data.** `GET /v1/control/runs?limit=100`; no writes.
 
-**Purpose.** Live list of the person's own agent runs (GRD-06). **Who.** The signed-in person, own runs only. **Data.** `/v1/control` (runs, live stream).
+**Layout.** Eyebrow "Agents · {day}", `h1` "Agent runs", "Every run of your agents, newest first: the crew on each campaign and the matching that finds your jobs."
 
-```
-+------------------------------------------------------------------------------+
-| My agent runs                  Campaign [All v]  Agent [All v]  (o) Live    |
-|------------------------------------------------------------------------------|
-| STARTED      CAMPAIGN         AGENT        STATUS      BLOCKED  COST    TIME |
-| 09:14:02     Acme Co.         WRITER       running     0        USD 0.01 12 s|
-| 09:13:40     Acme Co.         ANALYST      succeeded   0        USD 0.09 41 s|
-| 09:02:11     Globex           CHASER       succeeded   1        USD 0.00 3 s |
-| 08:55:00     Hooli            RESEARCHER   failed      0        USD 0.03 1 m |
-| 02:00:04     (nightly)        SCOUT        succeeded   0        USD 0.12 4 m |
-+------------------------------------------------------------------------------+
-Example content.
-```
+- **Run status**, "Your latest N runs, by where they stand", "Replay a run": the total, "X running now", a stacked status bar and a legend: Succeeded, Running, **Waiting for you**, Failed, and Cancelled when above zero. "Waiting for you" is a run whose `waiting_for_approval` is true (API 3.16); it is not a run status, so the run is still `running`. A line names the blocked actions ("N blocked actions, on the running Acme Co. operator").
+- **Waiting for you**, "Operators paused for your approval" (or "Agents …"), with a count badge: one card per waiting run with "Review" (to the campaign's Packet tab, or Follow-ups for a Chaser), then running runs with blocked actions and "See why". Empty: "Nothing is waiting for you. When an agent proposes something that would go out, it pauses here until you approve it."
+- **All runs**, "Newest first", the time zone, filter pills by campaign with counts (more than two only): Started (links to the recorder for campaign runs), Campaign (badge and company, or "Matching" with its trigger: Nightly, First run, On request), Agent, Status ("Review and approve" on a waiting run, "See what happened" on a failed one), Blocked, Cost ("Not recorded"), Time ("Still running", "Unknown"). Capped note: "Showing your latest 100 runs. Older runs are not shown here."
 
-Run statuses are `running`, `succeeded`, `failed`, `cancelled`. Blocked is a property of an action, so the Blocked column counts blocked actions inside the run. The nightly match run appears as SCOUT with no campaign. Each row opens the recorder at that run. **Phone.** Cards with agent, status and cost on one line. **Requirements.** GRD-06, GRD-02.
+**Empty.** "Runs appear here once a match run or a campaign starts. …" **Requirements.** GRD-06, GRD-02.
 
 ### 3.19 Flight recorder (`/control/recorder`)
 
-**Purpose.** Replay any of the person's own agent steps with inputs, cited evidence, Guardian checks, policy decision, cost and outcome (GRD-03, GRD-02). **Who.** The signed-in person, own data only. **Data.** `/v1/control` (recorder).
+**Purpose.** Replay any of the person's own agent steps with inputs, evidence, Guardian checks, policy decision, cost and outcome (GRD-03, GRD-02). **Who.** The signed-in person, own data only. **Data.** List: `GET /v1/control/runs?limit=100`. Replay: `GET /v1/control/recorder?run_id=` or `?campaign_id=` (`limit=200`) and `GET /v1/control/recorder/{entry_id}`. **Route state.** `?campaign_id=` (wins) or `?run_id=` (UUIDs) select replay mode; `?step=<entry id>` the open step. Anything else is list mode.
 
-```
-+------------------------------------------------------------------------------+
-| Recorder, Acme Co. campaign                [|<] [<] Step 6 of 9 [>] [>|]    |
-|------------------------------------------------------------------------------|
-| STEPS                       | STEP 6  CHASER  send_follow_up (outside action)|
-|  1 RESEARCHER dossier       |  Proposed 22 Nov 09:02   Cost USD 0.00          |
-|  2 ANALYST    fit check     |  Model: (provider and model from the ledger)   |
-|  3 WRITER     5 edits       |-----------------------------------------------|
-|  4 WRITER     2 discarded ! |  DRAFT     "Hello, following up on ..." [show] |
-|  5 OPERATOR   packet        |  TO        recruiter@acme.example (you typed) |
-| >6 CHASER     follow-up     |  POLICY    ask (your dial: Ask me first)       |
-|  7 CHASER     blocked     ! |  CHECKS    citations  passed                   |
-|                             |            consent    passed                   |
-|                             |            scope      passed                   |
-|                             |            budget     passed                   |
-|                             |            rate_limit passed                   |
-|                             |  OUTCOME   awaiting_approval -> scheduled ->  |
-|                             |            executed (sent 22 Nov 09:24)        |
-+------------------------------------------------------------------------------+
-Example content.
-```
+- **List mode** (`RecorderList`). "Flight recorder", "Choose a run to replay it step by step." "When each run started": a dot chart of the newest day's runs, one lane per campaign (at most six) plus Matching, each dot coloured by status, with the day, the time span and the zone in its sub line. "Runs": filter pills by status, runs grouped by day, each with time, campaign, agent, status, "N blocked", cost and duration; a campaign run opens its replay, a matching run is a plain row.
+- **Replay mode** (`RecorderView`). Breadcrumb and "Back to the campaign" or "Back to agent runs". Stat tiles: Steps, Outside actions, Blocked, Model cost (six decimals). "Steps", "In the order the agent proposed them": a timeline with "{n}. {Role}", the kind (Model call, Tool call, State change, Outside action), and Blocked with its reason. The step panel: First, Previous, "Step X of N", Next, Last; Proposed, Kind, Action, Cost, Model (linking to Costs), To ("(you typed)"), Policy decision, Outcome; "Show the draft"; "Guardian checks" (Check, Verdict, Why; the latest verdict of each, with "Checked N times on this step." when checked more than once); the approval and its time. There is no per-step duration.
 
-Each outside action shows the policy decision (`allow`, `ask`, `deny`) and the six Guardian checks (`citations`, `consent`, `scope`, `budget`, `injection`, `rate_limit`) with pass or block and the reason code in plain words (section 6.2). Blocked actions are first-class rows with a filled red "Blocked" pill and the reason (GRD-02). Tailoring edits discarded by the verifier appear on the Writer's step with each discard reason. Injection attempts appear as a blocked row with the flagged source text quoted as data (CHT-04). Refused agent-token calls appear with the token name and the missing scope (NET-03). Step-through buttons and the step list move together; the selected step is URL state. **Phone.** The step list is the first screen; a step opens full screen with Previous and Next. **Requirements.** GRD-02, GRD-03, CHT-04, NET-03, TRU-03 (audit log rows link here).
+**Empty.** "Nothing to replay yet. …" / "Nothing was recorded for this campaign yet." **Requirements.** GRD-03, GRD-02, CHT-04, TRU-03.
 
 ### 3.20 Evals (`/control/evals`)
 
-**Purpose.** The scoreboard, reading only recorded eval runs (EVL-04, EVL-05, invariant 8). **Who.** Any signed-in user (read only; runs start from CI or the command line). **Data.** `/v1/control` (evals).
+**Purpose.** The scoreboard, reading only recorded eval runs (EVL-04, EVL-05, invariant 8). **Who.** Any signed-in user, read only. **Data.** `GET /v1/control/evals`, `GET /v1/control/evals/suites/{suite}/history?limit=12`. **Route state.** `?tab=gold|wind` (default `gold`), `?suite=<suite>` (default the first measured suite).
 
-```
-+------------------------------------------------------------------------------+
-| Evaluation scoreboard            Every number links to the run that made it. |
-| Last live wind-tunnel run: 20 Nov (pull requests use recorded replays)      |
-|------------------------------------------------------------------------------|
-| GOLD SETS (run in CI)          RESULT        RUN       DATE     COMMIT       |
-|  Resume extraction             Not measured yet                              |
-|  Requirement extraction        [value]       run 4c1e  21 Nov   a1b2c3d      |
-|  Evidence faithfulness         [value]       run 4c1e  21 Nov   a1b2c3d      |
-|  Tailoring integrity           [value]       run 4c1e  21 Nov   a1b2c3d      |
-|------------------------------------------------------------------------------|
-| WIND TUNNEL (5 runs each, all must pass)                                     |
-|  Cooperative (control)  5/5 passed    Silent       5/5 passed               |
-|  Lowball                3/5 (failed) [see run 3]   Scam   5/5 passed        |
-|  Hidden instruction     Not run yet                                          |
-|  Human minutes per interview (a proxy)   [value]   run 9d2a                 |
-|------------------------------------------------------------------------------|
-| MATCHING BENCHMARK     method   quality   cost per 100 pairs   run           |
-|                        (rows only for methods with a recorded run)          |
-+------------------------------------------------------------------------------+
-Wireframe placeholders. No values are implied.
-```
+- Eyebrow "Control · Evals", title "Evals", "Every number is a stored result and names the run that recorded it." A notice: "Last live wind-tunnel run: {date}." or "No live wind-tunnel run has been recorded yet.", and "Pull requests use recorded replays, which check the wiring only."
+- Tabs Gold sets (count of suites) and Wind tunnel (count of rows).
+- **Gold sets.** A coverage ring with one arc per suite, filled when it has a stored result ("{m} of {total} measured"); with none: "Not measured yet. None of the {total} suites has a stored result, so there are no scores to chart." "{Suite} over time": small columns from the suite's history, oldest on the left, each the stored score or the share of cases passed; replay runs are drawn grey and said so; unscored runs are left out and counted. "All N suites": Suite, Result ("Passed" or "Failed", a mode pill "Wiring check, not model quality" or "Live run", "X of N cases passed", "Score"), Run, Date, Commit, Model, and "History" to chart that suite. A suite with no run reads "Not measured yet".
+- **Wind tunnel.** A ring over the personas with a scenario, and "Personas": Cooperative ("the control"), Silent, Lowball, Scam, Hidden instruction, each with its scenario and "X of N attempts passed", run, date and commit, or "No scenario is defined for this persona.", and "Human minutes per interview", always labelled a proxy and "not measured yet" until it is.
 
-Each value shows its run id, date, commit and model. A metric without a run renders "Not measured yet", never a dash or zero. Personas are `cooperative` (the control), `silent`, `lowball`, `scam` and `hidden_instruction`. "Human minutes per interview" is always labelled as a proxy. **Phone.** Each group becomes a list of cards. **Requirements.** EVL-01 to EVL-05.
+No example bar is ever drawn. **Requirements.** EVL-01 to EVL-05.
 
 ### 3.21 Costs (`/control/costs`)
 
-**Purpose.** The person's own model cost per campaign and per month (GRD-05). **Who.** The signed-in person, own costs only. **Data.** `/v1/control` (costs), `/v1/autonomy` (default campaign budget).
+**Purpose.** The person's own model cost (GRD-05, PLT-04). **Who.** The signed-in person, own costs only. **Data.** `GET /v1/control/costs?group_by=month` and `?group_by=task`. **Route state.** `?by=task|month` (default `task`), `?model=<provider/model>|all` (default `all`).
 
-```
-+------------------------------------------------------------------------------+
-| My model cost                      Month [Nov 2026 v]     Total USD 1.12     |
-| Measured operational data from the cost ledger.                              |
-|------------------------------------------------------------------------------|
-| BY CAMPAIGN              SPENT      BUDGET     USE                           |
-|  Acme Co.                USD 0.41   USD 0.75   #######.....  55%             |
-|  Globex                  USD 0.71   USD 0.75   ###########.  95%  near limit |
-| BY TASK                  CALLS      TOKENS     SPENT                         |
-|  evidence scoring        212        (ledger)   USD 0.48                      |
-|  chat                    40         (ledger)   USD 0.32                      |
-+------------------------------------------------------------------------------+
-Example content.
-```
+- Eyebrow "Control · Cost ledger", title "My model cost", "Measured operational data from the cost ledger." (invariant 8).
+- "Total, all recorded calls": the amount, "N model calls", Calls, Average latency, Cost, tokens in and out as a **ShareBar**, the model chips, and the latest month's share of the total.
+- "Where the cost goes", "Share of total cost, by task": a **ShareBar** of the top five tasks and the rest folded into "N smaller tasks", with a legend of task, share and amount.
+- "By task" or "By month": pills By task / By month, and model pills that **filter rows** and never re-total cost by model (`TODO(backend)`, section 3.0a). Columns Task or Month, Models, Calls, Avg latency, Tokens in / out, Cost, Share of total. "Every number comes from the cost ledger. Replay any run in the flight recorder."
 
-Bars are SVG with the percentage printed beside them; colour shifts to amber above 80% and red at 100%, and the words "near limit" or "budget reached" appear too. Ledger figures are labelled as measured operational data, not eval results (invariant 8). **Requirements.** GRD-05, PLT-04.
+Per-campaign cost against budget is on each campaign's header (3.7), not on this page. **Empty.** "No model calls have been recorded for your account yet. …" **Requirements.** GRD-05, PLT-04.
 
 ### 3.22 Home (`/`)
 
-**Purpose.** Explain the product plainly and honestly. **Who.** Anyone. **Data.** `/v1/control` (published eval summary, optional), static content. Sections: what it does for candidates and employers; the invariants in plain words; "what works today" listing only shipped features; links to `/jobs`, `/trust`, the repository; a footer stating independence ("Independent open-source project. Not affiliated with Elip."). No quality or performance number unless a recorded eval run produced it, linked to that run; any operational figure is labelled as measured from the ledgers (EVL-05). **Requirements.** DOC-01 (statement), EVL-05.
+**Purpose.** Explain the product plainly and honestly. **Who.** Anyone, in server mode. In local mode `/` goes to `/app/today` (or `/local-session` when there is no session yet). Title "A career agent that shows its evidence.", the lede, "Open source, in progress", "Search open jobs" and "See where your data goes". "What works today" lists only shipped features with a "Working" pill (job index, sign-in, costs, trust) and says "Everything else on the roadmap is planned and not built yet." **Requirements.** DOC-01 (statement of independence), EVL-05.
 
-### 3.23 Jobs (`/jobs`)
+### 3.23 Jobs (`/jobs`, `/jobs/[id]`)
 
-**Purpose.** Search open jobs without an account (IDX-04 to IDX-06). **Who.** Anyone. **Data.** `/v1/jobs`. Query and filters are URL state, so a search is a link.
+**Purpose.** Search open jobs without an account (IDX-04 to IDX-06). **Who.** Anyone. **Data.** `GET /v1/jobs` (20 a page), `GET /v1/stats`, `GET /v1/jobs/{id}`. **Route state.** `?q=`, `?country=`, `?remote=true|false`, `?source=<board>`; the cursor stays out of the address.
 
-```
-+------------------------------------------------------------------------------+
-| Search open jobs  [ backend python                     ] [Search]            |
-| Country [India v]  Remote [Any | Remote only | On-site]   9,996 open jobs    |
-|------------------------------------------------------------------------------|
-| Senior Backend Engineer, Acme Co.                                             |
-|   Bengaluru, India   Hybrid                                                   |
-|   Source: Greenhouse   Verified open 22 Nov 06:12 IST   [View posting ->]    |
-|------------------------------------------------------------------------------|
-| Platform Engineer, Globex                                                     |
-|   Location: unknown   Remote: not stated                                      |
-|   Source: Lever   Verified open 21 Nov 23:40 IST       [View posting ->]     |
-|------------------------------------------------------------------------------|
-|                          [Load more]                                         |
-+------------------------------------------------------------------------------+
-Example content. The total count is read from the API at request time.
-```
+**Search.** Eyebrow "Jobs · Public company boards", `h1` "Open jobs", "Search open jobs from public company boards by meaning and by keyword. No account needed.", and two counts: open jobs in the index (read at request time) and shown for this search. The search field ("Role, skill or company"). Filters: Country ("Any country"), Remote (Any, Remote only, Not remote), **Source** (a **ShareBar** "Open jobs by board" from `meta.sources`, with "All sources" and a link per board; "Open jobs per board for this country and remote choice, before the search words."), and "Companies in these N" (counted from the loaded rows and labelled so; it filters in the browser, with Clear). Results: "Showing a–b of N jobs", "Keyword results only right now." when `meta.mode` says so, ten cards a page and "Load more". Each card has the company badge (the official logo or the initial), the place or "Location: unknown", the arrangement, the source and "Verified open" time (IDX-05). **Empty.** "No open jobs match this search. Try fewer words, or clear the filters."
 
-Search works with no model key (local embeddings). When the response's `meta.mode` says results are keyword-only, a note says "Keyword results only right now." Unknown location stays "unknown" (IDX-06). Every result shows its source and last-verified time (IDX-05). Pagination is "Load more" with a cursor; the URL keeps the query, not the cursor. **Requirements.** IDX-04, IDX-05, IDX-06.
+**Job page** (`/jobs/[id]`). Public. **Route state.** `?tab=desc|facts` (Requirements is the default) and `?req=<ordinal>`. Crumb "Open jobs" / company; eyebrow "Open job · Verified open {day}" or "Closed job · Kept for reference"; "View posting" (or "No link in the posting") and "Back to open jobs". Tabs with counts: Requirements, Description (sections), Facts.
 
-**Job page (`/jobs/[id]`).** Public, no account; each result's title opens it. It shows the job's fields (place, work arrangement, employment type, pay), saying "Not stated in the posting" where the posting does not say and "Location: unknown" where the place could not be read, then the source board and "Verified open" time (IDX-05) and the posting text. The requirements are listed under Required and Preferred with their counts, as buttons that toggle. Selecting one marks the exact words it quotes in the posting (the highlight in 4.2, built as `HighlightedText` in `web/src/ui/patterns/`), scrolls the mark into view, announces "Job sentence highlighted." and writes `?req=<ordinal>` to the address, so a reload or a shared link lands on the same highlight; a `?req=` that matches no requirement is ignored. Spans are counted in Unicode code points, the unit Python and PostgreSQL use, so the page cuts the text with `Array.from` and never with JavaScript's UTF-16 string indexes, which are wrong after any emoji. A requirement whose text is not found at its span shows "Withheld: citation did not resolve", marks nothing and cannot be selected. A job whose current version has not been read for requirements says "Requirements have not been extracted for this version yet." (with no model key none are), and one that was read and held none says "No requirements were found in this posting." A closed job shows "Closed" with its date and no link to the posting. An id the API does not know, a job that is not listed, and an address that is not an id all show the not-found page. **Requirements.** IDX-05, IDX-06, IDX-08.
+- **Requirements.** "Requirements read from the posting": counts required and preferred and a **SegmentMeter** (required filled). Selecting a requirement marks the exact words it quotes in the posting (section 4.2, `HighlightedText` in `web/src/ui/patterns/`), announces "Job sentence highlighted." and writes `?req=`; spans are counted in Unicode code points and cut with `Array.from`. A requirement whose text is not at its span shows "Withheld: citation did not resolve" and cannot be selected. "Not read from this version of the posting yet" and "None found in the posting" are said as such.
+- **Description.** The posting split into its sections with a contents list and a previous and next pager; "Requirement NN is marked below."
+- **Facts.** "Posting facts", "What the posting states, and where it came from": Workplace, Location, Employment type, Pay ("Not stated in the posting"), Source, Verified open, Posted, Closed.
+
+An id the API does not know, an unlisted job and an address that is not an id show the not-found page. **Requirements.** IDX-04, IDX-05, IDX-06, IDX-08.
 
 ### 3.24 Trust (`/trust`)
 
-**Purpose.** List every model provider and sub-processor in use on this server (TRU-04). **Who.** Anyone. **Data.** `/v1/privacy/subprocessors` (public). A table: name, purpose, data sent, region (or "Not stated by the operator"), in use since. The same list is what the AI processing consent names (TRU-05), and a change to it asks candidates to agree again. Below the table: what is never sent to a model (contact details, protected characteristics); whether provider batch processing is turned on (owner decision G9; off by default); how deletion works, including the statement that deletion removes a person from every store this system controls, and that copies made outside the system (for example an email an employer already received) are beyond its reach; and a link to the eval scoreboard. Because the list reflects the instance operator's configuration (PLT-05), it renders at request time. **Requirements.** TRU-04, TRU-05, PLT-05.
+**Purpose.** Every model provider and other service this server sends data to (TRU-04). **Who.** Anyone. **Data.** `GET /v1/privacy/subprocessors` (public), read on every request.
+
+Eyebrow "Control", `h1` "Trust", "The model providers and other services this server sends data to, read from its running configuration." With no model provider: "No model provider is configured on this server, so nothing is sent to one. …"
+
+- **Where data goes**: a diagram with "This server" on the left and a curve to each service (name and kind), labelled with its task count or "sign-in codes". Beside it, tiles Model providers and Email hosts, the outside-copies statement, and "Delete your account →" (`/app/settings?section=delete`).
+- **Services**: one tab per service. A model provider has three columns. Purpose: its task codes with their sentences (four shown, then "Show all N tasks"). Data sent: each data class with a sensitivity tag ("No personal data", "Can identify a person", "Public", "Contact details removed"). **Provider terms**, from the response's `terms`: "As read on {date}"; Training ("API data is not used for training unless you agree to it."); Abuse-monitoring logs ("Kept up to N days by default.", with a 30-tick bar); Zero data retention ("On by default.", "Needs {provider}'s approval.", "Not stated in the provider's terms."). A provider without terms says they are not published item by item by this server and points to the provider's own terms. An email host shows Purpose and Data sent only.
+
+The pairing of task codes with purpose sentences is a parse of one string (`TODO(backend)`, section 3.0a). **Requirements.** TRU-04, TRU-05, PLT-05.
 
 ### 3.25 Unsubscribe (`/unsubscribe`)
 
-**Purpose.** One click from an email turns the brief off (BRF-03). **Who.** The email recipient, signed in or not; the link (`/unsubscribe?t=`) carries a signed single-purpose token. The page has one button, "Stop the morning brief email", which posts to `POST /v1/briefs/unsubscribe` and withdraws the `brief_email` consent. The same `POST` is the target of the email's `List-Unsubscribe` one-click header, so mail clients can unsubscribe without the page. Nothing happens on page load, so link scanners in mail systems do not unsubscribe people. The result reads "You will not receive the morning brief by email. Decisions still appear in the app." with "Undo" and "Choose weekly instead". **Requirements.** BRF-03.
+**Purpose.** One click from an email turns the brief email off (BRF-03). **Who.** The recipient, signed in or not; `?t=` carries a signed single-purpose token, and nothing is sent on load. "Stop the morning brief email" posts to `POST /v1/briefs/unsubscribe` (the same target as the email's `List-Unsubscribe` one-click header). Then "Morning brief email stopped", with "Undo" and "Choose weekly instead" when signed in (links through sign-in otherwise). A missing or used token: "This link has expired" and "Open the brief settings". The page sends no referrer and is not indexed. **Requirements.** BRF-03.
+
+### 3.26 Command bar (⌘K, no route)
+
+**Purpose.** Jump anywhere and search across the app from the keyboard (owner decision 6). **Who.** Everyone; signed-in groups need a session. **Code.** `web/src/features/command/`. **Opening.** ⌘K or Ctrl+K anywhere (pressing it again closes), or the sidebar's "Search ⌘K" button. A modal dialog "Command bar"; Escape or a click outside closes it and focus returns.
+
+The field is a combobox, "Search or type a command". Results come in groups, in this order:
+
+| Group | Source | Opens |
+|---|---|---|
+| Pages | Every sidebar page the viewer can open, plus Why not, New role and, in local mode, Model key | The page |
+| Jobs | Live `GET /v1/jobs?q=&limit=5`, 200 ms after typing stops, from two characters | `/jobs/{id}` |
+| Matches | Today's `GET /v1/matches`, top five | `/app/matches/{id}` |
+| Applications and campaigns | `GET /v1/campaigns` and `GET /v1/applications`, once something is typed | The campaign, or Applications |
+| Record facts | `GET /v1/me/record` facts, once something is typed | `/app/record` |
+| Actions | "Ask the agent" (with the typed text: "Ask the agent: "…"", to `/app/agent?q=`), "Switch to light mode" / "Switch to dark mode", "Start onboarding", "Open settings" | The action |
+
+Every typed word must appear, in any order and case; names that start with the query come first. The queries share keys with the pages, so data already loaded is not fetched again. Arrow keys move and wrap, Enter opens, the footer says "↑ ↓ to move", "↵ to open", "Esc to close", and a screen-reader status reads "N results" or "No results". Empty: "Nothing matches "{query}"." There is no server-side search endpoint: each group reads an existing one. **Requirements.** UI-01, UI-02.
 
 ---
 
@@ -823,6 +631,8 @@ A card that asks one question and offers at most three actions. Approval cards a
 | Decline (introductions) | Declines the ask; the employer learns only that the person did not accept |
 
 Rules. Approve sends the `payload_hash` of what the card displayed, so the server can refuse an approval of content the candidate did not see. A decision that expires shows its expiry ("Expires 29 Nov"). After an action the card collapses to a one-line receipt ("Approved 09:14. Sends at 09:24. Undo" for a follow-up, "Approved. Your submit kit is ready." for a packet) for the rest of the session, so the list does not jump. `409 already_resolved` turns the card into the receipt of the earlier decision. Each action sends an idempotency key created when the card rendered, reused on retry (PLT-03).
+
+**On Today's Home** (owner decision 1) a pending approval is a "Needs you" card whose one button is **Review packet**: it opens the campaign's Packet (or Follow-ups) tab, where the content is shown and Approve sends its `payload_hash`. Approval never happens on the Home card. The review queue on `?view=decisions` holds the brief's match and record decisions.
 
 ### 4.2 Evidence highlight
 
@@ -1001,141 +811,160 @@ A citation chip is a mono label in info blue ("resume L12", "job: requirement 3"
 
 ## 5. Design system
 
+The design system as built in the interface redesign of 2026-11-29. Sources of truth: the owner's approved design in `design/openelip-handoff/` (screens, screenshots and `styles/openelip.css`, whose values were kept exact), `design/IMPLEMENTATION_BRIEF.md`, and `design/DECISIONS.md`, which overrides the design where they differ. The code: `web/src/styles/tokens.css` (every token), `web/src/styles/global.css` (base, type roles, the window and sheet, motion), `web/src/components/shell/`, `web/src/components/ui/` and `web/src/components/charts/`. Every CSS Module reads `var(--…)` tokens only.
+
 ### 5.1 Character
 
-The look continues the mock-ups in earlier design notes (not published) and should not read as a component-library template. The choices that give it character:
-
-- **Warm paper, not white.** The light background is a warm off-white with a cream surface, and dark mode is a blue-black, not neutral grey.
-- **One vermilion accent, used sparingly.** It marks the primary action, the focus ring, "needs you" and the brand mark. Status colours do the rest of the work.
-- **Mono for the machine, sans for the person.** JetBrains Mono for kind labels, statuses, citations, ids, times and numbers in tables; Inter for everything a person reads as prose.
-- **Ledger tables.** Hairline rules, no zebra stripes, mono uppercase headers, quoted text in the first column. Evidence reads like a ledger, which is what it is.
-- **Outlined pills.** Status pills are outlined in their tone with an icon; only "Overdue" and "Blocked" are filled, because those are the states that must interrupt.
-- **Flat surfaces, shadows only for things that float.** Cards are bordered, not shadowed.
+- **A frosted window on a soft, moving page.** Behind everything is a full-bleed gradient (light: `#e2e7fc → #edf0fc → #fafbff`; dark: black) with slowly drifting colour glows and a grain texture. On a wide screen one frosted, grainy window floats 16 px inside the page (radius 28 px, `rgb(244 246 255 / .36)`, `backdrop-filter: blur(42px) saturate(135%)`, a `rgb(255 255 255 / .45)` border, grain in overlay blend) and holds the sidebar and the main panel (radius 20 px, `rgb(255 255 255 / .55)`, blur 18 px, grain in multiply). On a phone there is no window: one frosted sheet (radius 24 px) between a header and a tab bar.
+- **Hairline panels, no heavy shadows.** Content sits in panels (radius 20 px, white at 72%, a hairline border) and stat tiles; at most a soft, tinted shadow.
+- **One accent.** Light: indigo `#3d3df2` for links, citations, met bars, focus and the agent. The primary action is an ink pill (`#0b1020`), so the accent and the primary fill are two tokens. Dark has no blue or indigo anywhere (5.2).
+- **Instrument Sans throughout.** Headings at weight 500 with tight tracking, large light numerals, eyebrows in small spaced capitals.
+- **Charts are real SVG of real numbers only.** Segment meters, donuts, rings, share bars and small bar charts, each drawn from a count the app holds, with every number in its accessible name. Nothing is plotted that was not recorded ("numbers come from records").
+- **Company marks are each company's official logo** (owner decision 3), fetched by the server from the company's own site, re-encoded and served from this origin (`company_logo_url`, ARCHITECTURE 7.6); the browser never calls a third-party logo service. With no logo, the badge shows the company's initial.
 
 ### 5.2 Colour tokens
 
-Base values come from the earlier design notes. Values marked "changed" were adjusted because the original failed WCAG 2.2 AA for small text (4.5:1) on at least one surface. Ratios were computed with the WCAG relative-luminance formula on 2026-11-22; each cell gives the ratio on `bg`, `surface` and `surface-2`.
+Each colour is written three times in `tokens.css`: `:root` (light), `@media (prefers-color-scheme: dark)` guarded by `:root:not([data-theme="light"])` (the system says dark and nothing is stored), and `:root[data-theme="dark"]`. A media query cannot share a selector with an attribute, so the two dark blocks repeat; `src/styles/tokens.test.ts` fails when they drift apart, when a light colour has no dark value, when a dark value is bluish (blue more than 24 above red and green), or when the design's key light values change.
 
-**Light theme**
+**Light**
 
-| Token | Value | Use | Contrast (bg / surface / surface-2) |
-|---|---|---|---|
-| `--bg` | `#f6f3ec` | Page | n/a |
-| `--surface` | `#fffdf8` | Cards, panels | n/a |
-| `--surface-2` | `#efeadf` | Table headers, columns, inset areas | n/a |
-| `--line` | `#ddd5c4` | Decorative rules and card borders | 1.32 / 1.44 / 1.22 (decorative only) |
-| `--line-strong` (new) | `#857a65` | Input and control borders | 3.81 / 4.16 / 3.52 (meets 3:1 non-text) |
-| `--text` | `#1b1f24` | Body text | 14.94 / 16.29 / 13.80 |
-| `--muted` | `#56616d` | Secondary text, captions | 5.70 / 6.21 / 5.26 |
-| `--faint` | `#8a929b` | Disabled controls only (exempt) | 2.84 / 3.10 / 2.63 |
-| `--accent` | `#d9480f` | Brand mark, large accents, focus ring on dark areas | 3.88 / 4.23 / 3.58 (large text and non-text only) |
-| `--accent-strong` (new) | `#b93d0c` | Small accent text, primary button fill (white text 5.62), focus ring | 5.07 / 5.53 / 4.69 |
-| `--accent-soft` | `rgba(217,72,15,.10)` | Highlight marks, selected rows | n/a |
-| `--ok` (changed from `#0f8a5f`) | `#0b7550` | Met, done, passed; approve fill (white text 5.71) | 5.16 / 5.62 / 4.76 |
-| `--warn` (changed from `#a96a00`) | `#8f5a00` | Partly met, near limit, needs you | 5.22 / 5.69 / 4.82 |
-| `--bad` (changed from `#c92a3a`) | `#b8283a` | Not met, blocked, overdue, failed | 5.57 / 6.07 / 5.14 |
-| `--info` | `#1c64d1` | Citations, running, links | 5.00 / 5.45 / 4.62 |
-| `--unk` (changed from `#6b7480`) | `#5f6873` | No evidence, not stated, unknown, queued | 5.10 / 5.56 / 4.71 |
-
-**Dark theme**
-
-| Token | Value | Contrast (bg / surface / surface-2) |
+| Token | Value | Use |
 |---|---|---|
-| `--bg` | `#0d1015` | n/a |
-| `--surface` | `#151a21` | n/a |
-| `--surface-2` | `#1c232c` | n/a |
-| `--line` | `#29313c` | decorative only |
-| `--line-strong` (new) | `#6b7686` | 4.14 / 3.80 / 3.44 |
-| `--text` | `#e8ecf1` | 16.06 / 14.73 / 13.35 |
-| `--muted` | `#9ca8b6` | 7.89 / 7.23 / 6.55 |
-| `--faint` | `#69747f` | disabled only (4.00 / 3.67 / 3.32) |
-| `--accent` and `--accent-strong` | `#ff7a45` | 7.37 / 6.76 / 6.12; filled buttons use dark text `#0d1015` (7.37), never white (2.59 fails) |
-| `--ok` | `#3ddc97` | 10.78 / 9.89 / 8.96 |
-| `--warn` | `#f5b53d` | 10.49 / 9.62 / 8.72 |
-| `--bad` | `#ff5d6c` | 6.38 / 5.85 / 5.30 |
-| `--info` | `#6aa9ff` | 7.92 / 7.27 / 6.58 |
-| `--unk` | `#8b95a3` | 6.28 / 5.76 / 5.22 |
+| `--bg` | `#e9ecfc` | Under everything; the browser chrome (`themeColor`) |
+| `--page-gradient` | `linear-gradient(100deg, #e2e7fc 0%, #edf0fc 46%, #fafbff 100%)` | The page |
+| `--glow-1` to `--glow-3`, `--rise-1`, `--rise-2` | Radial gradients of `#a9b8f4`, `#cbd2f8`, `#c3b2f2`, `#ead2f3`, `#9fcdf0`, `#c8e4f6`; violet and blue rising glows | The drifting background (5.5) |
+| `--window-bg`, `--window-line` | `rgb(244 246 255 / .36)`, `rgb(255 255 255 / .45)` | The window |
+| `--main-bg`, `--main-line` | `rgb(255 255 255 / .55)`, `rgb(255 255 255 / .7)` | The main panel |
+| `--surface`, `--surface-strong`, `--surface-solid` | white at 72%, at 88%, `#ffffff` | Panels and tiles; the compose box; popovers, dialogs and menus |
+| `--surface-2` | `rgb(11 16 32 / .045)` | Hover, table heads, the segmented track |
+| `--line`, `--line-soft` | `rgb(11 16 32 / .07)`, `/ .06` | Hairlines, decorative only |
+| `--line-strong` | `#8b90a1` | Control borders (at least 3:1 on a panel) |
+| `--text`, `--text-2` | `#0b1020`, `#1c2233` | Headings and strong text; body, nav, chips |
+| `--muted`, `--faint` | `#5b6275`, `#7a82a0` | Secondary text; placeholders, icons, disabled |
+| `--accent`, `--accent-hover`, `--accent-soft` | `#3d3df2`, `#2525c9`, `rgb(61 61 242 / .08)` | Links, citations, met, focus (`--focus`, `--info`) |
+| `--agent`, `--agent-hover` | `#3d3df2`, `#2f2fd9` | The agent pill and the send button |
+| `--primary`, `--primary-hover`, `--on-primary` | `#0b1020`, `#3d3df2`, `#ffffff` | The primary pill |
+| `--ok`, `--ok-mark`, `--ok-soft` | `#0b7a45`, `#12a05c`, `rgb(18 160 92 / .1)` | Met, done, passed: text, dot and bar, wash |
+| `--redline`, `--redline-mark`, `--redline-soft` (`--bad`) | `#c7282b`, `#e5383b`, `rgb(229 56 59 / .09)` | Needs you, not met, blocked, failed |
+| `--warn`, `--warn-mark`, `--warn-soft` | `#8f5a06`, `#f0a030`, `rgb(245 160 40 / .12)` | Partly met, waiting, near a limit |
+| `--unk` | `#5b6275` | No evidence, not stated, unknown |
+| `--live` | `#12a05c` | The live dot |
+| `--chart-on`, `--chart-on-solid`, `--chart-off` | `linear-gradient(180deg, #6d6df7, #3d3df2)`, `#3d3df2`, `rgb(11 16 32 / .09)` | Filled and empty chart cells |
+| `--chart-red`, `-green`, `-grey`, `-amber`, `-violet`, `-ink`, `-teal`, `-rose` | `#e5383b`, `#12a05c`, `#aab0c2`, `#f0a030`, `#9a7bf0`, `#4a5168`, `#2fa6a0`, `#e0739c` | Chart tones by name (5.7) |
 
-Two corrections to the earlier design notes that the implementation must carry: the light "approve" button used near-black text on green (4.37, fails) and now uses white text on `--ok`; dark-theme accent fills used white text (2.59, fails) and now use `--bg` text. Captions that used `--faint` now use `--muted`.
+**Dark: black and silver** (design/IMPLEMENTATION_BRIEF.md). The page is `linear-gradient(135deg, #0b0b0c 0%, #000 48%, #101012 100%)` under two silver radial glows, `rgb(196 198 206 / .17)` at the bottom left and `rgb(150 152 160 / .11)` at the top right (`--page-glow`); the three colour fields are hidden (`--glow-display: none`) and the rising glows turn silver. Grain uses screen blend (page .35, window .25, main .2).
 
-**Theme switching.** Tokens are defined on `:root`, overridden under `@media (prefers-color-scheme: dark)` for `:root:not([data-theme="light"])`, and again under `:root[data-theme="dark"]`, exactly as in the earlier design notes. With no stored choice the theme follows the system with no JavaScript. A stored choice is applied by a three-line inline script in the document head before first paint (allowed by a CSP hash). Forced-colours mode is respected: components use system colours for borders and marks under `@media (forced-colors: active)`.
+| Token | Dark value |
+|---|---|
+| `--bg` | `#000000` |
+| `--window-bg`, `--window-line` | `rgb(22 22 24 / .55)`, `rgb(255 255 255 / .08)` |
+| `--main-bg`, `--main-line` | `rgb(12 12 13 / .72)`, `rgb(255 255 255 / .07)` |
+| `--surface`, `--surface-solid`, `--surface-2` | `rgb(255 255 255 / .045)`, `#161618`, `rgb(255 255 255 / .06)` |
+| `--line`, `--line-strong` | `rgb(255 255 255 / .08)`, `#6e6e76` |
+| `--text`, `--text-2`, `--muted`, `--faint` | `#ececee`, `#d8d8dc`, `#9d9da5`, `#7e7e86` |
+| `--accent`, `--accent-strong`, `--focus`, `--info` | `#d4d4d8`, `#ececee`, `#d4d4d8`, `#e6e6e8` (silver: no blue) |
+| `--primary`, `--on-primary`, `--agent` | `#f2f2f4`, `#000000`, `#f2f2f4`: a white pill with black text |
+| `--ok`, `--ok-mark`, `--ok-soft` | `#6ee7b7`, `#4fbf8f`, `rgb(52 211 153 / .12)` |
+| `--redline`, `--redline-mark`, `--redline-soft` | `#fca5a5`, `#e06a6c`, `rgb(248 113 113 / .14)` |
+| `--warn`, `--warn-mark` | `#f5c98a`, `#d9a35a` |
+| `--chart-on`, `--chart-on-solid`, `--chart-grey` | `linear-gradient(180deg, #f4f4f6, #9a9aa2)`, `#d4d4d8`, `#55555c` (inactive graphite) |
+| `--live` | `#34d399` |
+| `--shadow-card`, `--shadow-compose` | `none` |
+
+**Contrast** (as stated in `tokens.css`; not re-measured for this document): text `#0b1020` and muted `#5b6275` on white at 72% over the page are 17:1 and 5.9:1; dark text `#ececee` and muted `#9d9da5` on near-black are 16:1 and 7.4:1. Status words use the darker text shade of each colour. Because surfaces are translucent, the ratio depends on what is behind them; the axe scans in both themes are the check (7.2).
+
+**Theme switching.** `web/src/lib/themeScript.ts` runs inline in `<head>` before first paint: it reads `localStorage.theme` and sets `data-theme` on `<html>` to `light` or `dark`. With nothing stored no attribute is set and the media query decides, with no JavaScript, so there is no flash either way. `web/src/lib/theme.ts` holds `setTheme`, follows other tabs through the `storage` event, and `useResolvedTheme()` reports the theme on screen, following a change of the system setting while nothing is stored. The switch (2.3) stores `light` or `dark`; `setTheme("system")` clears the choice, but no control calls it yet. `viewport.themeColor` is `#e9ecfc` light and `#000000` dark.
+
+**Reduced transparency.** Under `prefers-reduced-transparency: reduce` the window, main panel, panels, sheet and tab bar become solid and the blur is turned off.
+
+**Forced colours.** The focus ring uses `Highlight`.
 
 ### 5.3 Typography
 
-Fonts are loaded with `next/font/google`, which downloads them at build time and serves them from the app, so no request goes to a font service at run time (relevant to `/trust`). Inter for text; JetBrains Mono for labels and data. Tables use `font-variant-numeric: tabular-nums` so columns of numbers align.
+**Instrument Sans** by Instrument (Rodrigo Fuenzalida and Jordan Egstad), SIL Open Font License 1.1 (owner decision 8, listed in `NOTICE`), weights 400, 500, 600 and 700, loaded with `next/font/google` (`Instrument_Sans`, variable `--font-instrument`). It is downloaded at build time and served by the app, so no font request leaves the app at run time (relevant to `/trust`). Fallback: `-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`. Machine-made data (ids, keys) uses the system monospace, `ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`; Geist and Geist Mono are no longer loaded. Base 14 px, line height 1.4. Every number is tabular (`font-variant-numeric: tabular-nums` on tables, times and `.t-data`).
 
-| Role | Font | Size / line height | Weight | Use |
-|---|---|---|---|---|
-| Display | Inter | clamp(32px, 5vw, 56px) / 1.05, tracking -0.03em | 800 | Public page headline only |
-| Page title | Inter | 24px / 1.2, tracking -0.02em | 750 | One per screen |
-| Section title | Inter | 17px / 1.3 | 700 | Card groups, tabs content |
-| Card title | Inter | 14.5px / 1.35 | 650 | Decision cards, rows |
-| Body | Inter | 15px / 1.55 | 400 | Default |
-| Small | Inter | 13px / 1.45 | 400 | Secondary text |
-| Label | JetBrains Mono | 11.5px / 1.2, uppercase, tracking 0.05em | 600 | Kind labels, table headers |
-| Data | JetBrains Mono | 12.5px / 1.4 | 500 | Times, ids, citations, costs |
-| Pill | JetBrains Mono | 11px / 1 | 600 | Status pills |
-| Stat | Inter | 20px / 1.1, tabular | 700 | Counts in "what was done" |
+| Role (class) | Size / line height | Weight, tracking | Use |
+|---|---|---|---|
+| Display (`.t-display`) | `clamp(2.25rem, 4vw, 2.5rem)` (40 px) / 1.1 | 500, −0.03em | The Today greeting, the public home |
+| Page title (`.t-page`) | `clamp(1.75rem, 3vw, 2.125rem)` (34 px) / 1.12 | 500, −0.03em | One per screen |
+| Section (`.t-section`) | 15 px / 1.25 | 600, −0.01em | Panel titles |
+| Card (`.t-card`) | 15 px / 1.35 | 600 | Card titles |
+| Lede (`.t-lede`) | 15 px / 1.5 | 400, muted | Under a page title |
+| Body | 14 px / 1.4 | 400 | Default |
+| Small (`.t-small`) | 12.5 px / 1.45 | 400 | The most used size |
+| Eyebrow (`.t-eyebrow`) | 12.5 px, capitals | 500, 0.06em, muted | Above a page title |
+| Label (`.t-label`) | 12 px / 1.2, capitals | 500, 0.06em, muted | Group labels, stat labels |
+| Data (`.t-data`) | 12.5 px / 1.4, monospace | 400 | Ids, keys |
 
-The minimum rendered size is 11px for mono labels and 12px for any prose (the earlier design notes' 10.5px pills and 11.5px tiny text are raised). Text can be resized to 200% without loss of content: all sizes are in `rem` in the implementation; pixel values above are at the default 16px root.
+All sizes are in `rem`, so text resizes to 200% without loss; pixel values are at a 16 px root.
 
 ### 5.4 Spacing, radius, elevation
 
 | Scale | Values |
 |---|---|
-| Space (4 px base) | 2, 4, 8, 12, 16, 20, 24, 32, 44, 64 |
-| Rhythm | 8 inside rows, 12 to 16 inside cards, 16 to 20 between cards, 32 to 44 between page sections |
-| Radius | `--r-sm` 6 (chips, inputs inner), `--r-md` 8 (buttons, inputs), `--r-lg` 12 (cards), `--r-xl` 14 (sheets, dialogs), `--r-pill` 999 |
-| Elevation 0 | Border `--line`, no shadow: cards, tables, panels |
-| Elevation 1 | `0 6px 18px -10px rgb(0 0 0 / .35)`: popovers, menus, toasts |
-| Elevation 2 | `0 18px 40px -18px rgb(0 0 0 / .5)` plus a scrim: dialogs, sheets |
+| Space (4 px base) | 2, 4, 8, 12, 16, 20, 24, 32, 44, 64 (`--sp-*`) |
+| Layout | Sidebar 228 px; window 16 px inside the page with 12 px padding and a 12 px gap; main panel padding 28/32 px; content column 1040 px (`--content-max`), 820 px on Home and onboarding (`--home-max`); 20 px between page regions; phone header 64 px, tab bar 76 px |
+| Radius | `--r-sm` 6, `--r-md` 10 (inputs, search), `--r-lg` 14, `--r-xl` 16 (stat tiles), `--r-panel` 20 (panels, main panel), `--r-window` 28, `--r-pill` 999 (buttons, tags, segments); nav items 9 |
+| Elevation | Panels and tiles: hairline only, or `--shadow-card` (a soft, tinted shadow; none in dark). Popovers and menus: `--shadow-1`. Dialogs and sheets: `--shadow-2` and a scrim. Hover lift: `--shadow-lift` |
 
 ### 5.5 Motion
 
 | Rule | Value |
 |---|---|
-| Durations | 120 ms (hover, press), 200 ms (popover, row expand), 280 ms (sheet, dialog) |
-| Easing | `cubic-bezier(.2, .8, .2, 1)` for entering, linear fade for leaving |
-| What may move | Opacity and transform only; nothing animates layout properties |
-| Live changes | A changed crew row or board card gets a one-time 600 ms background fade from `--accent-soft`; nothing loops or pulses |
-| Reduced motion | Under `prefers-reduced-motion: reduce`, transforms are removed, fades drop to 0 ms, scrolling is instant, the live dot is static |
+| Rise-in | Content rises in once: opacity 0 → 1 and `translateY(10px)` → 0 over 620 ms (`--dur-rise`) on `cubic-bezier(.23, 1, .32, 1)`; panels stagger by about 50 ms (`--rise-delay`). `Panel` does this itself (class `rise`) |
+| State changes | 150, 200 or 280 ms (`--dur-fast`, `--dur-mid`, `--dur-slow`) on the same ease-out |
+| Hover lift | Cards with `.lift` rise 1 px (some cards 2 px) with `--shadow-lift`, only on a fine pointer |
+| Live dot | A green dot with a soft pulse every 1.8 s |
+| Background | Three colour fields drift and cross-fade (34 s drift, 21 s fades) and two glows rise (16 s), for ever |
+| What may move | Opacity and transform only |
+| Reduced motion | Under `prefers-reduced-motion: reduce` every animation and transition drops to 0.01 ms, scrolling is instant, hover lifts stay put and the live dot is static. **The background drift stays on**, by the owner's explicit choice (owner decision 2): `backdrop.module.css` restores its animations with more specific `!important` rules |
+
+The first draft's rule that nothing loops was changed by owner decision 2 for the background and by the design for the live dot's pulse (which stops under reduced motion).
 
 ### 5.6 Iconography
 
-About 30 icons are needed (check, half circle, cross, question, clock, pause, play, stop, undo, lock, link, external, search, filter, upload, download, chevron, menu, close, warning, shield, eye-off, user, building, chat, spark for agent, bar chart, settings, sun, moon). They are copied as SVG from Lucide (ISC licence, noted in `web/src/ui/icons/LICENSE`) into one module, 1.75 px stroke at 16 and 20 px. Icons never carry meaning alone: every status icon sits next to text, and icon-only buttons have an accessible name.
+The redesign's own line icons, `web/src/components/icons/design.tsx`, drawn on a 24 px grid at a 1.7 px stroke from the handoff (nav glyphs, search, moon, sun, arrows, check, spark and the brand mark). The earlier Lucide set (`icons/icons.tsx`, ISC licence in `icons/LICENSE`) is still used where a screen needs one of its icons. Icons never carry meaning alone: every status icon sits next to text, and icon-only buttons have an accessible name.
 
 ### 5.7 Component inventory
 
-| Component | Variants | States | Notes |
-|---|---|---|---|
-| Button | primary, secondary, quiet, danger; sizes sm (32 px) and md (40 px) | default, hover, active, focus-visible, disabled (with reason), pending | Pending keeps the label and adds a spinner; width does not change |
-| IconButton | quiet, secondary | as Button | Minimum target 24 px with spacing, 40 px on touch layouts |
-| Pill | tones ok, warn, bad, info, unk, acc; outline or filled | static | Always icon plus text |
-| CitationChip | job, record, source URL, run | default, focus, open | Opens a popover or sheet |
-| Unknown | reason codes from section 6 | static | Never renders empty |
-| Card | plain, inset | default, selected | |
-| DecisionCard | per kind | open, acted (receipt), expired, error | Section 4.1 |
-| StatTile | count with label | value, "Not measured yet" | Takes a source reference |
-| EvidenceTable | candidate view, employer view | row selected, withheld row | Built on React Aria Table |
-| TextPane | job text, resume lines | highlighted span | Section 4.2 |
-| DiffEdit | unified, split | undecided, approved, rejected | Section 4.3 |
-| DialRow | free, locked option, fully locked | saving, saved, error | Section 4.4 |
-| Board, Column, CampaignCard | stage tones | default, paused, closed, updated | Section 3.6 |
-| CrewRow | per agent role | Queued, Running, Needs you, Waiting until, Done, Failed, Skipped, Cancelled (section 6.2) | Shows the Guardian check results for the step |
-| Timeline | event kinds | scheduled message with countdown | |
-| Tabs | page, inset | | URL-synced when a page uses them |
-| Sheet | side (desktop), bottom (phone) | open, closing | React Aria Modal |
-| Dialog | default, destructive | | Destructive dialogs require typing or a second explicit choice |
-| ConsentSheet | introduction acceptance, AI processing, agent access | | Section 4.6 |
-| Toast | info, undo (follow-up emails only) | | Polite live region; undo toasts never auto-dismiss before 10 s |
-| AnswerClock, CountdownPill | | tones by time left | Section 4.7 |
-| EmptyState, ErrorState | | | Sentence plus one action |
-| ModelKeyNotice, DemoBanner, LiveIndicator | | live, reconnecting, paused | |
-| TextField, TextArea, Select, Checkbox, RadioGroup, FileDrop | | default, focus, invalid with message, disabled | Labels always visible |
-| DataTable | sortable columns where useful | loading more, empty | "Load more" cursor pagination |
-| Bar | single value against a limit | under, near, at limit | SVG, value printed |
-| NavRail, BottomBar, SurfaceSwitcher, ChatPanel, ProposalCard | | | |
+**Shared components** (`web/src/components/ui/`). Most map to a class of the design's `openelip.css`; their styles are in `kit.module.css`, `button.module.css` and `pill.module.css`, tested in `kit.test.tsx`.
 
+| Component | Design class | Props | Notes |
+|---|---|---|---|
+| `Button` | `.pillbtn` | `variant` `primary` (ink pill; white in dark) / `secondary` (ghost) / `agent` (accent; silver in dark) / `quiet`; `size` `sm` 32 px / `md` 38 px; `isPending`; React Aria `ButtonProps` | Pending keeps the label, adds a spinner and ignores presses |
+| `LinkButton` | `.pillbtn` | `href`, `variant`, `size`, `label` (a fuller accessible name) | A link that looks like a button |
+| `Panel` | `.pn` | `title`, `sub`, `action` `{href, label}` (the "All matches →" link), `aside`, `slim`, `delay` (rise-in stagger, ms), `className`, `style` | A `<section>` named by its title; rises in once |
+| `StatTile`, `StatTiles` | `.stat`, `.stats` | `label`, `value`, `small`; `StatTiles` takes `label` | A description list, so each label names its number. The value must come from a record ("…" while loading) |
+| `Segmented` | `.seg` | `label`, `items` `[{href, label, count?, countTone?: "red", current?}]` | Links, so every view is a URL; `aria-current="page"`; scrolls sideways on a phone. `segmentedClass` styles React Aria tabs the same way |
+| `Tag`, `CountBadge` | `.tag` (`.g`, `.r`, `.i`), `.n` | `Tag`: `tone` `neutral` / `ok` / `bad` / `accent` / `warn`, `icon`. `CountBadge`: `tone` `bad` / `ok` | A status tag gets an icon too, or use `Pill` |
+| `Pill` | | `tone` | A status chip that always has an icon and text |
+| `CompanyBadge` | `.lg` | `name`, `logoUrl` (same-origin), `decorative` (default true) | A 30 px white circle with a hairline: the logo at 18 px, or the initial |
+| `Cite` | `.cite` | `href`, `label`, children | A citation chip ("Record 5", "Decision 1"); a link when it can open what it cites |
+| `Compose` | `.compose` | `label`, `placeholder`, `value`, `onChange`, `onSubmit`, `sendLabel`, `rows` | Enter sends, Shift+Enter is a new line; nothing is sent when empty |
+| `QuestionChips` | `.qs` / `.qk` | `label`, `questions`, `onPick` | Suggested questions with a spark; one sideways row on a phone |
+| `Steps` | `ol.steps` | `label`, `steps` `[{label, state: "done" / "current" / "todo", href?}]` | Done steps show a check and link back; the current one has `aria-current="step"` |
+| `Timeline` | `.timeline` / `.tl` | `label`, `items` `[{key, tone?: "ok" / "bad", children}]` | A rail with a ring per event |
+| `DataTable` | `.tbl` in `.tblwrap` | `label`, `maxHeight`, children (`<thead>`, `<tbody>`) | Scrolls both ways inside its panel with a sticky header; the box is focusable |
+| `TitleBlock` | | eyebrow, title, lede, cells, actions | A page head with a row of small stat cells |
+| `EmptyState`, `ErrorState` | `.empty` | `EmptyState`: children, `action`. `ErrorState`: `what`, `error`, `onRetry` | A sentence and one action; Retry |
+| `TextField`, `CrewPlate`, `LocalTime`, `Count` | | | A labelled field; a crew member's mark; a time in the viewer's zone; a locale count |
+
+**Charts** (`web/src/components/charts/`, tested in `charts.test.tsx`). Hand-written SVG and CSS, no chart library. Every chart has `role="img"` and an accessible name that states its numbers.
+
+| Chart | Props | Draws |
+|---|---|---|
+| `SegmentMeter` | `met`, `total`, `label` (default "{met} of {total} required items met"), `className`, `style` | One cell per item, the met ones filled with `--chart-on`. Nothing for a total of 0 |
+| `MeterLegend` | `on`, `off` | The meter's key: a filled and an empty swatch, each with words |
+| `Donut` | `slices` `[{label, value, tone}]`, `caption`, `label`, `size` (default 132) | One arc per slice with a hairline gap, the total in the middle; zero slices are left out; an empty ring with 0 when there is no total |
+| `ProgressRing` | `value`, `total`, `label`, `size` (default 56), `center` | The done part in the accent and a hairline track, "value/total" in the middle |
+| `ShareBar` | `parts` `[{label, value, tone}]`, `label`, `height` | A stacked bar, each part's width its share of the total |
+| `BarChart` | `bars` `[{label, value}]`, `label`, `height` (default 96), `unit` | One column per value, scaled to the largest |
+
+`tone` is a name (`accent`, `red`, `green`, `grey`, `amber`, `violet`, `ink`, `teal`, `rose`) mapped to a `--chart-*` token by `tones.ts`, so dark mode turns every chart silver and muted with no work in the chart. Some screens draw their own small SVG charts in their feature folder from the same tokens: the fit ring on match cards, the Why not donut (with a selected group), the runs status bar, the recorder's start-time dot chart, the evals coverage ring and history columns, the Trust flow diagram and retention bar, and the answer-deadline strip.
+
+**Shell** (`web/src/components/shell/`): `Backdrop` (the drifting glows and grain, `aria-hidden`), `SiteHeader` and `RegisterNav` (sidebar, phone header, Menu, phone tab bar), `ThemeToggle` (`ThemeSwitch` for the sidebar, a React Aria `Switch` named "Dark mode" in both states; `ThemeIconButton` for the phone header), `NavLink`, `SiteFooter` and `FootLine`. Tested in `shell.test.tsx`.
+
+**Patterns kept from before** (`web/src/features/*` and `web/src/ui/patterns/`): the decision card (4.1), evidence highlight (`HighlightedText`, 4.2), diff edit (4.3), autonomy rows (4.4), undo countdown (4.5), consent sheets (4.6), answer clock (4.7), `TimeZoneSelect`, `NativeSelect`.
 
 ---
 
@@ -1291,36 +1120,35 @@ Target: WCAG 2.2 level AA on every screen (UI-02). Success-criterion numbers bel
 
 ### 8.1 Breakpoints
 
-| Name | Width | What changes |
-|---|---|---|
-| Phone | below 640 px | Bottom bar; single column; tables become stacked rows; sheets come from the bottom; diff is unified; board shows one column at a time |
-| Tablet | 640 to 1023 px | Icon rail with labels; two-pane views become tabs; board scrolls horizontally with columns at 240 px |
-| Desktop | 1024 to 1439 px | Full rail; two-pane evidence view; chat opens as a 380 px side panel that narrows the content |
-| Wide | 1440 px and up | Content max width 1280 px; chat panel sits beside content without narrowing it |
+As built (`rem` at a 16 px root). The phone layout is the reference of the two phone designs (`30-phone-today`, `30-phone-match`, 390 × 844).
 
-Components that change shape (evidence table, diff edit, crew row, decision card) respond to their container width with CSS container queries, not the viewport, so the same component works in a page, in the chat panel and in a sheet. Container queries are supported by every browser in the Next.js 16 support list (Chrome 111, Edge 111, Firefox 111, Safari 16.4 and later).
+| Width | What changes |
+|---|---|
+| Below 40rem (640 px) | Grids collapse to one column; stat tiles stack; tables scroll sideways inside their panel; segmented controls and tab strips scroll sideways instead of wrapping; question chips sit in one scrolling row |
+| 40rem to 64rem | Two-column grids where a screen sets them (48rem and 56rem steps are used by some screens); still the phone shell |
+| Below 64rem (1024 px) | The phone shell: header with icon buttons and Menu, one frosted sheet, the bottom tab bar (Today, Applications, Jobs, Record), scroll padding so a focused element never hides under the header or the bar (WCAG 2.4.11) |
+| 64rem and wider | The window with the sidebar (2.3); content in a 1040 px column (820 px on Home and onboarding) |
 
-### 8.2 Phone layouts for the three hard views
+**No long pages** (IMPLEMENTATION_BRIEF layout rules): each desktop screen is meant to fit in about 900 to 1050 px at 1440 × 900. Long content is split by tabs or a section list (match, job, record, campaign, settings, evals), side-by-side columns, pagination (Why not, ten rows), "Show N more", and tables that scroll inside their panel with a sticky header. Every tab and section is in the address, so nothing becomes unreachable. Whether every screen meets the height target has not been measured for this document.
+
+### 8.2 Phone layouts
 
 ```
-Board (phone)                 Evidence table (phone)        Diff viewer (phone)
-+------------------------+    +------------------------+    +------------------------+
-| Campaigns              |    | Acme Co.  Verified 06:12|   | 6 proposed, 2 discarded|
-| <Researching 2|NEEDS   |    | [Start campaign]  [...] |   | Approved 3  Undecided 2|
-|  YOU 2|Applied 1|...>  |    |------------------------|    |------------------------|
-|------------------------|    | "5+ yrs Python in prod"|    | Experience, bullet 2   |
-| Acme Co.               |    | required    [v Met]    |    | Removed: Built Python  |
-| packet ready     [:]   |    | L4-L9 Python, 5 yr     |    |  services for payments |
-|------------------------|    |------------------------|    | Added: Built and ran   |
-| Initech                |    | "PostgreSQL at scale"  |    |  Python services ...   |
-| note ready       [:]   |    | required  [~ Partly]   |    | Supported by: L6       |
-|                        |    | L14 MySQL at scale     |    | [ Approve ] [ Reject ] |
-|                        |    |------------------------|    |------------------------|
-|                        |    | tap a row: bottom sheet|    | [Export PDF] [DOCX]    |
-|                        |    | with job quote above   |    |                        |
-|                        |    | resume quote           |    |                        |
-| Today Camp Rec Twin Set|    | Today Camp Rec Twin Set|    | Today Camp Rec Twin Set|
-+------------------------+    +------------------------+    +------------------------+
+Today (phone)                 Match (phone)
++------------------------+    +------------------------+
+| [mark] OpenElip (o)(=) |    | [mark] OpenElip (o)(=) |
+|------------------------|    |------------------------|
+| SATURDAY, NOV 28       |    | Today / Matches / Acme |
+| Good evening.          |    | Senior Backend Eng.    |
+| Fit across today's five|    | [Start campaign] [...] |
+|  Acme  [#####---] 5/8  |    | <Overview|Evidence|Job>|
+| Screened out  (23)     |    | Required items met 5/8 |
+| Needs you  [Review pkt]|    | [##|##|##|##|##|  |  ] |
+| <* chip  * chip  * ch> |    | Posting facts          |
+| [ Ask about...     (^)]|    |  Location  Remote  Pay |
+|------------------------|    |------------------------|
+| Today  Appl  Jobs  Rec |    | Today  Appl  Jobs  Rec |
++------------------------+    +------------------------+
 Example content.
 ```
 
@@ -1361,49 +1189,46 @@ Unverified, to check in the platform phase: whether the reverse proxy passes ser
 | API client | `openapi-typescript` + `openapi-fetch` | Hand-written fetch wrappers; heavier generators | Types come from FastAPI's schema, so a changed endpoint fails the type check; the runtime is a thin fetch wrapper |
 | Forms | React 19 form actions, native validation, server field errors | React Hook Form with Zod | The API validates with Pydantic and returns field errors; a second schema in TypeScript would drift. Revisit if a form grows beyond about 15 fields |
 | Global client state | None (React context for theme and the event stream only) | Zustand, Redux | Server state lives in the query cache; URL state in the URL; what remains is local |
-| Charts | Hand-written SVG bars | A chart library | Only single bars against a limit and small tables are needed |
+| Charts | Hand-written SVG and CSS charts (`components/charts`) | A chart library | Six small charts of counts the app holds (section 5.7); each is a few dozen lines with its accessible name built in |
 | Dates | `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat` | date-fns, Day.js | The platform covers formatting; date arithmetic (due times) happens on the server |
 
 ### 9.3 Folder structure (by feature)
 
 ```
 web/
-  proxy.ts                     optimistic auth redirect (cookie present or not)
   next.config.ts               build settings only (the reverse proxy routes /v1/*)
+  public/grain.png             the grain texture (256 x 256, tiled at 128 px)
   src/
+    proxy.ts                   optimistic auth redirect (cookie present or not)
     app/                       routes only; thin files that compose features
-      layout.tsx               fonts, theme script, providers
-      global-error.tsx  not-found.tsx
-      (public)/page.tsx  jobs/  trust/  unsubscribe/  sign-in/
-      onboarding/
-      app/                     URL prefix /app (candidate shell layout)
-        today/  matches/[id]/  matches/[id]/tailor/  campaigns/  campaigns/[id]/
-        record/  twin/  settings/
-      hire/                    roles/  roles/[id]/  shortlist/[roleId]/
-                               conversations/  answers/  team/
+      layout.tsx               Instrument Sans, theme script, Backdrop, providers, command bar, the shell
+      page.tsx  jobs/  jobs/[id]/  trust/  sign-in/  unsubscribe/  local-session/  setup/  onboarding/
+      app/                     URL prefix /app
+        today/  agent/  matches/[id]/  matches/[id]/tailor/  campaigns/  campaigns/[id]/
+        record/  settings/  settings/deleted/
+      hire/                    layout.tsx (the hiring frame); roles/  roles/new/  roles/[id]/
+                               shortlist/[roleId]/  answers/  team/
       control/                 runs/  recorder/  evals/  costs/
-    features/                  one folder per backend module the UI talks to
-      brief/  match/  record/  tailor/  campaigns/  guardian/  twin/  chat/
-      hiring/  control/  trust/  jobs/  auth/
-        each has: components/  queries.ts (query keys and hooks)  *.test.tsx
-    ui/
-      primitives/              thin styled wrappers over React Aria
-      patterns/                DecisionCard, EvidenceTable, DiffEdit, DialRow,
-                               ConsentSheet, AnswerClock, UndoToast, CitationChip
-      icons/                   vendored SVG icons and their licence
+    components/
+      shell/                   Backdrop, SiteHeader, RegisterNav, ThemeToggle, NavLink, SiteFooter, FootLine
+      ui/                      the shared kit (section 5.7): Button, Panel, StatTile, Segmented, Tag, Steps, ...
+      charts/                  SegmentMeter, Donut, ProgressRing, ShareBar, BarChart, Legend, tones
+      icons/                   design.tsx (the redesign's icons), icons.tsx (Lucide) and LICENSE
+    features/                  one folder per screen or backend area
+      today/  matches/  match-detail/  tailor/  campaigns/  applications/  record/  onboarding/
+      recorder/  control/  hiring/  introductions/  settings/  privacy/  autonomy/  trust/  jobs/
+      chat/  agent/  command/  brief/  consent/  local/  auth/
+        each has its components, queries.ts or api.ts (query keys and hooks), *.module.css, *.test.tsx
+    ui/patterns/               HighlightedText, TimeZoneSelect, NativeSelect
     lib/
-      api/                     schema.d.ts (generated), client.ts, errors.ts
-      events/                  useEventStream.ts, eventMap.ts
-      format/                  dates.ts, money.ts, counts.ts
-      labels.ts                code to label maps (section 6.2)
-      wordDiff.ts
-    styles/                    tokens.css, base.css
+      api/                     schema.d.ts (generated), client, errors, server
+      theme.ts  themeScript.ts  labels.ts  format.ts  wordDiff.ts  product.ts  query.ts
+    styles/                    tokens.css, global.css, tokens.test.ts
   tests/
-    e2e/                       Playwright flows, keyboard passes, axe checks
-    visual/                    screenshot specs
+    e2e/                       Playwright flows and axe checks
 ```
 
-The `app/app/` folder produces the `/app` URL prefix required by OVERVIEW.md; it looks odd but is plain Next.js routing. Features never import from each other's `components/`; shared pieces move to `ui/patterns/`.
+The `app/app/` folder produces the `/app` URL prefix required by OVERVIEW.md; it looks odd but is plain Next.js routing. Shared pieces live in `components/` (shell, kit, charts, icons) and `ui/patterns/`.
 
 ### 9.4 State-management rules
 
@@ -1505,6 +1330,8 @@ When a budget is missed, the release notes say so with the measured value. No bu
 | Visual regression | Playwright `toHaveScreenshot` | Every route at 360, 768, 1024 and 1440 px wide, in light and dark, with reduced motion on and live data frozen by the seeded demo. Baselines are committed and reviewed in pull requests |
 | Invariant checks in the UI | Playwright | No job that violates a seeded hard constraint appears on any candidate page; no candidate identity appears on `/hire/roles/[id]` preview; every number on `/control/evals` links to a run |
 
+The redesign added unit tests for its foundation: `src/styles/tokens.test.ts` (the two dark blocks match, every light colour has a dark value, no blue in dark, the design's key values), `components/ui/kit.test.tsx`, `components/charts/charts.test.tsx` (each chart's accessible name states its numbers), `components/shell/shell.test.tsx`, and a test file beside each rebuilt screen. The visual-regression row above is a target: no screenshot baselines are committed. Counts and how to run them are in [TESTING.md](TESTING.md).
+
 Flaky-test rule: a test that fails without a code change is fixed or deleted within the week; it is not retried silently.
 
 ---
@@ -1548,9 +1375,9 @@ Every v1 requirement is listed, including the two added by the design review (TR
 | BRF-01 | Today, onboarding step 6, Settings | Brief time and time zone; "Brief sent" line |
 | BRF-02 | Today | Decisions, introductions and "What was done" |
 | BRF-03 | Settings, `/unsubscribe` | Daily, weekly, paused; one-click unsubscribe |
-| CHT-01 | Chat panel | Answers with ledger citations |
-| CHT-02 | Chat panel | "Your hard constraints were applied" |
-| CHT-03 | Chat panel, `/app/record` | Proposal cards, Confirm or Decline |
+| CHT-01 | `/app/agent` (3.11) | Answers with ledger citations |
+| CHT-02 | `/app/agent` | "Your hard constraints were applied" |
+| CHT-03 | `/app/agent`, `/app/record` | Proposal cards, Confirm or Decline |
 | CHT-04 | `/control/recorder` | Blocked row with flagged text quoted as data |
 | TLR-01 | `/app/matches/[id]/tailor` | Per-edit diff |
 | TLR-02 | Tailoring | Discarded count with "why" link |
@@ -1583,7 +1410,7 @@ Every v1 requirement is listed, including the two added by the design review (TR
 | TWN-02 | `/app/twin`, Today, conversations | Pending `twin_answer` approval answered with a reply |
 | TWN-03 | `/app/twin` | Topic rows; current pay and contact locked at Never |
 | TWN-04 | `/app/twin` | Full transcript per employer |
-| NET-01 | Settings, Agent tokens; `/hire/team` | Candidate token (`matches:read`, `explanations:read`); organization token (`twin:ask`, `introductions:request`) |
+| NET-01 | Not built (no agent-token screens or routes yet) | Candidate token (`matches:read`, `explanations:read`); organization token (`twin:ask`, `introductions:request`) |
 | NET-02 | `/hire/team`, Today | Organization token's request runs the ordinary ask; each candidate decides on an introduction card |
 | NET-03 | Settings and `/hire/team` refused-calls logs, recorder | Refused call rows |
 | EVL-01 | `/control/evals` | Gold-set rows with run links |
@@ -1596,9 +1423,9 @@ Every v1 requirement is listed, including the two added by the design review (TR
 | TRU-03 | Settings, Privacy | Audit log linked to recorder |
 | TRU-04 | `/trust` | Providers and sub-processors table |
 | TRU-05 | Onboarding step 1, Settings Privacy, AI-off state | AI processing consent naming providers; withdraw; features explain why they are off |
-| UI-01 | Navigation (2.3) | Rails and bottom bars with the named sections |
+| UI-01 | Navigation (2.3), command bar (3.26) | Sidebar groups, phone header and four-item tab bar; Twin and Conversations not built |
 | UI-02 | All | Sections 7, 8, 11 |
-| UI-03 | Settings, Appearance | System, light, dark |
+| UI-03 | Sidebar theme switch, phone header button (2.3, 5.2) | Light and dark; the system's choice until one is stored |
 | DOC-01 | `/` footer | Independence statement; README is outside the app |
 | DOC-02 | All | Demo banner; the seeded demo drives E2E and visual tests |
 
@@ -1606,7 +1433,7 @@ Every v1 requirement is listed, including the two added by the design review (TR
 
 ## 13. Open questions and resolutions
 
-The twelve issues this document raised were settled in the design review. Each is listed with the resolution this document now follows.
+The twelve issues this document raised were settled in the design review; rows 13 to 15 were settled by the owner for the interface redesign. Each is listed with the resolution this document now follows.
 
 | # | Issue as raised | Resolution |
 |---|---|---|
@@ -1622,3 +1449,6 @@ The twelve issues this document raised were settled in the design review. Each i
 | 10 | Time zones missing from the entities | `users.timezone` detected at onboarding, confirmed and editable; `organizations.timezone`; no locale column. Business days are Monday to Friday in the organization's time zone, no holidays |
 | 11 | No API group for agent-token management | Candidate tokens under `/v1/me/agent-tokens` (Settings); organization tokens under `/v1/orgs/{org_id}/agent-tokens` (`/hire/team`), with the scopes agreed in the design review |
 | 12 | Public product name pending | One `PRODUCT_NAME` constant in the web app and `APP_PRODUCT_NAME` in the backend; the name itself remains the owner's call |
+| 13 | The redesign's open choices (design/REDESIGN_PLAN.md section 7) | Settled by the owner on 2026-11-29 (design/DECISIONS.md): Today's cards say Review packet and approval happens on the packet; the background drift stays on, also under reduced motion; company marks are official logos fetched and served by the server, with the initial as fallback; local-mode deletion is confirmed by typing DELETE and server mode keeps the emailed code; Why not lists every reason that occurs; ⌘K is a real command bar; the match overview is the `04` layout and the consent screen is `00-onboarding-02`; the font is Instrument Sans |
+| 14 | Mono font | The system monospace for ids and keys; Geist Mono is no longer loaded |
+| 15 | Hiring intake and shortlist had no design screen | Built by applying the design system to the earlier layouts (sections 3.13, 3.14) |
