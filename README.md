@@ -41,13 +41,11 @@ It is **software you run yourself**, not a service. There is no recruiter in the
 
 ```mermaid
 flowchart LR
-    A["Company job boards<br/>Greenhouse · Lever · Ashby"] --> B["Job library<br/>cleaned and read once by AI"]
-    B --> C["Your rules<br/>city, pay, remote, companies"]
-    C --> D["Smart search<br/>keywords and meaning"]
-    D --> E["AI check<br/>every must-have, with quotes"]
-    E --> F["Your top 5<br/>plus why the rest were left out"]
-    F --> G["Crew prepares<br/>research, application, follow-ups"]
-    G --> H["You approve"]
+    A["Real job boards<br/>read and cleaned once"] --> B["Your rules<br/>remove the misfits"]
+    B --> C["Search<br/>by skills and meaning"]
+    C --> D["AI checks<br/>every must-have"]
+    D --> E["Your top 5<br/>with proof"]
+    E --> F["Crew prepares<br/>you approve"]
 ```
 
 1. **You tell it about yourself once.** Upload your resume. The AI reads it and shows you every fact it found, each tied to the line it came from. Only facts you confirm are ever used. Then set your rules: where you can work, the lowest pay you accept, remote or office, companies to skip.
