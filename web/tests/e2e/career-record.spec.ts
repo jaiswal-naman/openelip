@@ -250,16 +250,20 @@ test.describe("the phase demo", () => {
     const leadRow = rows.filter({ hasText: "Led a team of four engineers through a migration." });
 
     await test.step("every fact shows the resume's own words and where they are", async () => {
-      await expect(rows).toHaveCount(10);
-      await expect(facts.locator("blockquote")).toHaveCount(10);
-      for (const row of await rows.all()) await expect(row.locator("blockquote")).toHaveText(/\S/);
+      // The rail counts every fact read; the list shows one kind at a time (Experience first).
+      await expect(page.getByRole("img", { name: "10 facts: 0 confirmed, 0 rejected, 10 to review" })).toBeVisible();
+      await expect(rows).not.toHaveCount(0);
       await expect(roleRow).toContainText("From your resume · L7");
+      for (const row of await rows.all()) {
+        await row.getByRole("button", { name: /^From your resume/ }).click();
+        await expect(row.locator("blockquote")).toHaveText(/\S/);
+      }
       await expect(page.getByText("10 to review. They are ignored until you confirm them.")).toBeVisible();
     });
 
     await test.step("the fact buttons are reachable from the keyboard, each with a visible focus ring", async () => {
       await page.getByRole("heading", { level: 1, name: "Check what we read" }).focus();
-      for (const name of [/^Confirm: Senior Backend Engineer/, /^Fix: Senior Backend Engineer/, /^Reject: Senior Backend Engineer/]) {
+      for (const name of [/^Confirm Role from L7/, /^Fix Role from L7/, /^Reject Role from L7/]) {
         const button = roleRow.getByRole("button", { name });
         await tabTo(page, button);
         const ring = await focusRing(button);
@@ -276,14 +280,14 @@ test.describe("the phase demo", () => {
     });
 
     await test.step("confirm one fact, reject one, and confirm the rest", async () => {
-      await roleRow.getByRole("button", { name: /^Confirm:/ }).click();
+      await roleRow.getByRole("button", { name: /^Confirm / }).click();
       await expect(page.getByText("9 to review. They are ignored until you confirm them.")).toBeVisible();
       await expect(roleRow.getByText("Confirmed", { exact: true })).toBeVisible();
-      await leadRow.getByRole("button", { name: /^Reject:/ }).click();
+      await leadRow.getByRole("button", { name: /^Reject / }).click();
       await expect(page.getByText("8 to review. They are ignored until you confirm them.")).toBeVisible();
-      await expect(leadRow).toHaveCount(0); // a rejected fact is not shown as active
+      await expect(leadRow.getByText("Rejected", { exact: true })).toBeVisible(); // kept in the list, struck through, and never used
       await page.getByRole("button", { name: "Confirm all remaining" }).click();
-      await expect(page.getByText("Nothing left to review.")).toBeVisible();
+      await expect(page.getByText("Every fact has been reviewed.")).toBeVisible();
       await page.getByRole("button", { name: "Continue", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Your hard constraints" })).toBeVisible();
     });

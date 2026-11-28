@@ -1,8 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ProgressRing } from "@/components/charts/ProgressRing";
+import { CheckGlyph } from "@/components/icons/design";
 import { LinkButton } from "@/components/ui/LinkButton";
-import { Pill } from "@/components/ui/Pill";
+import { Steps } from "@/components/ui/Steps";
+import { Tag } from "@/components/ui/Tag";
+import { KeyGlyph, UploadFileGlyph, UploadGlyph } from "@/features/onboarding/glyphs";
+import { setupSteps, STEP_LABELS } from "@/features/onboarding/setupSteps";
 import { recordQuery } from "@/features/record/api";
 import { hasReadResume } from "@/features/record/hasReadResume";
 import { useApi } from "@/lib/api/context";
@@ -10,8 +15,9 @@ import { localStatusQuery } from "./queries";
 import styles from "./getStarted.module.css";
 
 /**
- * Local mode, on Today: the two things that turn the agents on, offered here instead of standing in the way at the door.
- * Every screen is open without them; this card only says what is still missing and goes away once both are done.
+ * Local mode, on Today (design 00-onboarding-01-today-first-open): the two things that turn the agents on, offered here
+ * instead of standing in the way at the door. A ring counts what is done, the seven setup steps show where onboarding
+ * starts, and each row says what is still missing. Every screen is open without them; the panel goes away once both are done.
  */
 export function GetStarted() {
   const api = useApi();
@@ -22,45 +28,62 @@ export function GetStarted() {
   const resumeRead = hasReadResume(record.data);
   if (keySet && resumeRead) return null;
 
-  const steps = [
+  const items = [
     {
       done: keySet,
+      icon: <KeyGlyph size={15} />,
       title: "Add a model key",
       text: "The agents think with your own OpenAI or Anthropic key. It is sealed in this computer's database.",
       href: "/setup?next=%2Fapp%2Ftoday",
       action: "Add a key",
+      actionIcon: <KeyGlyph size={14} />,
     },
     {
       done: resumeRead,
+      icon: <UploadFileGlyph size={15} />,
       title: "Upload your resume and set your rules",
       text: "Every fact is tied to the resume line it came from. Your dealbreakers filter jobs before any model sees them.",
       href: "/onboarding",
       action: "Upload a resume",
+      actionIcon: <UploadGlyph size={14} />,
     },
   ];
+  const done = items.filter((item) => item.done).length;
 
   return (
-    <section className={styles.card} aria-labelledby="get-started-title">
-      <h2 id="get-started-title" className="t-section">
-        Get started
-      </h2>
-      <ol className={styles.steps}>
-        {steps.map((step) => (
-          <li key={step.title} className={styles.step}>
+    <section className={`${styles.card} rise`} style={{ ["--rise-delay" as string]: "60ms" }} aria-labelledby="get-started-title">
+      <div className={styles.head}>
+        <ProgressRing value={done} total={items.length} size={44} label={`${done} of ${items.length} get-started items done`} />
+        <h2 className={styles.title}>
+          <span id="get-started-title">Get started</span>
+          <small>Two things before your first match run</small>
+        </h2>
+      </div>
+      <div className={styles.steps}>
+        <Steps label="Setup steps" steps={setupSteps(null)} />
+      </div>
+      <p className={styles.nextup}>Next: {STEP_LABELS.consent}</p>
+      <ul className={styles.rows}>
+        {items.map((item) => (
+          <li key={item.title} className={styles.row} data-done={item.done || undefined}>
+            <span className={styles.mark}>{item.icon}</span>
             <div className={styles.text}>
-              <p className="t-card">{step.title}</p>
-              <p className={styles.muted}>{step.text}</p>
+              <b>{item.title}</b>
+              <small>{item.text}</small>
             </div>
-            {step.done ? (
-              <Pill tone="ok">Done</Pill>
+            {item.done ? (
+              <Tag tone="ok" icon={<CheckGlyph size={12} />}>
+                Done
+              </Tag>
             ) : (
-              <LinkButton href={step.href} size="sm" variant="primary">
-                {step.action}
+              <LinkButton href={item.href} variant="primary">
+                {item.actionIcon}
+                {item.action}
               </LinkButton>
             )}
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
   );
 }

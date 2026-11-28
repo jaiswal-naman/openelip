@@ -6,7 +6,14 @@
 .flow {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-32);
+  gap: 20px;
+  width: 100%;
+}
+
+/* Most steps sit in the narrow column (design .page.narrow); the facts and the preferences use the full width */
+.narrow {
+  max-width: var(--home-max);
+  margin-inline: auto;
 }
 
 /* The heading takes focus when the step changes, so a screen reader starts at the top of the new step; it is not a control */
@@ -18,7 +25,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-16);
-  max-width: 56rem;
+  min-width: 0;
 }
 
 .stack {
@@ -42,17 +49,14 @@
   background: var(--surface);
 }
 
-/* Where the file goes: a hairline area with a dashed line, because a dashed line says "drop here" */
+/* Where the file goes: a dashed line inside the panel, because a dashed line says "drop here" */
 .drop {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  width: min(100%, var(--measure));
-  padding: var(--sp-24);
+  align-items: center;
+  gap: 14px;
+  padding: var(--sp-16);
   border: 1px dashed var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  border-radius: 16px;
 }
 
 .progress {
@@ -113,4 +117,630 @@
 .part {
   padding-block-start: var(--sp-12);
   border-block-start: 1px solid var(--line);
+}
+
+/* ---- the redesign (design 00-onboarding-01…04) ---- */
+
+/* The step head: eyebrow, title, the seven steps, what comes next */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+.title {
+  margin: -6px 0 0;
+}
+
+.nextup {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* A hairline panel (design .pn) for a step's content */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panelTitle small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Back on the left, the step's forward button on the right (design .navrow) */
+.navrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.navrowRule {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* Consent agreed: a green shield beside the words, then when and where to withdraw */
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.consent p {
+  max-width: 560px;
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.shield {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok-soft) 50%, transparent);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-body);
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.kv a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* The file being read (design .file) */
+.file {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fileMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.fileText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fileText b {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fileText small {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.drop .fileText {
+  gap: 8px;
+}
+
+/* Facts found and to review (design .nums) */
+.nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.num span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.num b {
+  display: block;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* One cell per fact: amber while it waits, green confirmed, red rejected */
+.factMeter {
+  display: flex;
+  gap: 3px;
+}
+
+.factMeter i,
+.key,
+.counts dt i {
+  background: color-mix(in srgb, var(--chart-amber) 40%, transparent);
+}
+
+.factMeter i {
+  flex: 1;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 3px;
+  transition: background-color 200ms ease;
+}
+
+.tall {
+  gap: 2px;
+}
+
+.tall i {
+  height: 12px;
+}
+
+.factMeter i[data-state="ok"],
+.key[data-state="ok"],
+.counts dt i[data-state="ok"] {
+  background: var(--chart-green);
+}
+
+.factMeter i[data-state="no"],
+.counts dt i[data-state="no"] {
+  background: var(--chart-red);
+}
+
+.counts dt i[data-state="pending"] {
+  background: var(--chart-amber);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.key + .key,
+.legend .key:not(:first-child) {
+  margin-left: 8px;
+}
+
+/* The facts: the list on the left, the progress rail on the right (design .fgrid) */
+.fgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.rail {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.railPanel {
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+@media (max-width: 61.25rem) {
+  .fgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    position: static;
+  }
+}
+
+.tabhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.tabnote {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.counts dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+.counts dt i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.counts dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.donut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dl {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dl li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+.dl i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dl span {
+  flex: 1;
+}
+
+.dl b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk {
+  align-items: stretch;
+}
+
+.bulk p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+.bulk small {
+  color: var(--muted);
+  font-size: var(--fs-label);
+  line-height: 1.45;
+}
+
+.bulk small a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bulk > :global(button) {
+  align-self: flex-start;
+}
+
+/* A fact row (design .fx) */
+.fxlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fx {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.fx:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.fx > p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.90625rem;
+  line-height: 1.45;
+}
+
+.fx[data-state="no"] > p {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.fxMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.kind {
+  color: var(--muted);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* The resume line a fact came from; pressing it shows the resume's own words */
+.cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cite:hover {
+  color: var(--accent-hover);
+}
+
+.quote {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 2px solid var(--accent-line);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.fixbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
+}
+
+.fixbox > :first-child {
+  flex: 1 1 260px;
+}
+
+.fixbox .acts {
+  margin-left: 0;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+/* Skills as small cards (design .sk) */
+.skgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 9px 9px 13px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.sk[data-state="ok"],
+.sk[data-state="fixed"] {
+  border-color: color-mix(in srgb, var(--ok-mark) 30%, transparent);
+  background: color-mix(in srgb, var(--ok-soft) 50%, transparent);
+}
+
+.sk[data-state="no"] {
+  background: var(--surface-2);
+}
+
+.sk[data-open] {
+  grid-column: 1 / -1;
+}
+
+.skName {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sk[data-state="no"] .skName {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.skTop {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.skSt {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+.sk[data-state="ok"] .skSt,
+.sk[data-state="fixed"] .skSt {
+  color: var(--ok);
+}
+
+.sk[data-state="no"] .skSt {
+  color: var(--bad);
+}
+
+/* The round icon buttons on a skill card (design .ib) */
+.ib {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--chip-line);
+  border-radius: 50%;
+  background: var(--surface-solid);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.ib:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.ibPri,
+.ibPri:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.ibPri:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+.ib:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (max-width: 39.99rem) {
+  .kv {
+    grid-template-columns: 1fr;
+  }
+
+  .acts {
+    margin-left: 0;
+  }
 }

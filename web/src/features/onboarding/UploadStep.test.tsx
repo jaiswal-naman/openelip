@@ -204,4 +204,22 @@ describe("the upload step", () => {
     await user.click(await screen.findByRole("button", { name: "Skip this step" }));
     expect(on.onSkip).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the file it read with the facts found and to review, one meter cell per fact, and Back", async () => {
+    const user = userEvent.setup();
+    const on = { ...handlers(), onBack: vi.fn() };
+    renderWithApi(<UploadStep documentId={DOC} {...on} />, {
+      ...aiRoutes(),
+      "GET /v1/me/documents/9d3c6a52-0e1f-4b7d-8a2c-5f4e3d2c1b0a": ok(status({ facts: { kept: 5, unverified: 1, to_review: 4 } })),
+    });
+    const panel = await screen.findByRole("region", { name: "Resume read" });
+    expect(within(panel).getByText("invented-resume.pdf")).toBeInTheDocument();
+    expect(within(panel).getByText("Read")).toBeInTheDocument();
+    expect(within(panel).getByText("Facts found").nextElementSibling).toHaveTextContent("6");
+    expect(within(panel).getByText("To review").nextElementSibling).toHaveTextContent("4");
+    const meter = within(panel).getByRole("img", { name: "6 facts found, 4 to review, 2 already decided" });
+    expect(meter.querySelectorAll("i")).toHaveLength(6);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(on.onBack).toHaveBeenCalled();
+  });
 });
