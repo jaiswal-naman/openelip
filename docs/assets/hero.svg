@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="OpenElip: your own AI job agent. An activity feed shows the agent reading new jobs overnight, checking fit, researching a company, drafting an application and waiting for your approval.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0E17"/>
+      <stop offset="1" stop-color="#111527"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#6D5DFC" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#6D5DFC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.1" cy="1" r="0.6">
+      <stop offset="0" stop-color="#22C3A6" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22C3A6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.035"/>
+    </pattern>
+    <clipPath id="card"><rect x="640" y="70" width="510" height="480" rx="18"/></clipPath>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+      .mono { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+      .row { opacity: 0; animation: show 16s infinite; }
+      .r1 { animation-delay: 0.4s; } .r2 { animation-delay: 1.6s; } .r3 { animation-delay: 2.8s; }
+      .r4 { animation-delay: 4.0s; } .r5 { animation-delay: 5.2s; } .r6 { animation-delay: 6.4s; }
+      .r7 { animation-delay: 7.8s; }
+      @keyframes show { 0% { opacity: 0; transform: translateY(6px); } 3% { opacity: 1; transform: translateY(0); } 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
+      .pulse { animation: pulse 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) { .row { animation: none; opacity: 1; } .pulse { animation: none; } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="620" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="620" rx="24" fill="url(#grid)"/>
+  <rect width="1200" height="620" rx="24" fill="url(#glow)"/>
+  <rect width="1200" height="620" rx="24" fill="url(#glow2)"/>
+
+  <!-- left: message -->
+  <g class="sans">
+    <g transform="translate(64 86)">
+      <rect width="40" height="40" rx="11" fill="#6D5DFC"/>
+      <circle cx="20" cy="20" r="9" fill="none" stroke="#fff" stroke-width="3"/>
+      <circle cx="20" cy="20" r="3" fill="#fff"/>
+      <text x="54" y="28" font-size="24" font-weight="700" fill="#FFFFFF">OpenElip</text>
+    </g>
+    <text x="64" y="176" font-size="14" font-weight="600" letter-spacing="2.4" fill="#9C93FF">OPEN-SOURCE AI JOB AGENT</text>
+    <text x="64" y="236" font-size="50" font-weight="750" fill="#FFFFFF" letter-spacing="-1.2">Your own AI agent</text>
+    <text x="64" y="294" font-size="50" font-weight="750" fill="#FFFFFF" letter-spacing="-1.2">that finds your</text>
+    <text x="64" y="352" font-size="50" font-weight="750" fill="#B7AFFF" letter-spacing="-1.2">next job.</text>
+    <text x="64" y="404" font-size="18" fill="#AEB4C8">It reads every new job, keeps the few that truly fit,</text>
+    <text x="64" y="430" font-size="18" fill="#AEB4C8">researches the company and drafts your application.</text>
+    <text x="64" y="456" font-size="18" fill="#AEB4C8">Then it waits for your yes.</text>
+
+    <g font-size="13.5" font-weight="600">
+      <rect x="64" y="496" width="178" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="153" y="518" text-anchor="middle" fill="#DADDF0">Runs on your computer</text>
+      <rect x="252" y="496" width="150" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="327" y="518" text-anchor="middle" fill="#DADDF0">Your key, your data</text>
+      <rect x="412" y="496" width="160" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="492" y="518" text-anchor="middle" fill="#DADDF0">No fee, no middleman</text>
+    </g>
+  </g>
+
+  <!-- right: live agent feed -->
+  <g>
+    <rect x="640" y="70" width="510" height="480" rx="18" fill="#141A2E" stroke="#FFFFFF" stroke-opacity="0.10"/>
+    <g clip-path="url(#card)">
+      <rect x="640" y="70" width="510" height="54" fill="#FFFFFF" fill-opacity="0.03"/>
+      <line x1="640" y1="124" x2="1150" y2="124" stroke="#FFFFFF" stroke-opacity="0.08"/>
+      <circle class="pulse" cx="666" cy="97" r="5" fill="#22C3A6"/>
+      <text class="sans" x="682" y="102" font-size="14.5" font-weight="650" fill="#FFFFFF">Your agent is working</text>
+      <text class="mono" x="1128" y="102" font-size="12" text-anchor="end" fill="#7D84A0">last night</text>
+
+      <g class="sans" font-size="14">
+        <g class="row r1">
+          <text class="mono" x="664" y="164" font-size="12" fill="#6B7290">03:00</text>
+          <rect x="716" y="149" width="70" height="22" rx="6" fill="#6D5DFC" fill-opacity="0.18"/><text x="751" y="165" font-size="12" font-weight="650" text-anchor="middle" fill="#B7AFFF">Scout</text>
+          <text x="800" y="165" fill="#E6E8F2">Read 412 new jobs posted overnight</text>
+        </g>
+        <g class="row r2">
+          <text class="mono" x="664" y="212" font-size="12" fill="#6B7290">03:02</text>
+          <rect x="716" y="197" width="70" height="22" rx="6" fill="#6D5DFC" fill-opacity="0.18"/><text x="751" y="213" font-size="12" font-weight="650" text-anchor="middle" fill="#B7AFFF">Scout</text>
+          <text x="800" y="213" fill="#E6E8F2">5 fit you · 37 broke your rules</text>
+        </g>
+        <g class="row r3">
+          <text class="mono" x="664" y="260" font-size="12" fill="#6B7290">03:03</text>
+          <rect x="716" y="245" width="70" height="22" rx="6" fill="#3B82F6" fill-opacity="0.18"/><text x="751" y="261" font-size="12" font-weight="650" text-anchor="middle" fill="#93C1FF">Analyst</text>
+          <text x="800" y="261" fill="#E6E8F2">4 of 5 must-haves met, each quoted</text>
+        </g>
+        <g class="row r4">
+          <text class="mono" x="664" y="308" font-size="12" fill="#6B7290">03:05</text>
+          <rect x="716" y="293" width="70" height="22" rx="6" fill="#22C3A6" fill-opacity="0.16"/><text x="751" y="309" font-size="12" font-weight="650" text-anchor="middle" fill="#6FE3CB">Research</text>
+          <text x="800" y="309" fill="#E6E8F2">Read the company's own pages</text>
+          <text x="800" y="327" font-size="12.5" fill="#8A91AC">8 facts, each with its source</text>
+        </g>
+        <g class="row r5">
+          <text class="mono" x="664" y="368" font-size="12" fill="#6B7290">03:06</text>
+          <rect x="716" y="353" width="70" height="22" rx="6" fill="#F59E0B" fill-opacity="0.16"/><text x="751" y="369" font-size="12" font-weight="650" text-anchor="middle" fill="#FCCB6E">Writer</text>
+          <text x="800" y="369" fill="#E6E8F2">Drafted your application packet</text>
+        </g>
+        <g class="row r6">
+          <text class="mono" x="664" y="416" font-size="12" fill="#6B7290">03:06</text>
+          <rect x="716" y="401" width="70" height="22" rx="6" fill="#EF4444" fill-opacity="0.16"/><text x="751" y="417" font-size="12" font-weight="650" text-anchor="middle" fill="#FF9B9B">Guardian</text>
+          <text x="800" y="417" fill="#E6E8F2">Checked: no fee asked, no scam signs</text>
+        </g>
+        <g class="row r7">
+          <rect x="660" y="446" width="470" height="84" rx="12" fill="#6D5DFC" fill-opacity="0.12" stroke="#6D5DFC" stroke-opacity="0.45"/>
+          <text x="680" y="476" font-size="12" font-weight="700" letter-spacing="1.2" fill="#B7AFFF">WAITING FOR YOU</text>
+          <text x="680" y="500" font-size="15" font-weight="600" fill="#FFFFFF">Your application packet is ready.</text>
+          <rect x="930" y="473" width="88" height="34" rx="9" fill="#6D5DFC"/><text x="974" y="495" font-size="13.5" font-weight="650" text-anchor="middle" fill="#FFFFFF">Approve</text>
+          <rect x="1026" y="473" width="88" height="34" rx="9" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.18"/><text x="1070" y="495" font-size="13.5" font-weight="600" text-anchor="middle" fill="#DADDF0">Not now</text>
+        </g>
+      </g>
+    </g>
+  </g>
+  <text class="sans" x="1150" y="584" font-size="12" text-anchor="end" fill="#5D6482">Illustration of one night's work. Numbers are an example.</text>
+</svg>

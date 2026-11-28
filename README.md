@@ -1,80 +1,121 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/OpenElip-Agent%20Job%20Search%20%26%20Hiring-6D5DFC?style=for-the-badge" alt="OpenElip" />
+  <img src="docs/assets/hero.svg" alt="OpenElip: your own AI agent that finds your next job" width="100%" />
 </p>
 
-<h1 align="center">🧭 OpenElip</h1>
+<h3 align="center">Your own AI agent that finds your next job.</h3>
 
 <p align="center">
-  <b>Open-Source, Self-Hosted Agent Job Search & Hiring</b>
-</p>
-
-<p align="center">
-  <i>A crew of agents does the searching, researching and drafting. You check the evidence and make every decision.</i>
-</p>
-
-<br/>
-
-<p align="center">
-  <b>⭐️ If OpenElip is useful to you, <a href="https://github.com/jaiswal-naman/openelip">please consider giving it a star!</a> It helps the open-source project grow. ⭐️</b>
+  It reads every new job, keeps the few that truly fit you, researches the company<br/>
+  and drafts your application. Then it waits for your yes.
 </p>
 
 <p align="center">
-  Built by <a href="https://github.com/jaiswal-naman"><b>Naman</b></a>
+  <a href="#-get-it-running-in-one-command"><b>Install in one command</b></a> ·
+  <a href="#-meet-your-crew"><b>Meet the crew</b></a> ·
+  <a href="#-why-you-can-trust-it"><b>Why you can trust it</b></a> ·
+  <a href="docs/OVERVIEW.md"><b>Docs</b></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6D5DFC?style=flat-square" alt="MIT licence" /></a>
   <a href="https://github.com/jaiswal-naman/openelip/actions/workflows/ci.yml"><img src="https://github.com/jaiswal-naman/openelip/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/jaiswal-naman/openelip/pkgs/container/openelip-backend"><img src="https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker images on ghcr.io" /></a>
-  <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/Python%203.11%2B-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="Python and FastAPI" /></a>
-  <a href="https://nextjs.org"><img src="https://img.shields.io/badge/Next.js%2016-React%2019-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js and React" /></a>
-  <a href="https://github.com/pgvector/pgvector"><img src="https://img.shields.io/badge/PostgreSQL%2017-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL and pgvector" /></a>
+  <img src="https://img.shields.io/badge/AI%20agents-LangGraph-1C3C3C?style=flat-square" alt="Agents on LangGraph" />
+  <img src="https://img.shields.io/badge/Search-pgvector%20%2B%20full%20text-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="Hybrid search on PostgreSQL" />
 </p>
+
+<br/>
+
+## 🤖 A job agent that works for you
+
+Job hunting is a second job. You scroll the same boards every day, read long postings to find the one line that rules you out, research each company, and rewrite the same answers again and again.
+
+**OpenElip does that work for you.** It is an AI agent that runs on your own computer and works through the night:
+
+- **It searches.** It reads every new posting from real company job boards and throws out anything that breaks your rules.
+- **It judges.** It checks each remaining job against your record, requirement by requirement, and shows you only the few that truly fit, with the exact sentence that proves each point.
+- **It prepares.** For a job you choose, a crew of agents researches the company, tailors your resume, drafts your application, writes follow-ups and preps you for the interview.
+- **You decide.** Nothing leaves your computer without your approval. You always submit.
+
+> **Done for you, owned by you.** OpenElip is software, not a service. There is no recruiter in the middle, no placement fee and no subscription. It runs on your machine with your own AI key, and your resume never sits on someone else's server.
 
 <p align="center">
-  <a href="#-quick-start"><b>Getting Started</b></a> ·
-  <a href="docs/OVERVIEW.md"><b>Docs</b></a> ·
-  <a href="docs/TESTING.md"><b>Testing</b></a> ·
-  <a href="https://github.com/jaiswal-naman/openelip/issues"><b>Issues</b></a>
+  <img src="docs/assets/how-it-works.svg" alt="How it works: tell it about you, it reads every job, it works the best ones, you say yes" width="100%" />
 </p>
 
-<br/>
+## 🌙 A night with your agent
 
----
-
-## 🎯 What is OpenElip?
-
-OpenElip is a job-search and hiring app that runs **on your own computer**. It imports real postings from employers' public job boards, matches them to your career record, tailors your resume without inventing anything, and runs campaigns in which a crew of agents researches the company, prepares the application and drafts follow-ups. The same install has a hiring side: describe a role, and see a shortlist of candidates who said yes.
-
-**One command. One person. One computer. Nothing goes out without your yes.**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.sh | sh
-# open http://localhost:8080, paste a model key, upload a resume
-```
+This is what your agent does while you sleep. You wake up to a short list and a few decisions, not a feed to scroll.
 
 ```text
-  Public job boards ──► job index ──► matches with cited evidence ──► you decide
-                                                   │
-                                                   ▼
-        tailored resume · application packet · campaign crew ──► your approval ──► you submit
+03:00  Scout       Read 412 new jobs posted overnight
+03:01  Scout       Your rules removed 371: wrong city, pay below your floor, a company you excluded
+03:02  Scout       Searched the rest by skills and meaning; the AI read the closest 40
+03:02  Scout       5 fit you. Northwind Labs: 4 of 5 must-haves met, each with the quote that proves it
+03:02  Scout       35 held back, each with its reason, in "Why not"
+06:30  Brief       Your morning brief is ready: 5 matches, 1 decision waiting
+
+You    Start campaign: Northwind Labs, Backend Engineer
+09:14  Analyst     Laid out what you meet, what is partial and what is missing
+09:14  Researcher  Read Northwind's own careers and about pages: 8 facts, each with its source
+09:15  Writer      Drafted your application packet from your confirmed facts only
+09:15  Guardian    Checked the posting: no fee asked, no request to move off-platform
+09:15  You         Approve the packet?                                [ Approve ]  [ Not now ]
 ```
 
-> **Status: first public release.** Most of the app is built and tested against recorded and invented data. A real model has been run through one scripted scenario ([docs/TESTING.md](docs/TESTING.md#real-model-scenario-run)); **no model's accuracy has been measured**, and this page makes no accuracy claim. What is not built yet is said under [Core features](#-core-features).
+<sub>An example. The steps are the ones the app runs; the numbers and the company are made up.</sub>
 
-## 🌟 Why OpenElip?
+## 👥 Meet your crew
 
-- **Evidence you can check.** Every match is a requirement-by-requirement table that points at the exact sentence in the posting and the exact line in your resume. Missing evidence says "No evidence"; unknown values say "Unknown", never a guess.
-- **Dealbreakers are rules, not suggestions.** A job that breaks a hard constraint you stated is removed by the database before any model sees it, and listed under "Why not" with the reason.
-- **You approve, nothing else sends.** Agents research, draft and follow up. Every outward action waits for your approval, a follow-up email has an undo window, and OpenElip never submits an application for you.
-- **Local first, bring your own key.** The database, your record and your history live on your machine. Model calls use your own key or a model server you run. Search works with no key at all.
-- **Honest about limits.** Numbers come only from recorded runs. A replay of recorded answers is called a wiring check, never model quality.
+One agent runtime, several specialists. Each one has a narrow job, and none of them can act on the outside world without passing the Guardian and you.
+
+| | Role | What it does for you |
+| --- | --- | --- |
+| 🔭 | **Scout** | Every night, reads the job index against your record and rules, checks each must-have with quotes, and picks at most five jobs worth your time. |
+| 🧮 | **Analyst** | For the job you chose, lays out which must-haves you meet, which are partial and which are missing, each with its evidence. Says "No evidence" instead of guessing. |
+| 🔬 | **Researcher** | Reads the company's own public pages and keeps a fact only when it can quote the exact words and the page they came from. |
+| ✍️ | **Writer** | Drafts your application packet: answers to common questions and a short note, built only from facts you confirmed. Your tailored resume follows the same rule, so neither can invent experience. |
+| 📨 | **Chaser** | Drafts polite follow-ups at the right time, at most two per application, each one held for your approval with an undo window. |
+| 🎯 | **Coach** | Prepares the interview questions this job is likely to ask, tied to its requirements and your confirmed experience. |
+| 🛡️ | **Guardian** | Checks every outward action twice, blocks anything you did not allow, and pauses a campaign when a posting looks like a scam. |
+| 💬 | **Your agent, in chat** | Ask anything about your matches, applications or record. It answers with sources, and it can only propose changes for you to confirm. |
+
+<sub>Coming next: the <b>Twin</b>, which answers an employer's screening questions from your confirmed record, inside limits you set.</sub>
+
+## 🔐 Why you can trust it
+
+An agent that acts for you has to earn it. OpenElip is built so you can check everything it does.
+
+| | |
+| --- | --- |
+| **Every claim has a source** | Each match is a table of the job's requirements, each pointing at the exact sentence in the posting and the exact line of your resume. |
+| **Your dealbreakers are hard rules** | A job that breaks a rule you set is removed by the database before any AI sees it. It shows up under "Why not" with the reason. |
+| **Nothing goes out without your yes** | Agents research and draft. Every outward step waits for your approval, follow-up emails have an undo window, and OpenElip never submits an application for you. |
+| **You can replay every step** | The flight recorder keeps each agent step, including blocked ones, with its inputs, sources and cost. |
+| **Private by design** | The database, your record and your history live on your machine. Model calls use your own key or a model server you run, and the Trust page lists everything that leaves. |
+| **Honest numbers only** | Every number on this page comes from a recorded run, and what is not measured yet is said plainly below. |
+
+## ⚡ Get it running in one command
+
+> **Requires:** [Docker](https://docs.docker.com/get-docker/) with Docker Compose v2.
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.sh | sh
+
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.ps1 | iex
+```
+
+Then open **http://localhost:8080**, paste an OpenAI or Anthropic key (or point it at a local model), and upload your resume. Your agent starts on its first search right away. More install options are [below](#-quick-start).
 
 <br/>
 
 ---
 
-## ✨ Core Features
+## ✨ Everything it does
+
+> **Status: first public release.** Most of the app is built and tested against recorded and invented data. A real model has been run through one scripted scenario ([docs/TESTING.md](docs/TESTING.md#real-model-scenario-run)); **no model's accuracy has been measured**, and this page makes no accuracy claim. What is not built yet is said under [Everything it does](#-everything-it-does).
 
 ### 🧑‍💼 For job seekers
 
