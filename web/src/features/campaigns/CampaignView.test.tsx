@@ -25,11 +25,14 @@ describe("CampaignView header and controls", () => {
     search = "";
     renderWithApi(<CampaignView id="c1" />, routes() as never);
     expect(await screen.findByRole("heading", { name: "Platform Engineer", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("Globex Demo")).toBeInTheDocument();
-    // The cost is a cell of the title block: its label, the amount, and under it the budget
+    // The company is the eyebrow over the role and the last crumb of the breadcrumb
+    expect(screen.getAllByText("Globex Demo")).toHaveLength(2);
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/app/campaigns");
+    // The cost is a cell of the status strip, with the budget bar: its label, the amount, and under it the budget
     expect(screen.getByText("Cost so far")).toBeInTheDocument();
     expect(screen.getByText("USD 0.12")).toBeInTheDocument();
     expect(screen.getByText("of USD 0.75 budget")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "USD 0.12 of USD 0.75 budget used" })).toBeInTheDocument();
   });
 
   it("pauses a running campaign, and resumes a paused one", async () => {
@@ -193,6 +196,28 @@ describe("CampaignView tabs", () => {
     expect(screen.getByText(/2 items were removed/)).toBeInTheDocument();
   });
 
+  it("says no interview is recorded yet while the Coach has written nothing", async () => {
+    search = "tab=prep";
+    renderWithApi(<CampaignView id="c1" />, routes() as never);
+    expect(await screen.findByRole("heading", { name: "No interview recorded yet" })).toBeInTheDocument();
+    expect(screen.getByText("Preparation starts when you record an interview.")).toBeInTheDocument();
+  });
+
+  it("shows four prep questions first, more on Show more, and filters to the gaps", async () => {
+    search = "tab=prep";
+    const user = userEvent.setup();
+    const questions = Array.from({ length: 6 }, (_, index) => ({ text: `Question ${index + 1}?`, requirement_id: index, fact_ids: [], gap: index === 5, framing: "" }));
+    renderWithApi(<CampaignView id="c1" />, routes(detail({ prep: { questions, ask_them: [], removed_by_reason: {} } })) as never);
+    expect(await screen.findByText("Question 4?")).toBeInTheDocument();
+    expect(screen.queryByText("Question 5?")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(screen.getByText("Question 6?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Gaps in your record/ }));
+    expect(screen.queryByText("Question 1?")).not.toBeInTheDocument();
+    expect(screen.getByText("Question 6?")).toBeInTheDocument();
+    expect(screen.getByText("Nothing was removed.")).toBeInTheDocument();
+  });
+
   it("lists the timeline newest first, with Blocked rows and their reasons", async () => {
     search = "tab=timeline";
     const rows = [
@@ -290,6 +315,7 @@ describe("Campaign header: the one decision", () => {
     expect(screen.getByRole("tab", { name: "Packet" })).toHaveAttribute("aria-selected", "true");
     const header = screen.getByRole("button", { name: "Review and approve" });
     expect(header).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("tab", { name: /You answer these/ }));
     expect(screen.getByText("You answer this")).toBeInTheDocument();
     expect(screen.getByText("You fill these in on the employer's form; OpenElip never answers pay, notice, start date or work authorisation for you.")).toBeInTheDocument();
   });
