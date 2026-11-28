@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/context";
 import { unwrap } from "@/lib/api/errors";
@@ -78,6 +78,16 @@ export async function eventsPage(api: Api, cursor: string | undefined, signal?: 
     }),
   );
   return { events, nextCursor: typeof meta.next_cursor === "string" ? meta.next_cursor : null };
+}
+
+/** The change log in pages of 20, newest first. Its key starts with "record", so a write on the page refetches it. */
+export function changeLogQuery(api: Api) {
+  return infiniteQueryOptions({
+    queryKey: recordKeys.events,
+    queryFn: ({ pageParam, signal }) => eventsPage(api, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: EventsPage) => last.nextCursor ?? undefined,
+  });
 }
 
 // Writes. The client adds the Idempotency-Key; each call is one request.
