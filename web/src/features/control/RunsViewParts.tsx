@@ -162,15 +162,13 @@ export function StatusBar({ counts, total }: { counts: Record<RunBucket, number>
   const width = 280;
   const shown = shownBuckets(counts).filter((bucket) => counts[bucket.key] > 0);
   const gaps = Math.max(0, shown.length - 1) * 2;
-  let x = 0;
+  const widths = shown.map((bucket) => (total === 0 ? 0 : ((width - gaps) * counts[bucket.key]) / total));
+  const starts = widths.map((_, n) => widths.slice(0, n).reduce((sum, w) => sum + w + 2, 0));
   return (
     <svg viewBox={`0 0 ${width} 12`} width="100%" height="12" preserveAspectRatio="none" role="img" aria-label={bucketSentence(total, counts)}>
-      {shown.map((bucket) => {
-        const w = total === 0 ? 0 : ((width - gaps) * counts[bucket.key]) / total;
-        const rect = <rect key={bucket.key} x={x} y={0} width={w} height={12} rx={4} style={{ fill: BUCKET_COLOR[bucket.key] }} />;
-        x += w + 2;
-        return rect;
-      })}
+      {shown.map((bucket, n) => (
+        <rect key={bucket.key} x={starts[n]} y={0} width={widths[n]} height={12} rx={4} style={{ fill: BUCKET_COLOR[bucket.key] }} />
+      ))}
     </svg>
   );
 }
