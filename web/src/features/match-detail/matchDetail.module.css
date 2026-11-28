@@ -615,7 +615,7 @@
 .lst {
   display: flex;
   flex-direction: column;
-  max-height: 520px;
+  max-height: 440px;
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -889,4 +889,21 @@
   .lst {
     max-height: 320px;
   }
+}
+
+/* The constraint's name heads its row: body text, not the sticky column-head look the shared table gives a th */
+.cgrid th.rowHead {
+  position: static;
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
+  white-space: normal;
+  vertical-align: top;
+}
+
+.cgrid tr:last-child th.rowHead {
+  border-bottom: 0;
 }

@@ -116,8 +116,8 @@ describe("Overview", () => {
     renderWithApi(<MatchPage match={matchData({ evidence: mixed() })} />);
     const panel = screen.getByRole("region", { name: /Not fully met/ });
     const rows = within(panel).getAllByRole("button").filter((button) => button.textContent?.startsWith("0"));
-    expect(rows.map((row) => row.textContent)).toEqual(["02shipped services in QuillscriptPartly met", "03Kubernetes in productionNo evidence"]);
-    await user.click(rows[1]);
+    expect(rows.map((row) => row.textContent)).toEqual(["03Kubernetes in productionNo evidence", "02shipped services in QuillscriptPartly met"]);
+    await user.click(rows[0]);
     expect(screen.getByRole("tab", { name: /Evidence/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: /^03Kubernetes in production/ })).toHaveAttribute("aria-pressed", "true");
     expect(window.location.search).toBe("?tab=evidence&req=13");

@@ -63,8 +63,17 @@ export function constraintCounts(checks: ConstraintCheck[]): { verified: number;
   return { verified: checks.filter((check) => check.state === "satisfied").length, total: checks.length };
 }
 
-/** The first required item that is not fully met, else the first item: what a fresh visit to Evidence opens on. */
+const GAP_ORDER: Record<Verdict, number> = { not_met: 0, no_evidence: 1, partly_met: 2, met: 3 };
+
+/** The required items not fully met, the furthest from met first (not met, no evidence, partly met), posting order within each. */
+export function requiredGaps<T extends { item: EvidenceItem }>(items: T[]): T[] {
+  return items
+    .filter(({ item }) => item.requirement.importance === "required" && item.verdict !== "met")
+    .sort((a, b) => GAP_ORDER[a.item.verdict] - GAP_ORDER[b.item.verdict]);
+}
+
+/** The first of the required gaps, else the first item: what the page selects before the person picks one. */
 export function defaultSelection(evidence: EvidenceItem[]): number | null {
-  const gap = evidence.find((item) => item.requirement.importance === "required" && item.verdict !== "met");
-  return (gap ?? evidence[0])?.requirement.id ?? null;
+  const [gap] = requiredGaps(evidence.map((item) => ({ item })));
+  return (gap?.item ?? evidence[0])?.requirement.id ?? null;
 }

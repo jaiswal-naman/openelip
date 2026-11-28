@@ -7,7 +7,7 @@ import type { MatchData } from "@/features/matches/queries";
 import { REMOTE_NOT_STATED, VERDICT_LABELS } from "@/lib/labels";
 import { useViewer } from "@/lib/viewer";
 import { ArrowIcon, CheckIcon, ChevronRightIcon, HomeIcon, ListIcon, PayIcon, PinIcon } from "./icons";
-import { type FitCounts, fitLabel, fitLine, type NumberedItem, VERDICT_KEY } from "./model";
+import { type FitCounts, fitLabel, fitLine, type NumberedItem, requiredGaps, VERDICT_KEY } from "./model";
 import styles from "./matchDetail.module.css";
 import { VerdictTag } from "./VerdictTag";
 
@@ -36,7 +36,7 @@ export function OverviewTab({
   const viewer = useViewer();
   const { job } = match;
   const required = items.filter(({ item }) => item.requirement.importance === "required");
-  const gaps = required.filter(({ item }) => item.verdict !== "met");
+  const gaps = requiredGaps(items);
   const words = unplacedWords(job);
   const remote = arrangementsText(job.work_arrangements);
 

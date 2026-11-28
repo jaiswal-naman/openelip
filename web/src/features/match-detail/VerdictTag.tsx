@@ -1,5 +1,4 @@
 import { VERDICT_LABELS } from "@/lib/labels";
-import { QuestionIcon } from "./icons";
 import { type Verdict, VERDICT_KEY } from "./model";
 import styles from "./matchDetail.module.css";
 
@@ -7,7 +6,6 @@ import styles from "./matchDetail.module.css";
 export function VerdictTag({ verdict }: { verdict: Verdict }) {
   return (
     <span className={styles.vtag} data-v={VERDICT_KEY[verdict]}>
-      {verdict === "no_evidence" && <QuestionIcon />}
       {VERDICT_LABELS[verdict]}
     </span>
   );
