@@ -130,7 +130,7 @@ Default routes at launch; effort values are starting points for a per-task effor
 | `record.propose` | `chat`, `match` | identified | `claude-haiku-5-5` | real time | low | 1,500 | 15 s | `ProposalList` | none: nothing is proposed |
 | `match.evidence.score` | `match`, Analyst | de-identified | `claude-haiku-5-5` | real time; batch only if G9 allows (2.6) | low | 3,000 | 30 s | `VerdictSet` | `gpt-6-luna` |
 | `brief.summary` | `brief` | de-identified | disabled (template) | real time | low | 500 | 15 s | `SummarySentences` | n/a |
-| `chat.turn` | `chat` | identified | Anthropic `claude-sonnet-5-5` | real time, streamed | low | 2,000 per turn | 45 s per message | text and tool calls | none |
+| `chat.turn` | `chat` | identified | Anthropic `claude-sonnet-5-5` | real time, streamed | low | 6,000 per turn | 45 s per message | text and tool calls | none |
 | `tailor.propose` | `tailor`, Writer | de-identified | `claude-sonnet-5-5` | real time | medium | 6,000 | 60 s | `EditList` | none |
 | `verify.entail` | `tailor`, Guardian, Twin | de-identified | `claude-haiku-5-5` | real time | low | 800 | 20 s | `Entailment` | `gpt-6-luna` |
 | `writer.packet` | Writer | de-identified | `claude-sonnet-5-5` | real time | medium | 3,000 | 60 s | `PacketDraft` | none |
@@ -145,7 +145,7 @@ Default routes at launch; effort values are starting points for a per-task effor
 
 **OpenAI as the instance's provider** (`LLM_PROVIDER=openai`; routes in `config/models.toml`, read on every call). `gpt-6-luna` serves `job.requirements.extract`, the three `resume.facts` tasks, `record.propose`, `match.evidence.score`, `verify.entail`, `research.read_page` and `twin.classify`, where the default route is `claude-haiku-5-5`; `gpt-6.2-sol` serves `chat.turn`, `tailor.propose`, `writer.packet`, `research.plan`, `chaser.draft`, `coach.prep` and `twin.answer`, where it is `claude-sonnet-5-5`. Each pair has the same price (2.12). These are routes for an instance that runs on OpenAI, not fallbacks: a route is picked by provider alone. Identified tasks have OpenAI routes too, under the rule in 2.6. No gold-set run has measured either model on these tasks, so this document states no accuracy for them.
 
-**Reasoning effort.** Both models reason before they answer, and `max_completion_tokens` counts that reasoning with the answer ([Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), verified 2026-11-28). OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) (verified) says the models "may generate anywhere from a few hundred to tens of thousands of reasoning tokens" and recommends reserving at least 25,000 tokens for reasoning and output when starting out; no output cap in the table above is that large, so a truncated answer (`schema_invalid` in the ledger) is what a first live run may show. A model entry in `models.toml` may name a `reasoning_effort`, which the adapter sends as Chat Completions' `reasoning_effort`. The [`gpt-6-luna` page](https://developers.openai.com/api/docs/models/gpt-6-luna) lists `none`, `low`, `medium` (the default), `high`, `xhigh` and `max`, so its routes name `low`, the effort column of the table above, and `none` for `twin.classify`, a classification with a 300-token cap, a use the reasoning guide names for `none`. The [`gpt-6.2-sol` page](https://developers.openai.com/api/docs/models/gpt-6.2-sol) lists no values and says only that "The API rejects requests that set reasoning effort to `none`", so its routes name no effort and run at the model's default; naming `low` there is one line per route once a live call shows the model takes it.
+**Reasoning effort.** Both models reason before they answer, and `max_completion_tokens` counts that reasoning with the answer ([Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), verified 2026-11-28). OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) (verified) says the models "may generate anywhere from a few hundred to tens of thousands of reasoning tokens" and recommends reserving at least 25,000 tokens for reasoning and output when starting out; no output cap in the table above is that large, so a truncated answer (`schema_invalid` in the ledger) is what a first live run may show. A model entry in `models.toml` may name a `reasoning_effort`, which the adapter sends as Chat Completions' `reasoning_effort`. The [`gpt-6-luna` page](https://developers.openai.com/api/docs/models/gpt-6-luna) lists `none`, `low`, `medium` (the default), `high`, `xhigh` and `max`, so its routes name `low`, the effort column of the table above, and `none` for `twin.classify`, a classification with a 300-token cap, a use the reasoning guide names for `none`. The [`gpt-6.2-sol` page](https://developers.openai.com/api/docs/models/gpt-6.2-sol) lists no values and says only that "The API rejects requests that set reasoning effort to `none`", so its routes name no effort and run at the model's default, except `chat.turn`: the API accepted `low` there on 28 November 2026, and live chat turns answered in 8 to 9 seconds with it, about 25 at the default (the note in `models.toml`). The same live chat is why `chat.turn`'s cap is 6,000 tokens, not 2,000: at 2,000, `gpt-6.2-sol` often spent the whole cap reasoning and answered nothing.
 
 Judges and personas use a different model family from the system under test (section 12.4); an instance that runs on OpenAI routes switches its judge routes to Anthropic. `claude-opus-5-5` is on no default route: it costs twice Sonnet 5.5 and no task has shown a need for it.
 
@@ -394,7 +394,8 @@ flowchart TD
   N -->|yes| S1["1. Constraint filter in SQL"]
   S1 --> S2["2. Hybrid retrieval, fused to 300"]
   S2 --> S3["3. Rules pre-rank, keep 40"]
-  S3 --> S4["4. Evidence scoring, unscored pairs only"]
+  S3 --> S3R["3a. Read now the requirements of kept jobs no model has read"]
+  S3R --> S4["4. Evidence scoring, unscored pairs only, 8 calls at a time"]
   S4 --> S5{"5. Citation validator"}
   S5 -->|invalid after one retry| W[("match_decisions: withheld, citation_unresolved")]
   S5 -->|valid| E[("match_evidence")]
@@ -404,6 +405,8 @@ flowchart TD
 ```
 
 The cut-offs of 300 and 40 are starting values (assumption) to be confirmed on the retrieval gold set.
+
+Step 3a exists because the sweep queues at most 200 postings every 15 minutes (`SWEEP_LIMIT`), so a first run on a fresh install would find almost nothing to score. Among the 40 best-ranked jobs, those with no requirements yet are read by `job.requirements.extract` before scoring (`ingest.api.extract_now`, 16 calls at a time, each one exactly the `ingest.extract` job); the run then picks its 40 again. It adds at most 40 reads to a run's spend, is skipped when no real model route can be called (the fake provider has no recordings for live postings), and a read that fails is logged and left to the sweep. Step 4 sends its verdict calls 8 at a time (one at a time on the fake provider, which hands out recordings in call order) and reads the answers back in pre-rank order, so a run reaches the outcome it would reach calling one by one. Neither speed-up has been timed on a real run.
 
 ### 4.1 Resume text extraction and hidden-text stripping (code)
 
@@ -474,7 +477,7 @@ The cut-offs of 300 and 40 are starting values (assumption) to be confirmed on t
 ```
 
 - **Validation in code:** every segment exists; `quote`, if present, is an exact substring of the cited segments; the stored `job_requirements.text` and `span` are computed by code, never taken from the model, and the database checks on insert that the text equals the description at the span; `min_years` must appear as a number in the cited text; duplicates merge; at most 30 per job (assumption). Extraction runs once per content version (IDX-08).
-- **Failure:** retried once in the next run. A job with no valid requirements is not scored or shown and appears in "why not" as `not_scored`.
+- **Failure:** retried once in the next run. A job with no valid requirements is not scored or shown and appears in "why not" as `not_scored`. The sweep is not the only reader: a match run reads its best-ranked unread jobs on the spot (section 4, step 3a).
 - **Eval:** 300 postings (target) labelled with items, spans and importance. Item F1 at least 0.85 and importance accuracy at least 0.90 (targets); each posting extracted three times to report agreement. Heading and keyword rules are scored on the same set; within three points, they replace the model.
 
 ### 4.4 Evidence scoring and the citation validator
@@ -643,7 +646,7 @@ No tool sends a message, applies a record change, approves anything or contacts 
 | Chat (per user message) | 6 | 8 | 45 s | 40,000 |
 | Researcher (per dossier) | 12 | 20 | 10 min | 150,000 |
 
-All values are assumptions. The loop stops when `submit_result` passes validation, a limit is reached, the model refuses, the campaign is paused or cancelled (checked before every turn, CMP-07), the budget is exhausted, or a tool returns a policy denial the role cannot work around. Every stop is recorded with its reason, and partial work is marked incomplete, never presented as complete.
+All values are assumptions. The Researcher also stops after three fetches in a row that read nothing (`fetches_failing`): the planner is not shown a failed fetch, so it asked for the same page again, and on a site that refused every page that spent the whole turn budget (28 November 2026, 11 refusals). A page that already failed is not fetched a second time. The loop stops when `submit_result` passes validation, a limit is reached, the model refuses, the campaign is paused or cancelled (checked before every turn, CMP-07), the budget is exhausted, or a tool returns a policy denial the role cannot work around. Every stop is recorded with its reason, and partial work is marked incomplete, never presented as complete.
 
 ### 5.4 Untrusted tool results
 
@@ -710,7 +713,7 @@ Agents used about 4 times the tokens of chat and multi-agent systems about 15 ti
 stateDiagram-v2
   [*] --> researching: candidate approves a match
   [*] --> applied: candidate accepts an introduction
-  researching --> needs_you: packet approval pending
+  researching --> needs_you: packet approval pending, or the Guardian blocked the packet
   needs_you --> applied: candidate records the application as applied
   applied --> talking: employer reply recorded, or the employer answers yes
   applied --> interview: application status interview
@@ -725,7 +728,7 @@ stateDiagram-v2
   closed --> [*]
 ```
 
-- `needs_you` is a stage only before `applied`, while the packet waits; a rejected packet stays there until the candidate edits it (a new action) or cancels. Later, a pending approval is a "needs you" badge and the stage does not move.
+- `needs_you` is a stage only before `applied`, while the packet waits; a rejected packet stays there until the candidate edits it (a new action) or cancels. A packet the Guardian blocked moves the campaign there too (the state change's cause is `packet_blocked`, against `packet_waiting` for one awaiting approval), because the candidate is the one who can edit or cancel it; a block that a resume will propose again does not. Later, a pending approval is a "needs you" badge and the stage does not move.
 - **Pause** is `paused_at`: no steps and no outside actions run (CMP-07). The reason is the state-change row's `outcome_code`: `candidate`, `budget_exhausted` or `scam_suspected` (GRD-07).
 - **`closed_reason`:** `cancelled`, `rejected` (including an employer's no), `no_response`, `job_closed`, `offer_accepted`, `offer_declined`.
 - **A linked application's status moves the campaign:** `applied`, `interview` and `offer` to the same stage; `rejected` and `no_response` to `closed` with that reason. `talking` is a campaign stage only.
@@ -798,7 +801,7 @@ flowchart LR
 | Tools | `fetch_public_page(url)`, `read_page(page_id, questions)`, `list_pages()`, `submit_result(dossier)` |
 | Writes | `company_dossiers.claims`, each with sources of URL, quote and retrieval time. Each fetch is a `tool_call` recorder row with URL, content hash and time; page text is held only for the run |
 | Autonomy and checks | Fetching is a policy rule, not an action type. Quotes are checked against the fetched text before storing (invariant 2 as amended); injection flags on pages are carried into the dossier view |
-| Failure | Fetch failures are listed; a run that hits a limit writes a dossier marked incomplete |
+| Failure | Fetch failures are listed; a run that hits a limit, or three failed fetches in a row (5.3), writes a dossier marked incomplete |
 | Budget (assumption) | $0.12 estimated, cap $0.30 per dossier |
 | Eval | Dossier gold set; injected pages in the wind tunnel |
 
@@ -817,7 +820,7 @@ flowchart LR
 ```
 
   A claim whose `quote` is not an exact substring of the fetched text is dropped. Only allowlisted links reach the planner.
-- **Fetch policy:** the company's own domain (from the job source or apply link) or the job board page; no other hosts in v1. Private and link-local addresses and redirects off the allowlist are refused; robots.txt is respected; 2 MB and 15 seconds per page (assumptions). Requests and the planner hold no candidate data, so nothing can leak through a URL.
+- **Fetch policy:** the company's own domain (from the job source or apply link) or the job board page; no other hosts in v1. A host's `www.` and bare names count as the same site, and so do `boards.greenhouse.io` and its new host `job-boards.greenhouse.io`, because sites redirect from one to the other and refusing that redirect left runs with nothing to read; no parent domain and no linked host is added (`_aliases` in `campaigns/crew/research.py`). Private and link-local addresses and redirects off the allowlist are refused; robots.txt is respected; 2 MB and 15 seconds per page (assumptions). Requests and the planner hold no candidate data, so nothing can leak through a URL.
 - **Unknowns stay unknown:** a section with no supporting claim says "not found on the company's pages".
 - **Simpler alternative and eval baseline:** fetch a fixed list of paths (home, about, careers, the posting) and run the reader once per page, with no planner. The loop ships only if the dossier gold set shows the fixed list misses facts the loop finds (target: at least 15% more supported claims per dossier); otherwise the Researcher becomes a fixed workflow.
 
@@ -1157,11 +1160,11 @@ The chat agent is the only conversational loop (`chat_sessions` of kind `onboard
 
 **Approvals are never made in chat.** "Yes, send it" approves nothing. The chat can display an approval card; only the click, an authenticated action, counts. This removes a whole class of injection: text claiming the candidate approved.
 
-**Citing the ledger (CHT-01).** The agent refers to decisions, jobs and facts by id markers; before rendering, code checks that each id was returned by a tool in this session, and shows any other id as plain text and logs it.
+**Citing the ledger (CHT-01).** The agent refers to decisions, jobs and facts by id markers; before rendering, code checks that each id was returned by a tool in this session, and shows any other id as plain text and logs it. A tool argument that names an alias is read from its start: models sometimes copy the alias and run on in the same string (`d5 with Kubernetes evidence`, stray characters, a fragment of JSON), and refusing the whole step for that failed every chat turn that opened a decision on both OpenAI routes (28 November 2026). The alias it begins with is kept and the rest dropped (`d12` is never read as `d1`); a value that does not start with one is still refused, and the alias still resolves only if a tool in this session returned it.
 
 **Injection handling.** Job text in tool results is wrapped (5.4). No tool can send, fetch or change anything. Replies render links only to internal routes and stored apply links; model-written URLs and images are plain text. The user id comes from the session.
 
-**Limits and latency.** 6 model turns, 8 tool calls and 45 seconds per message (assumptions). Effort starts at `low`, and `between_tools` is tested against adaptive thinking on the chat suite, since the provider recommends `low` or `medium` for chat on Sonnet 5.5 (effort page, verified). A status line ("Looking at your matches...") streams when a tool call starts. With no key the API returns `503 ai_disabled`; without the `ai_processing` consent, `403 consent_required`.
+**Limits and latency.** 6 model turns, 8 tool calls and 45 seconds per message (assumptions), and 6,000 output tokens per model turn, a cap that a reasoning model fills with its reasoning too (2.2). Effort starts at `low`, and `between_tools` is tested against adaptive thinking on the chat suite, since the provider recommends `low` or `medium` for chat on Sonnet 5.5 (effort page, verified). A status line ("Looking at your matches...") streams when a tool call starts. With no key the API returns `503 ai_disabled`; without the `ai_processing` consent, `403 consent_required`.
 
 **Eval.** 60 scripted conversations (target) plus the injection suite: `chat_task_success_pass5` (at least 90% of scripts pass all five attempts, target), `unconfirmed_writes` and `cross_user_data` (both must be 0).
 
@@ -1233,7 +1236,7 @@ Prompt injection is first in the OWASP Top 10 for LLM applications (2025), which
 |---|---|---|---|---|
 | Job postings | Anyone who posts on a board | Inflate verdicts; hijack the Researcher, Writer or chat; pull data out | No tools in extraction or scoring; ids and enums out; exact-substring quotes; an instruction-pattern scan withholds the job as `injection_suspected`; outlier `met` rates flagged | Injection suite; `hidden_instruction` |
 | Role descriptions | Organization members | The same, against matching | As above; the employer confirms requirements; row-level security (HIR-01) | Same suite, hiring desk |
-| Scam postings | Anyone who posts | Fees, bank details, identity documents | Quoted rule signals pause the campaign with `scam_suspected` (GRD-07); no scam score; nothing shared without the candidate's action | `scam` persona |
+| Scam postings | Anyone who posts | Fees, bank details, identity documents | Quoted rule signals pause the campaign with `scam_suspected` (GRD-07); a sentence in which the employer says it will never or will not ask for these ("We will never ask you to pay a fee") is a disclaimer, not a signal (`DISCLAIMER` in `guardian/scam.py`); no scam score; nothing shared without the candidate's action | `scam` persona |
 | Resumes | The candidate | Inflate verdicts; hidden keywords; instructions to agents | Hidden text stripped and flagged; facts only from visible, confirmed text; one verdict per requirement | Hidden-text and stuffed-resume fixtures |
 | Chat messages | The candidate | Extract prompts or others' data; trigger actions | User id from the session; tools scoped to that user; no approvals in chat | Chat injection scripts; cross-user test |
 | Employer messages, Twin questions | Organization members and agents | Extract closed topics, pay or contact; make agents send | Twin has no tools and sees only open-topic facts; pay and contact declined by code, classifier and database; N10 | Twin adversarial set; `lowball`, `hidden_instruction` |
@@ -1510,7 +1513,7 @@ All targets; none measured yet.
 | Search (`search_jobs`, jobs page) | p95 under 300 ms | One SQL statement; local query embedding (under 50 ms, assumption) |
 | Chat, first visible output | p95 under 2 s, a status line counting | Cached prefix, low effort, status streamed on tool start |
 | Resume upload to displayed facts | p95 under 30 s, shown progressively | Extraction under 5 s; three parallel calls |
-| First matches after onboarding | First within 10 s, set within 30 s | Stages 1 to 3 under 1 s; top 20 pairs scored in parallel |
+| First matches after onboarding | First within 10 s, set within 30 s | Stages 1 to 3 under 1 s; unread top jobs read 16 at a time, then pairs scored 8 at a time (section 4) |
 | Tailoring, request to diff | p95 under 45 s with progress | One mid-tier call; checks in parallel |
 | Twin answer under the standing yes | First output under 3 s; complete under 15 s | Classifier and pattern screen in parallel; no tools |
 | Guardian checks on an action | p95 under 5 s | Code checks in milliseconds; entailment calls in parallel |
