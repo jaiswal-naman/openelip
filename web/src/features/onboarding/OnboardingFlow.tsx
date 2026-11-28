@@ -13,14 +13,15 @@ import { AiConsentSheet } from "@/features/consent/AiConsentSheet";
 import { useAiConsent } from "@/features/consent/useAiConsent";
 import { unconfirmedFactsQuery } from "@/features/record/api";
 import { AiOffNotice } from "@/features/record/AiOffNotice";
-import { ConstraintCards } from "@/features/record/ConstraintCards";
 import { FactReview } from "@/features/record/FactReview";
 import { HiddenTextPanel } from "@/features/record/HiddenTextPanel";
-import { PreferenceInput } from "@/features/record/PreferenceInput";
 import { useResume } from "@/features/record/useResume";
 import { useApi } from "@/lib/api/context";
 import styles from "./onboarding.module.css";
+import { ConstraintsStep } from "./ConstraintsStep";
 import { MatchesStep } from "./MatchesStep";
+import { PreferencesStep } from "./PreferencesStep";
+import { StepFoot } from "./StepFoot";
 import { UploadStep } from "./UploadStep";
 
 // The six steps of FRONTEND_UI 3.2. The last, time zone and first matches, is step 6.
@@ -83,7 +84,9 @@ export function OnboardingFlow() {
   const after = STEPS[index + 1];
   const before = index > 0 ? STEPS[index - 1] : null;
   // The first two steps carry their own buttons (Agree, Choose a file); from the facts on, one Continue moves along.
-  const hasNext = step === "facts" || step === "constraints" || step === "preferences";
+  const hasNext = step === "facts";
+  // Steps 5 to 7 draw their own foot (StepFoot), as the design places Back and the step's action under its panels.
+  const ownFoot = step === "constraints" || step === "preferences" || step === "matches";
 
   return (
     <div className={styles.flow} ref={sheet}>
@@ -112,7 +115,8 @@ export function OnboardingFlow() {
               A hard constraint is a rule, enforced in code: a job that breaks it is never shown to you. Each card reads your answer
               back before it is saved. You can skip any of them; a skipped card is not enforced.
             </p>
-            <ConstraintCards mode="intake" />
+            <ConstraintsStep />
+            <StepFoot onBack={() => go("facts")} next={{ label: "Continue", onPress: () => go("preferences") }} />
           </>
         )}
         {step === "preferences" && (
@@ -121,13 +125,14 @@ export function OnboardingFlow() {
               Preferences are softer. They are used to rank jobs, never to hide them. Anything we cannot check in job data is a
               preference, not a guarantee.
             </p>
-            <PreferenceInput />
+            <PreferencesStep />
+            <StepFoot onBack={() => go("constraints")} next={{ label: "Finish", onPress: () => go("matches") }} />
           </>
         )}
-        {step === "matches" && <MatchesStep />}
+        {step === "matches" && <MatchesStep onBack={() => go("preferences")} />}
       </div>
 
-      {(before !== null || hasNext) && (
+      {!ownFoot && (before !== null || hasNext) && (
         <div className={styles.bar}>
           {before !== null ? (
             <Button onPress={() => go(before)}>
@@ -138,7 +143,7 @@ export function OnboardingFlow() {
           )}
           {hasNext && (
             <Button variant="primary" onPress={() => go(after)}>
-              {step === "preferences" ? "Finish" : "Continue"}
+              Continue
             </Button>
           )}
         </div>

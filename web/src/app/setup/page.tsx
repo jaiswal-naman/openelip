@@ -22,7 +22,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Search
     .catch(() => undefined);
   if (me === null) redirect(`/sign-in?next=${encodeURIComponent(`/setup?next=${encodeURIComponent(next)}`)}`);
   return (
-    <div className="container page">
+    <div className="container narrow page">
       <SetupForm next={next} />
     </div>
   );

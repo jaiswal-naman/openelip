@@ -1,0 +1,508 @@
+/*
+ * Onboarding steps 5–7 (design 00-onboarding-05/06/07): constraint rows with a meter, preferences beside the add form, the
+ * brief clock, and the step foot. Colours from tokens only, so dark (black and silver) follows from tokens.css.
+ */
+
+/* Back on the left, the step's forward action on the right (.obfoot) */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: var(--sp-8) var(--sp-12);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-md);
+  background: var(--redline-soft);
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.alert p {
+  margin: 0;
+}
+
+/* Step 5: the meter at the panel's head, and one row per constraint */
+
+.meter {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.segs {
+  flex: none;
+  width: 140px;
+}
+
+.meterValue {
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.meterValue em {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.crow:first-child {
+  border-top: 0;
+}
+
+.cline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.cname {
+  display: flex;
+  flex: 0 0 190px;
+  align-items: center;
+  gap: 10px;
+}
+
+.cnameText {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cval {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.cvalSet {
+  color: var(--text-2);
+}
+
+.cact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Setting one constraint: its fields, then the sentence read back (.cedit) */
+.cedit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 0 38px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: var(--accent-soft);
+}
+
+.ceditFields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: var(--measure);
+}
+
+.ceditButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.readback {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.84375rem;
+}
+
+.readback q {
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+}
+
+@media (min-width: 40rem) {
+  .pair {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .cedit {
+    margin-left: 0;
+  }
+
+  .cname {
+    flex-basis: 100%;
+  }
+
+  .meter {
+    margin-left: 0;
+  }
+}
+
+/* Step 6: constraints hide, preferences rank; then the add form beside the saved list */
+
+.prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.versus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.vcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.vcard b {
+  display: block;
+  color: var(--text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+}
+
+.vcard small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+
+.vcardOn {
+  border-color: var(--line-strong);
+  background: var(--surface-solid);
+}
+
+.vico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.vcardOn .vico {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.cols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.cols > * {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wgrp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wlabel {
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.wopts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.wopt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 14px 0 12px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.wopt[data-on] {
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+}
+
+.wopt:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wdot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.wdot[data-strength="like"] {
+  background: var(--ok-mark);
+}
+
+.wdot[data-strength="avoid"] {
+  background: var(--accent);
+}
+
+.wdot[data-strength="dealbreaker"] {
+  background: var(--redline-mark);
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding-top: var(--sp-12);
+  border-top: 1px solid var(--line-soft);
+}
+
+.offer p {
+  margin: 0;
+}
+
+.plist {
+  display: flex;
+  flex-direction: column;
+  max-height: 24rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.prow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.prow:first-child {
+  border-top: 0;
+}
+
+.pgrow {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.pgrow b {
+  display: block;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pgrow small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.empty {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+/* Step 7: the brief's clock, time and time zone; then the first matches */
+
+.brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+}
+
+.clock {
+  flex: none;
+}
+
+.face {
+  fill: var(--surface-solid);
+  stroke: var(--line-strong);
+}
+
+.tick {
+  stroke: var(--faint);
+}
+
+.hourHand {
+  stroke: var(--accent);
+}
+
+.minuteHand {
+  stroke: var(--text);
+}
+
+.hub {
+  fill: var(--accent);
+}
+
+.bmid {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.btime {
+  margin: 0;
+  color: var(--text);
+  font-size: 2.75rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.btime small {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.bline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.tz {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tzedit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.tzedit > :first-child {
+  flex: 1 1 240px;
+}
+
+.first {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-12);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
