@@ -23,10 +23,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screens/home-dark.jpg" />
-    <img src="docs/assets/screens/home-light.jpg" alt="OpenElip's Today screen: how well today's five matches fit, the jobs screened out and why, the decisions waiting for you, and a box to ask your agent" width="100%" />
-  </picture>
+  <img src="docs/assets/screens/home-light.jpg" alt="OpenElip's Today screen: how well today's five matches fit, the jobs screened out and why, the decisions waiting for you, and a box to ask your agent" width="100%" />
 </p>
 
 <p align="center"><sub>Today, in the new design: your five matches and how well each fits, everything screened out and why, the decisions waiting for you, and your agent one question away. The new design is being built into the app now; the features behind it already work.</sub></p>
@@ -114,7 +111,7 @@ Coming next: the **Twin**, which answers an employer's screening questions from 
   </tr>
   <tr>
     <td><img src="docs/assets/screens/settings.jpg" alt="Settings" /><br/><sub><b>You set the limits.</b> What the agents may do, when your brief arrives, what you share.</sub></td>
-    <td><img src="docs/assets/screens/match-detail-dark.jpg" alt="A match in dark mode" /><br/><sub><b>Dark mode.</b> Black and silver, on every screen.</sub></td>
+    <td><img src="docs/assets/screens/applications.jpg" alt="The applications board" /><br/><sub><b>Every application in one place.</b> Where each one stands, and what the crew is doing on it.</sub></td>
   </tr>
 </table>
 
@@ -124,6 +121,131 @@ Coming next: the **Twin**, which answers an employer's screening questions from 
   <img src="docs/assets/screens/phone-match.jpg" alt="A match on a phone" width="30%" />
   <br/><sub>On a phone.</sub>
 </p>
+
+<details>
+<summary><b>See every screen</b></summary>
+<br/>
+
+#### Today and the agent
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/Main.jpg" alt="Today" /><br/><sub>Today</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/02-today-matches.jpg" alt="Today's matches" /><br/><sub>Today's matches</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/03-today-why-not.jpg" alt="Why not" /><br/><sub>Why not</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/29-ask-the-agent.jpg" alt="Ask the agent" /><br/><sub>Ask the agent</sub></td>
+  </tr>
+</table>
+
+#### Getting started
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-01-today-first-open.jpg" alt="First open" /><br/><sub>First open</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-02-consent.jpg" alt="AI consent" /><br/><sub>AI consent</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-03-resume-read.jpg" alt="Reading your resume" /><br/><sub>Reading your resume</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-04-facts.jpg" alt="Checking the facts" /><br/><sub>Checking the facts</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-05-constraints.jpg" alt="Your dealbreakers" /><br/><sub>Your dealbreakers</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-06-preferences.jpg" alt="Your preferences" /><br/><sub>Your preferences</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/00-onboarding-07-first-matches-step.jpg" alt="First matches" /><br/><sub>First matches</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/27-setup-model-key.jpg" alt="Model key" /><br/><sub>Model key</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/28-onboarding.jpg" alt="Consent done" /><br/><sub>Consent done</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+#### Matches and jobs
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/04-match-detail.jpg" alt="A match" /><br/><sub>A match</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/05-tailor-resume.jpg" alt="Tailor your resume" /><br/><sub>Tailor your resume</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/06-jobs-search.jpg" alt="Search jobs" /><br/><sub>Search jobs</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/07-job-detail.jpg" alt="A job" /><br/><sub>A job</sub></td>
+  </tr>
+</table>
+
+#### Applications and the crew
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/08-applications-board.jpg" alt="Applications" /><br/><sub>Applications</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/09-campaign-packet-approval.jpg" alt="Approve the packet" /><br/><sub>Approve the packet</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/10-campaign-timeline.jpg" alt="Timeline" /><br/><sub>Timeline</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/11-campaign-dossier.jpg" alt="Company dossier" /><br/><sub>Company dossier</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/12-campaign-crew.jpg" alt="The crew" /><br/><sub>The crew</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/13-campaign-packet-blocked.jpg" alt="Blocked by the Guardian" /><br/><sub>Blocked by the Guardian</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/14-campaign-prep.jpg" alt="Interview prep" /><br/><sub>Interview prep</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/15-campaign-follow-ups.jpg" alt="Follow-ups" /><br/><sub>Follow-ups</sub></td>
+  </tr>
+</table>
+
+#### Your record, agents and control
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/16-your-record.jpg" alt="Your record" /><br/><sub>Your record</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/17-agent-runs.jpg" alt="Agent runs" /><br/><sub>Agent runs</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/18-flight-recorder-list.jpg" alt="Flight recorder" /><br/><sub>Flight recorder</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/19-flight-recorder-run.jpg" alt="One run, step by step" /><br/><sub>One run, step by step</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/23-costs.jpg" alt="Costs" /><br/><sub>Costs</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/24-evals.jpg" alt="Evals" /><br/><sub>Evals</sub></td>
+  </tr>
+</table>
+
+#### Hiring
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/20-hiring-roles.jpg" alt="Roles" /><br/><sub>Roles</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/21-hiring-answers.jpg" alt="Answers" /><br/><sub>Answers</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/22-hiring-team.jpg" alt="Team" /><br/><sub>Team</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+#### Settings and trust
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/all/26-settings.jpg" alt="Settings" /><br/><sub>Settings</sub></td>
+    <td width="50%"><img src="docs/assets/screens/all/25-trust.jpg" alt="Trust" /><br/><sub>Trust</sub></td>
+  </tr>
+</table>
+
+#### On a phone
+
+<p align="center">
+  <img src="docs/assets/screens/all/30-phone-today.jpg" alt="Today on a phone" width="30%" />
+  &nbsp;&nbsp;
+  <img src="docs/assets/screens/all/30-phone-match.jpg" alt="A match on a phone" width="30%" />
+</p>
+
+</details>
 
 ## Why people can trust it
 
