@@ -481,7 +481,7 @@ def pdf(conn: Connection, user_id: UUID, packet_id: UUID) -> bytes:
     approved edits of the packet's tailored resume applied, else the base resume. Raises tailor.UnsupportedCharacters
     for a character the PDF cannot draw; nothing is stored."""
     view = get(conn, user_id, packet_id)
-    if view.status != "ready":
+    if view.status not in ("ready", "approved"):  # approving releases the kit, so the approved packet downloads too
         raise ApiError(409, "conflict", "This packet is not ready.", {"state": "not_ready"})
     doc = (
         tailor.export_doc(conn, user_id, view.tailored_resume_id)
