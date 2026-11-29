@@ -7,6 +7,7 @@ import { type ChartTone, toneColor } from "@/components/charts/tones";
 import { ChevronDownIcon } from "@/components/icons/icons";
 import { Count } from "@/components/ui/Viewer";
 import { COUNTRIES } from "./countries";
+import { typedQuery } from "./SearchForm";
 import { type Ats, type CompanyCount, parseSearch, type SearchParams, searchHref, type SourceCount, sourceLabel } from "./jobs";
 import styles from "./jobs.module.css";
 
@@ -56,7 +57,9 @@ export function Filters({
             className={styles.sel}
             value={params.country ?? ""}
             aria-describedby="job-country-note"
-            onChange={(event) => router.push(searchHref(params, { country: parseSearch({ country: event.target.value }).country }))}
+            onChange={(event) =>
+              router.push(searchHref(params, { country: parseSearch({ country: event.target.value }).country, q: typedQuery() ?? params.q }))
+            }
           >
             <option value="">Any country</option>
             {COUNTRIES.map((country) => (

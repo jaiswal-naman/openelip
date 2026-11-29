@@ -166,6 +166,15 @@ describe("the search bar and the filters", () => {
     expect(push).toHaveBeenLastCalledWith("/jobs?country=IN");
   });
 
+  it("keeps words typed but not yet searched when a country is chosen", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<JobsView params={NO_SEARCH} />, { "GET /v1/jobs": jobsFrom(rows(1)), "GET /v1/stats": stats });
+    await screen.findByRole("heading", { name: "Role 1" });
+    await user.type(screen.getByRole("searchbox", { name: "Search open jobs" }), "engineer");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Country" }), "IN");
+    expect(push).toHaveBeenLastCalledWith("/jobs?q=engineer&country=IN");
+  });
+
   it("submits with the Enter key from the keyword box", async () => {
     const user = userEvent.setup();
     renderWithApi(<JobsView params={NO_SEARCH} />, { "GET /v1/jobs": jobsFrom([]), "GET /v1/stats": stats });
