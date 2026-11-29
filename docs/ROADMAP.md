@@ -39,6 +39,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Campaigns under the Guardian** - Durable done-for-you campaigns run by the agent crew, gated by autonomy settings, two keys, an undo window, and budget and scam pauses
 - [ ] **Phase 8: Mission control and wind tunnel** - Live agent status, cost meter, simulated market with five-of-five scenarios, scoreboard, measured README (partly built; see Progress)
 - [ ] **Phase 9: Twin, agent network and release** - Cited Twin answers inside consent scopes, MCP server, decision audit log, full app, ten-minute demo (partly built; see Progress)
+- [x] **Interface redesign (R, INSERTED 2026-11-29)** - The whole web app rebuilt in the owner's approved design, light and dark, with the backend additions it needed (built on branch `redesign/integration`)
 
 ## Phase Details
 
@@ -183,6 +184,19 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: TBD
 **UI hint**: yes
 
+### Interface redesign (R, inserted 2026-11-29)
+**Goal**: Every existing screen looks and works as in the owner's approved design (`design/openelip-handoff/`), in light and a black-and-silver dark, on desktop and phone, wired to the existing data and actions, with no invented product behaviour
+**Mode:** inserted
+**Depends on**: the screens of Phases 1 to 8 as they existed
+**Requirements**: no new requirement; it reworks how UI-01, UI-02 and UI-03 are met (REQUIREMENTS.md, Web App)
+**Sources**: `design/IMPLEMENTATION_BRIEF.md`, `design/REDESIGN_PLAN.md` (screen-to-route map and backend gaps), `design/DECISIONS.md` (the owner's eight decisions, which override the design)
+**What was built**:
+  1. The foundation: `tokens.css` rewritten (light, and both dark blocks kept identical by a test), Instrument Sans through `next/font` with a NOTICE entry, the drifting background with grain, the frosted window and main panel, the sidebar groups with the dark-mode switch and model-key cell, the phone header and four-item bottom tab bar, the shared kit in `components/ui` and the charts in `components/charts` (FRONTEND_UI.md section 5)
+  2. Every screen of the design rebuilt on its route, each long page split into URL-addressed tabs or sections (FRONTEND_UI.md section 3), and the ⌘K command bar
+  3. Backend additions the screens needed: `GET /v1/decisions/counts`; `undismiss` feedback (revision `r1_feedback_undismiss`); the jobs `source` filter with `meta.sources`; typed interview prep (`InterviewPrep`); `waiting_for_approval` on runs; `GET /v1/control/evals/suites/{suite}/history`; structured provider `terms` on the public subprocessors list; local-mode deletion confirmed by typing DELETE; a description per task on the subprocessors list (`task_purposes`); official company logos fetched, checked and re-encoded by the worker and served at `GET /v1/logos/{sha256}` (revision `r2_company_logos`)
+**Still open** (each a `TODO(backend)` in `web/src`, listed in FRONTEND_UI.md section 3.0a): Home's screened-out donut still pages the ledger instead of reading the counts endpoint; Undo on a decided fact; Undo after approving a packet; one stable record number shared by the record page and chat citations; cost split by model. Not measured: whether every desktop screen fits the 900 to 1050 px height target, and the paint cost of the blur and grain on phones (REDESIGN_PLAN risks). The browser specs were updated, and every browser job of `e2e.yml` passed on pull request #18 (TESTING.md).
+**UI hint**: yes
+
 ## Coverage
 
 | Phase | Requirements | Count |
@@ -198,7 +212,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 | 8. Mission control and wind tunnel | GRD-05, GRD-06, EVL-03, EVL-04, EVL-05, DOC-01 | 6 |
 | 9. Twin, agent network and release | TWN-01 to TWN-04, NET-01 to NET-03, TRU-03, UI-01, UI-02, DOC-02 | 11 |
 
-Mapped: 88 of 88 v1 requirements (3 complete, 85 across Phases 1 to 9). No orphans, no duplicates.
+Mapped: 88 of 88 v1 requirements (3 complete, 85 across Phases 1 to 9). No orphans, no duplicates. The interface redesign (R) maps no requirement of its own.
 
 ## Progress
 
