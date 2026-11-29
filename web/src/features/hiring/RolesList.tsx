@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { DataTable } from "@/components/ui/DataTable";
 import { Panel } from "@/components/ui/Panel";
@@ -21,13 +21,18 @@ import styles from "./desk.module.css";
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const target = (role: RoleListItem) => (role.status === "draft" ? `/hire/roles/${role.id}` : `/hire/shortlist/${role.id}`);
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const noSubscription = () => () => {};
 
 /** /hire/roles: the organization's roles and what is owed, or, with no organization, invitations and the create form. */
 export function RolesList() {
   const { membership, invitations, isLoading } = useMembership();
   // Held here, so the "Created" row stays after the new membership arrives with the person's details.
   const [created, setCreated] = useState<CreatedOrganization | null>(null);
-  const [timezone, setTimezone] = useState(browserZone);
+  // The server cannot know the browser's zone, so it renders UTC and the browser its own zone after hydration (without this
+  // the two first renders disagree: React #418). A zone the person picks wins over the detected one.
+  const detected = useSyncExternalStore(noSubscription, browserZone, () => "UTC");
+  const [chosen, setTimezone] = useState<string | null>(null);
+  const timezone = chosen ?? detected;
 
   if (isLoading) {
     return (
