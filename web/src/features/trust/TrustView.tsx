@@ -111,25 +111,28 @@ const names = (items: Subprocessor[]) => (items.length === 0 ? "None" : items.ma
  */
 function ServicesTable({ items }: { items: Subprocessor[] }) {
   return (
-    <table className="sr-only">
-      <caption>Providers and sub-processors this server sends data to</caption>
-      <thead>
-        <tr>
-          <th scope="col">Service</th>
-          <th scope="col">Kind</th>
-          <th scope="col">What it is sent</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item) => (
-          <tr key={serviceKey(item)}>
-            <th scope="row">{item.name}</th>
-            <td>{kindLabel(item.kind)}</td>
-            <td>{item.receives}</td>
+    // The box is hidden, not the table: a table ignores the width sr-only sets and would widen the page.
+    <div className="sr-only">
+      <table>
+        <caption>Providers and sub-processors this server sends data to</caption>
+        <thead>
+          <tr>
+            <th scope="col">Service</th>
+            <th scope="col">Kind</th>
+            <th scope="col">What it is sent</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={serviceKey(item)}>
+              <th scope="row">{item.name}</th>
+              <td>{kindLabel(item.kind)}</td>
+              <td>{item.receives}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
