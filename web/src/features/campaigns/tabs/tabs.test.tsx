@@ -136,7 +136,7 @@ describe("Dossier tab", () => {
       name: /Cited claims per topic: Product 1, Values 2/,
     });
     await user.click(
-      within(topics).getByRole("button", { name: "Values, 2 claims" }),
+      within(topics).getByRole("button", { name: /^Values\s*2\s*claims$/ }),
     );
     const cards = screen.getByRole("list", { name: "Dossier claims" });
     expect(within(cards).getAllByRole("listitem")).toHaveLength(2);

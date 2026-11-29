@@ -42,7 +42,8 @@ test("sign in with an emailed code, search, see a model cost, sign out", async (
   await page.goto("/jobs");
   await page.getByRole("searchbox", { name: "Search open jobs" }).fill("engineer");
   await page.getByLabel("Country").selectOption("IN");
-  await page.getByRole("button", { name: "Search" }).click();
+  // exact: the sidebar's command bar button is named "Search ⌘K"
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=engineer/);
   await expect(page).toHaveURL(/country=IN/);
   const results = page.getByRole("region", { name: "Results" });

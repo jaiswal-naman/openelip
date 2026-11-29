@@ -150,7 +150,6 @@ export function DossierTab({ dossier, company, logoUrl }: { dossier: CampaignDet
                     className={styles.topic}
                     data-all={name === "all" || undefined}
                     aria-pressed={topic === name}
-                    aria-label={`${name === "all" ? "All" : topicLabel(name)}, ${count} ${count === 1 ? "claim" : "claims"}`}
                     onClick={() => {
                       setTopic(name);
                       setShown(DOSSIER_PAGE);
@@ -159,6 +158,8 @@ export function DossierTab({ dossier, company, logoUrl }: { dossier: CampaignDet
                     <span className={styles.topicName}>
                       {name === "all" ? "All" : topicLabel(name)}
                       <span className={styles.count}>{count}</span>
+                      {/* named by what it shows plus the word, never other words (WCAG 2.5.3) */}
+                      <span className="sr-only">{count === 1 ? " claim" : " claims"}</span>
                     </span>
                     <span className={styles.bar} aria-hidden="true">
                       {Array.from({ length: BAR_CELLS }, (_, index) => (

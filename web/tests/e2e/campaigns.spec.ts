@@ -94,7 +94,7 @@ test.describe("the campaign demo", () => {
       await expect(chip).toBeVisible();
       await expect(chip).toHaveAttribute("href", /^https:\/\/apply\.initech-demo\.invalid\//);
       await expect(page.getByText(PRODUCT_QUOTE).first()).toBeVisible();
-      await expect(page.getByText(/fetched/).first()).toBeVisible();
+      await expect(page.getByText(/Fetched/).first()).toBeVisible(); // the source footer; each claim's own time is under its Quote
       await expectNoViolationsInBothThemes(page);
     });
 

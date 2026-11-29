@@ -28,7 +28,8 @@ test("search in plain English, see where each result came from, load more, and o
   const before = await modeNow();
   await page.goto("/jobs");
   await page.getByRole("searchbox", { name: "Search open jobs" }).fill(QUERY);
-  await page.getByRole("button", { name: "Search" }).click();
+  // exact: the sidebar's command bar button is named "Search ⌘K"
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(SEARCH_ADDRESS);
 
   const results = page.getByRole("region", { name: "Results" });
