@@ -205,7 +205,7 @@ The module is the OVERVIEW.md module that owns the table and is its only writer.
 | platform | `llm_calls` | append-only |
 | trust | `consents`, `audit_log` | append-only |
 | trust | `data_requests` | mutable |
-| ingest | `job_sources`, `jobs`, `skills` | mutable (`jobs` text is versioned, section 4.2) |
+| ingest | `job_sources`, `jobs`, `skills`, `company_logos` | mutable (`jobs` text is versioned, section 4.2; `company_logos` is rewritten on each visit, section 3.5) |
 | ingest | `fetch_runs`, `job_requirements` | append-only |
 | profile | `documents` | mutable |
 | profile | `profile_events` | append-only |
@@ -3300,6 +3300,7 @@ Today `db.apply_schema()` runs `db/schema.sql` (`CREATE ... IF NOT EXISTS`) on e
 | 3 | `0003_everything_else` | Sections 3.3, 3.4, the rest of 3.5 (`skills`, `job_requirements`), 3.6 to 3.14, 4, 5 and 7, in that order. |
 | 4 | `0004_langgraph` (built as `p7_0702_langgraph`) | Section 3.15 as `app_owner` on an autocommit connection: creates schema `langgraph` and its grants, calls `PostgresSaver.setup()`, then creates the deletion function and triggers. A library upgrade that adds migrations gets its own revision that calls `setup()` again. |
 | 5 | Code change | Remove the `apply_schema()` call; `alembic upgrade head` runs as `app_owner` before the app starts. Ingest writes `work_arrangements`, `employment_type` and `employment_type_raw` instead of `is_remote` and `employment_type` (ARCHITECTURE.md owns that change). |
+| Later | Revisions after the baseline | Each is described where its tables are: the phase revisions `p*` in their sections, `e1_embedding_models` (amendment at the start of section 6), and the two of the interface redesign (2026-11-29), `r1_feedback_undismiss` (3.6 amendment, `feedback_kind` gains `undismiss`) and `r2_company_logos` (3.5 amendment, `job_sources.company_domain` and `company_logos`). The chain is `e1_embedding_models` → `r1_feedback_undismiss` → `r2_company_logos` (head). |
 
 Conversion choices: `is_remote = true` becomes `{remote}`, `false` becomes `{onsite,hybrid}` (the ingest code sets false only for postings it knows are not remote), and NULL becomes `{}` (not stated). The old free-text `employment_type` is kept as `employment_type_raw` and mapped to the enum where it plainly matches. `materially_changed_at` starts at `first_seen_at`. Existing embeddings are labelled with the model name from configuration. Closed rows without `closed_at` get `last_verified_at`.
 

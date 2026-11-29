@@ -655,7 +655,7 @@ stateDiagram-v2
 Every time above is an assumption to tune after measuring.
 
 - Batch scoring is off by default (owner decision G9, default applied). If the instance operator enables it, only de-identified text is sent and `/trust` says so. Anthropic's Message Batches mostly finish within an hour, expire after 24 hours and cost half ([batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing), checked 2026-11-22); the worker submits at 03:00 and at 05:00 cancels the rest and finishes in real time.
-- Other periodic jobs: index fetch slots (6 hours), queue reaper (1 minute), answer-clock and ask-expiry sweep (15 minutes), outbox reconcile (1 minute), `purge_expired` and queue pruning (daily).
+- Other periodic jobs: index fetch slots (6 hours), the company-logo sweep `ingest.logo_sweep` (1 hour, assumption; 7.6), queue reaper (1 minute), answer-clock and ask-expiry sweep (15 minutes), outbox reconcile (1 minute), `purge_expired` and queue pruning (daily).
 
 ### 5.4 Idempotency keys
 
@@ -663,6 +663,7 @@ Every time above is an assumption to tune after measuring.
 |---|---|---|
 | Source fetch | `ingest.fetch:{source_id}:{slot}` | No second job |
 | Extraction and embedding | `ingest.extract:{job_id}:{content_version}`, `ingest.embed:{job_id}:{content_version}` | No second model call or embedding |
+| Company logo | `ingest.logo:{domain}:{slot}` (one per domain per hourly sweep slot) | No second visit to the company's site in that slot |
 | Nightly plan and run | `match.plan:{zone}:{local_date}`; `match.nightly:{user_id}:{local_date}` and `match_runs_one_nightly` | No second run |
 | Brief | `briefs_one_per_day`; outbox `dedupe_key` `brief:{brief_id}` | No second brief or email |
 | Campaign thread | `campaign.resume:{campaign_id}:{cause_id}`, `campaign.wake:{campaign_id}:{due_at}`; `campaign_steps_once` on `(campaign_id, step_key)`; stage writes under `lock_version` | One resume per cause; a re-run node finds its step done |
