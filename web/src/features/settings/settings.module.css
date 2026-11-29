@@ -316,6 +316,8 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+  /* The label around it takes the click and checks it; the invisible input must not sit over the words */
+  pointer-events: none;
 }
 
 .option:hover {
