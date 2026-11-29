@@ -96,6 +96,7 @@ export function TrustView() {
           </div>
         </div>
         {items.length > 0 && <Services items={items} />}
+        {items.length > 0 && <ServicesTable items={items} />}
       </div>
     </>
   );
@@ -104,6 +105,34 @@ export function TrustView() {
 const names = (items: Subprocessor[]) => (items.length === 0 ? "None" : items.map((item) => item.name).join(", "));
 
 /** One tab per service (design .ptabs), with its purpose, what it is sent and the provider's terms. */
+/**
+ * Every service in one table for screen readers: the diagram draws them all and the tabs show one at a time, so this keeps
+ * the whole list, with what each is sent, in one place a screen reader can read row by row. Hidden on screen.
+ */
+function ServicesTable({ items }: { items: Subprocessor[] }) {
+  return (
+    <table className="sr-only">
+      <caption>Providers and sub-processors this server sends data to</caption>
+      <thead>
+        <tr>
+          <th scope="col">Service</th>
+          <th scope="col">Kind</th>
+          <th scope="col">What it is sent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item) => (
+          <tr key={serviceKey(item)}>
+            <th scope="row">{item.name}</th>
+            <td>{kindLabel(item.kind)}</td>
+            <td>{item.receives}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Services({ items }: { items: Subprocessor[] }) {
   const [chosen, setChosen] = useState(serviceKey(items[0]));
   const current = items.find((item) => serviceKey(item) === chosen) ?? items[0];

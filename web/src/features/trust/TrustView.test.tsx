@@ -55,6 +55,13 @@ describe("the trust page", () => {
     expect(screen.getByText("Needs Example Model Provider's approval.")).toBeInTheDocument();
   });
 
+  it("lists every service in one table for screen readers", async () => {
+    renderWithApi(<TrustView />, { "GET /v1/privacy/subprocessors": list([PROVIDER, EMAIL]) });
+    const table = await screen.findByRole("table", { name: "Providers and sub-processors this server sends data to" });
+    expect(within(table).getByRole("rowheader", { name: "Example Model Provider" })).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: "mail.example.test" })).toBeInTheDocument();
+  });
+
   it("states what deletion cannot reach and links to deleting the account", async () => {
     renderWithApi(<TrustView />, { "GET /v1/privacy/subprocessors": list([PROVIDER, EMAIL]) });
     expect(await screen.findByText(STATEMENT)).toBeInTheDocument();
