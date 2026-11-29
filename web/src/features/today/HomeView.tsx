@@ -48,6 +48,11 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
   // ledger (up to 1,000 rows), which is what the Why not view reads too.
   const groups = held.data !== undefined && day.data ? groupWhyNot(held.data, day.data.run) : [];
   const screenedOut = groups.reduce((sum, group) => sum + group.total, 0);
+  // Jobs your rules removed before any model looked are thousands; in the ring they would hide the reasons the AI check gave,
+  // so the ring draws only the checked reasons and the rules' count is its own legend line.
+  const byRules = groups.find((group) => group.reason === "hard_constraint")?.total ?? 0;
+  const checked = groups.filter((group) => group.reason !== "hard_constraint");
+  const heldAfterCheck = screenedOut - byRules;
   const approvals = (pending.data ?? []).filter((approval) => approval.status === "pending");
   const queue = matchDecisions(brief.data?.decisions ?? []).length; // match and record decisions, reviewed on the Decisions view
   // An employer's introduction ask waits for the person too; its card, with the consent sheet, is on the Decisions view.
@@ -110,7 +115,7 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
 
         <Panel
           title="Screened out"
-          sub={held.data === undefined ? "Each with a reason" : `${screenedOut} ${screenedOut === 1 ? "role" : "roles"}, each with a reason`}
+          sub={held.data === undefined ? "Each with a reason" : `${screenedOut.toLocaleString("en-US")} ${screenedOut === 1 ? "role" : "roles"}, each with a reason`}
           action={{ href: dated("why-not"), label: "Why not" }}
           delay={120}
           className={styles.screened}
@@ -126,12 +131,12 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
           ) : (
             <div className={styles.donut}>
               <Donut
-                caption="screened out"
-                label={`${screenedOut} roles screened out`}
-                slices={groups.map((group, index) => ({ label: MATCH_REASON_LABELS[group.reason], value: group.total, tone: reasonTone(group.reason, index) }))}
+                caption="after AI check"
+                label={`${heldAfterCheck} roles held back after the AI check`}
+                slices={checked.map((group, index) => ({ label: MATCH_REASON_LABELS[group.reason], value: group.total, tone: reasonTone(group.reason, index) }))}
               />
               <ul className={styles.legend}>
-                {groups.map((group, index) => (
+                {checked.map((group, index) => (
                   <li key={group.reason}>
                     <Link href={dated("why-not")} className={styles.reason}>
                       <i aria-hidden="true" style={{ background: toneColor(reasonTone(group.reason, index)) }} />
@@ -140,6 +145,15 @@ export function HomeView({ date, intro }: { date: string | null; intro?: ReactNo
                     </Link>
                   </li>
                 ))}
+                {byRules > 0 && (
+                  <li className={styles.byRules}>
+                    <Link href={dated("why-not")} className={styles.reason}>
+                      <i aria-hidden="true" />
+                      <span>Removed by your rules first</span>
+                      <b>{byRules.toLocaleString("en-US")}</b>
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
           )}

@@ -54,11 +54,20 @@ describe("Home", () => {
   it("groups everything screened out by every reason that occurs, not a fixed four", async () => {
     renderWithApi(<HomeView date={null} />, routes());
     const panel = await screen.findByRole("region", { name: "Screened out" });
-    const donut = await within(panel).findByRole("img", { name: /^4 roles screened out/ });
+    const donut = await within(panel).findByRole("img", { name: /^4 roles held back after the AI check/ });
     expect(donut.getAttribute("aria-label")).toContain("2 Weak fit");
     expect(donut.getAttribute("aria-label")).toContain("1 A required item is not met");
     expect(donut.getAttribute("aria-label")).toContain("1 Withheld: the posting tried to instruct the AI");
     expect(panel).toHaveTextContent("4 roles, each with a reason");
+  });
+
+  it("keeps what your rules removed out of the ring, as its own line, so thousands never hide the checked reasons", async () => {
+    renderWithApi(<HomeView date={null} />, routes({ "GET /v1/decisions": ok([...held, decisionView({ decision_id: "d5", outcome: "filtered", reason_codes: ["hard_constraint"], job: { ...decisionView().job, id: 5 } })]) }));
+    const panel = await screen.findByRole("region", { name: "Screened out" });
+    const donut = await within(panel).findByRole("img", { name: /^4 roles held back after the AI check/ });
+    expect(donut.getAttribute("aria-label")).not.toContain("Filtered by your constraints");
+    expect(within(panel).getByRole("link", { name: /Removed by your rules first\s*1$/ })).toBeInTheDocument();
+    expect(panel).toHaveTextContent("5 roles, each with a reason");
   });
 
   it("offers Review packet, never Approve, and opens the packet (DECISIONS 1)", async () => {

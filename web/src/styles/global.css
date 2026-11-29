@@ -205,6 +205,7 @@ hr {
 .shell {
   position: relative;
   min-height: 100dvh;
+  isolation: isolate;
 }
 
 @media (min-width: 64rem) {
@@ -234,6 +235,8 @@ hr {
     background-size: 128px 128px;
     opacity: var(--grain-window-opacity);
     mix-blend-mode: var(--grain-window-blend);
+  /* Its own layer: in Chrome, blended grain under a blurred glass skipped some tiles, leaving bright white patches */
+  transform: translateZ(0);
   }
 }
 
@@ -249,6 +252,7 @@ hr {
   border: 1px solid var(--sheet-line);
   border-radius: 24px;
   background: var(--sheet-bg);
+  isolation: isolate;
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
 }
@@ -263,6 +267,8 @@ hr {
   background-size: 128px 128px;
   opacity: calc(var(--grain-main-opacity) * 0.86);
   mix-blend-mode: var(--grain-main-blend);
+  /* Its own layer: in Chrome, blended grain under a blurred glass skipped some tiles, leaving bright white patches */
+  transform: translateZ(0);
 }
 
 .sheet > * {
