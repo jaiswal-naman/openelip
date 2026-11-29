@@ -1,0 +1,700 @@
+/*
+ * Settings (design 26-settings): the numbered section list on the left, one card on the right, a pager at the card's foot.
+ * Values from the screen's helmet <style>; colours from tokens.css only, so dark mode needs nothing extra here.
+ */
+
+.layout {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+/* ---- the section list (.snav / .sn) ---- */
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  background: var(--side-item);
+}
+
+.sn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 10px 10px 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.sn:hover {
+  background: var(--nav-hover);
+}
+
+.sn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.nn {
+  grid-row: span 2;
+  align-self: start;
+  padding-top: 2px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.sn b {
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sn small {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sn small[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.sn small[data-tone="off"] {
+  color: var(--redline);
+}
+
+.chev {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.sn[data-on] {
+  background: var(--seg-on);
+  box-shadow: var(--seg-on-shadow);
+}
+
+.sn[data-on] .chev {
+  color: var(--text);
+  opacity: 1;
+}
+
+.sn[data-danger] b {
+  color: var(--redline);
+}
+
+/* ---- the card (.pn.scard) ---- */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 392px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.card:focus {
+  outline: none;
+}
+
+.card[data-danger] {
+  border-color: color-mix(in srgb, var(--redline-mark) 28%, transparent);
+  background: color-mix(in srgb, var(--redline-mark) 5%, var(--surface));
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  animation: rise-in var(--dur-rise, 620ms) cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body {
+    animation: none;
+  }
+}
+
+.cardHead {
+  gap: 10px;
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+}
+
+.sh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.card[data-danger] .sh {
+  color: var(--redline);
+}
+
+.snum {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.tx {
+  max-width: 640px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.tx a {
+  border-bottom: 1.5px solid var(--accent-line);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tx a:hover {
+  color: var(--accent-hover);
+}
+
+.mut {
+  max-width: 640px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.err {
+  margin: 0;
+  color: var(--redline);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.g2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.glab {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lnk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lnk svg {
+  width: 13px;
+  height: 13px;
+}
+
+.lnk:hover {
+  color: var(--accent-hover);
+}
+
+.icon13,
+.icon15 {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon13 {
+  width: 13px;
+  height: 13px;
+}
+
+.icon15 {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---- choice pill (.sg / .so) ---- */
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--nav-icon);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* The label around it takes the click and checks it; the invisible input must not sit over the words */
+  pointer-events: none;
+}
+
+.option:hover {
+  color: var(--text);
+}
+
+.option[data-on] {
+  background: var(--seg-on);
+  color: var(--text);
+  box-shadow: var(--seg-on-shadow);
+}
+
+.option:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.choice:disabled .option {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* ---- switch (.sw) in its soft box (.swbox) ---- */
+.switchBox,
+.zip {
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.switchBox .hint {
+  margin-top: 8px;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 40px;
+  height: 24px;
+  margin: -12px 0 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--switch-off);
+  transition: background-color 180ms ease;
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(11 16 32 / 0.25);
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.switch[data-on] .track {
+  background: var(--chart-on);
+}
+
+.switch[data-on] .track::after {
+  background: var(--on-primary);
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + .track {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track::after {
+    transition: none;
+  }
+}
+
+/* ---- autonomy rows (.ar) ---- */
+.actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.ar:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.at {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.at b {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.at small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ar > .err,
+.ar > .saved {
+  flex-basis: 100%;
+}
+
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.undo .minutes {
+  width: 120px;
+}
+
+.undo > label {
+  flex: none;
+}
+
+.saved {
+  display: inline-flex;
+}
+
+.budget {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.budget b {
+  font-weight: 600;
+}
+
+.budget small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--accent-strong);
+}
+
+/* ---- export (.zip) ---- */
+.zip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.zipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- delete ---- */
+.danger,
+.dangerFill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.danger {
+  background: transparent;
+  color: var(--redline);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--redline) 45%, transparent);
+}
+
+.danger:hover {
+  background: #c7282b;
+  color: #fff;
+}
+
+.dangerFill {
+  background: #c7282b;
+  color: #fff;
+}
+
+.dangerFill:hover:not(:disabled) {
+  background: #a51d1f;
+}
+
+.dangerFill:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.danger:focus-visible,
+.dangerFill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--redline-mark) 8%, transparent);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.confirmTitle {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.removedBox summary {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.removed {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.codeInput {
+  max-width: 220px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+/* ---- the pager (.sfoot) ---- */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.body + .foot {
+  margin-top: 16px;
+}
+
+.foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nav-icon);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.foot button:hover {
+  background: var(--ghost);
+  color: var(--text);
+}
+
+.foot button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.pos {
+  margin-right: auto;
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ---- phone and narrow windows: the list becomes a row that scrolls sideways ---- */
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .sn {
+    flex: 0 0 200px;
+    scroll-snap-align: start;
+  }
+
+  .card {
+    min-height: 0;
+    padding: 16px;
+  }
+}

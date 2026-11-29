@@ -113,7 +113,8 @@ def test_the_ingest_tables_are_registered_by_the_ingest_module_as_holding_no_per
         table: (module, effect) for module, tables in privacy.registry().items() for table, effect in tables.items()
     }
     assert {table: by_table.get(table) for table in ingest_privacy.TABLES} == dict.fromkeys(
-        ("job_sources", "jobs", "fetch_runs", "skills", "job_requirements"), ("ingest", "no_personal_data")
+        ("job_sources", "jobs", "fetch_runs", "skills", "job_requirements", "company_logos"),
+        ("ingest", "no_personal_data"),
     )
     assert "ingest" not in privacy.exporters()  # nothing in them to export
 

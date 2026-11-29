@@ -11,10 +11,11 @@ through fetch_public(url), which reads one public web page:
 - the request is sent to an address that passed the check, never to the name: DNS is asked once per hop, so an answer
   that changes between the check and the connection (rebinding) is never used. The name stays in the Host header and in
   the TLS handshake, so the certificate is still checked against it;
-- at most 5 MB and 15 s, and only HTML, plain text and JSON are read; any other type gives the status alone. The 15 s is
-  a budget for the whole call: each wait is limited to what is left of it, the connect time is shared among the host's
-  addresses, and a body that drips in is cut when the budget is spent. A read that began just before the end can still
-  wait out its own limit, so a hostile server can hold a call for up to twice the budget and no longer.
+- at most 5 MB and 15 s, and only HTML, plain text and JSON are read; any other type gives the status alone. A caller
+  may ask for other types and a smaller cap (the logo fetch reads images, at most 512 KB); never a larger one. The
+  15 s is a budget for the whole call: each wait is limited to what is left of it, the connect time is shared among
+  the host's addresses, and a body that drips in is cut when the budget is spent. A read that began just before the
+  end can still wait out its own limit, so a hostile server can hold a call for up to twice the budget and no longer.
 
 It sends no credentials and keeps no state between calls. A refusal is UnsafeUrl and any other failure is FetchFailed,
 each with a short reason code. The log gets the reason code and never the URL, which a feed supplied.
@@ -115,19 +116,25 @@ def _url(text: str, base: httpx.URL | None = None) -> httpx.URL:
         raise UnsafeUrl("invalid_url") from error
 
 
-def _read(response: httpx.Response, url: httpx.URL, deadline: float) -> PublicResponse:
+@dataclass(frozen=True)
+class _Accept:
+    types: frozenset[str]
+    max_bytes: int
+
+
+def _read(response: httpx.Response, url: httpx.URL, deadline: float, accept: _Accept) -> PublicResponse:
     media_type = response.headers.get("content-type", "").split(";")[0].strip().lower() or None
     # A compressed body can inflate far past the cap in one step, so only a body sent as it is gets read (which also
     # means iter_bytes below decodes nothing). The request asks for no compression, and a server that sends one anyway
     # costs us the body, never the status.
     plain = response.headers.get("content-encoding", "identity").lower() == "identity"
     body = None
-    if media_type in ALLOWED_TYPES and plain:
+    if media_type in accept.types and plain:
         pieces = []
         size = 0
         for piece in response.iter_bytes():  # one socket read at a time, up to 64 KB
             size += len(piece)
-            if size > MAX_BYTES:
+            if size > accept.max_bytes:
                 raise FetchFailed("too_large")
             if time.monotonic() > deadline:  # a body that drips in never trips a single read's timeout
                 raise FetchFailed("timeout")
@@ -151,7 +158,9 @@ def _stream_to(
     )
 
 
-def _hop(client: httpx.Client, url: httpx.URL, addresses: list[str], deadline: float) -> PublicResponse | str:
+def _hop(
+    client: httpx.Client, url: httpx.URL, addresses: list[str], deadline: float, accept: _Accept
+) -> PublicResponse | str:
     """One request of the chain. The checked addresses are tried in turn, as the system does for a name, and the next
     one only when this one would not take the connection. Returns the answer, or the Location it redirects to."""
     failure: Exception | None = None
@@ -165,7 +174,7 @@ def _hop(client: httpx.Client, url: httpx.URL, addresses: list[str], deadline: f
         try:
             with _stream_to(client, url, address, timeout) as response:
                 if response.status_code not in REDIRECT_STATUSES or "location" not in response.headers:
-                    return _read(response, url, deadline)
+                    return _read(response, url, deadline, accept)
                 return response.headers["location"]
         except (httpx.ConnectError, httpx.ConnectTimeout) as error:
             failure = error
@@ -176,7 +185,7 @@ def _hop(client: httpx.Client, url: httpx.URL, addresses: list[str], deadline: f
     raise FetchFailed("timeout" if isinstance(failure, httpx.ConnectTimeout) else "network") from failure
 
 
-def _fetch(url: str, transport: httpx.BaseTransport | None) -> PublicResponse:
+def _fetch(url: str, transport: httpx.BaseTransport | None, accept: _Accept) -> PublicResponse:
     current = _url(url)
     deadline = time.monotonic() + TIMEOUT_S
     # trust_env=False: a proxy named in the environment would resolve the host itself, and the check below would say
@@ -189,17 +198,27 @@ def _fetch(url: str, transport: httpx.BaseTransport | None) -> PublicResponse:
         trust_env=False,
     ) as client:
         for _ in range(MAX_REDIRECTS + 1):
-            answer = _hop(client, current, _check_public(current), deadline)
+            answer = _hop(client, current, _check_public(current), deadline, accept)
             if isinstance(answer, PublicResponse):
                 return answer
             current = _url(answer, current)
     raise FetchFailed("too_many_redirects")
 
 
-def fetch_public(url: str, *, transport: httpx.BaseTransport | None = None) -> PublicResponse:
-    """GET `url` under the rules in the module docstring. `transport` exists so tests can pass httpx.MockTransport."""
+def fetch_public(
+    url: str,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    types: frozenset[str] = ALLOWED_TYPES,
+    max_bytes: int = MAX_BYTES,
+) -> PublicResponse:
+    """GET `url` under the rules in the module docstring. `transport` exists so tests can pass httpx.MockTransport.
+    `types` are the media types whose body is read (any other gives the status alone) and `max_bytes` the cap, which
+    may be lowered but never raised above MAX_BYTES."""
+    if max_bytes > MAX_BYTES or max_bytes < 1:
+        raise ValueError("max_bytes must be between 1 and MAX_BYTES")
     try:
-        return _fetch(url, transport)
+        return _fetch(url, transport, _Accept(types, max_bytes))
     except (UnsafeUrl, FetchFailed) as error:
         outcome = "refused" if isinstance(error, UnsafeUrl) else "failed"
         log.event("http.fetch_public", outcome=outcome, error_code=error.reason)

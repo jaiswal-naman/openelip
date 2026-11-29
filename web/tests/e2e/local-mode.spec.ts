@@ -53,6 +53,9 @@ test("opening the app signs the owner in with no sign-in page, opens on Today, t
   await page.waitForLoadState("networkidle"); // the page is hydrated: a name typed before that is wiped when React takes over
   await page.getByLabel("Organization name").fill("Halden Studio");
   await page.getByRole("button", { name: "Create organization" }).click();
+  // The panel says it is created and links on to the team (design 20-hiring-roles), instead of leaving the page.
+  await expect(page.getByRole("status").filter({ hasText: "Halden Studio" })).toContainText("Created");
+  await page.getByRole("link", { name: "Team", exact: true }).last().click();
   await expect(page).toHaveURL(/\/hire\/team$/);
 
   // Another browser with no session never sees a sign-in page either, and is not asked for the key again.

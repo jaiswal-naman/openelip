@@ -27,6 +27,15 @@ adapter = "anthropic"
 structured_output = "json_schema"
 retention_note = "Provider terms as read on 2026-11-22: real-time calls are not retained by default outside the Covered Models; batch requests are kept 29 days and are not eligible for zero data retention; structured-output schemas are cached up to 24 hours, so they never contain personal data; flagged content may be kept up to 2 years; no training without express permission."
 
+# The retention_note above as fields, for the public /trust page (GET /v1/privacy/subprocessors). The note stays the
+# wording people agree to; change both together. log_retention_days is how long real-time calls are kept by default
+# (0: not kept); zero_data_retention is default, on_approval or not_stated (these terms do not say).
+[providers.anthropic.terms]
+read_on = 2026-11-22
+trains_on_data = false        # "no training without express permission"
+log_retention_days = 0        # "real-time calls are not retained by default outside the Covered Models"
+zero_data_retention = "not_stated"
+
 # OpenAI, terms read from OpenAI's own pages on 2026-11-28 (the retention_note below; URLs in AI_SYSTEM 2.12).
 # Models: gpt-6-luna where Anthropic uses claude-haiku-5-5 and gpt-6.2-sol where it uses claude-sonnet-5-5; each pair
 # has the same price. Prices are the standard tier for prompts up to 272k tokens, as on the pricing page. That page
@@ -44,6 +53,12 @@ adapter = "openai_compatible"
 base_url = "https://api.openai.com/v1"
 structured_output = "json_schema"
 retention_note = "Provider terms as read on 2026-11-28: API data is not used for training unless you agree to it; abuse-monitoring logs, which may contain prompts and responses, are kept up to 30 days by default (longer when the law requires or to protect against harm); zero data retention needs OpenAI's approval."
+
+[providers.openai.terms]      # the retention_note above as fields, as for Anthropic
+read_on = 2026-11-28
+trains_on_data = false        # "API data is not used for training unless you agree to it"
+log_retention_days = 30       # abuse-monitoring logs, "up to 30 days by default"
+zero_data_retention = "on_approval"
 
 [providers.local]
 label = "Local model server"

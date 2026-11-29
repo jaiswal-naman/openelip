@@ -33,56 +33,59 @@ async function tabTo(page: Page, target: Locator) {
 test("shows the job's facts, where it came from, when it was verified open, and its requirements as Required and Preferred", async ({ page }) => {
   await page.goto(jobAddress("inv-quokka-requirements"));
   await expect(page.getByRole("heading", { level: 1, name: "Quokka Backend Software Engineer" })).toBeVisible();
-  await expect(page.getByText("Quillfeather Labs", { exact: true })).toBeVisible();
+  await expect(page.getByText("Quillfeather Labs", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("Pune, India", { exact: true })).toBeVisible();
-  await expect(page.getByText("Employment type: Full time")).toBeVisible();
-  await expect(page.getByText(/^Pay: USD.120,000 to USD.150,000 a year$/)).toBeVisible();
-  await expect(page.getByText("Source: Greenhouse")).toBeVisible();
-  await expect(page.getByText(/^Verified open/)).toBeVisible();
-  await expect(page.locator("time").first()).toHaveAttribute("datetime", /^2026-11-22T12:21:54/);
+  await expect(page.getByText(/^Open job · Verified open/)).toBeVisible();
 
-  await expect(page.getByRole("heading", { level: 2, name: "Requirements" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "Required (2)" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "Preferred (2)" })).toBeVisible();
+  const requirements = page.getByRole("region", { name: "Requirements", exact: true });
+  await expect(requirements).toContainText("Required (2) · Preferred (2)");
+  await expect(page.getByRole("img", { name: "2 required items, 2 preferred" })).toBeVisible();
   await expect(page.locator("mark")).toHaveCount(0); // nothing is highlighted until a requirement is chosen
 
   const link = page.getByRole("link", { name: /View posting for Quokka Backend Software Engineer/ });
   await expect(link).toHaveAttribute("href", /^https:\/\/jobs\.example\.test\//);
   await expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow");
   await expect(link).toHaveAttribute("target", "_blank");
+
+  await page.getByRole("tab", { name: /Facts/ }).click();
+  const facts = page.getByRole("tabpanel");
+  await expect(facts).toContainText("Employment typeFull time");
+  await expect(facts).toContainText(/PayUSD.120,000 to USD.150,000 a year/);
+  await expect(facts).toContainText("SourceGreenhouse");
+  await expect(facts.locator("time").first()).toHaveAttribute("datetime", /^2026-11-22T12:21:54/);
 });
 
-test("clicking a requirement marks its exact words, keeps the focus on the button, and survives a reload", async ({ page }) => {
+test("clicking a requirement opens the description with its exact words marked, and survives a reload", async ({ page }) => {
   await page.goto(jobAddress("inv-quokka-requirements"));
-  const button = page.getByRole("button", { name: /5 years of Python experience/ });
-  await button.click();
+  await page.getByRole("button", { name: /5 years of Python experience/ }).click();
 
+  await expect(page.getByRole("tab", { name: /Description/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("mark")).toHaveCount(1);
   await expect(page.locator("mark")).toHaveText("5 years of Python experience");
   await expect(page.locator("mark")).toBeInViewport();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(button).toBeFocused();
-  await expect(page.getByRole("region", { name: "Job description" }).getByRole("status")).toContainText("Job sentence highlighted.");
+  const description = page.getByRole("region", { name: "Job description" });
+  await expect(description).toBeFocused();
+  await expect(description.getByRole("status")).toContainText("Job sentence highlighted.");
   await expect(page).toHaveURL(/\/jobs\/\d+\?req=1$/);
 
   await page.reload();
   await expect(page.locator("mark")).toHaveText("5 years of Python experience");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
 
-  // Another requirement moves the mark; pressing the selected one again clears it and the address.
-  const other = page.getByRole("button", { name: /Knowing Go/ });
-  await other.click();
+  // Back to the cards, another requirement moves the mark; Clear the mark clears it and the address.
+  await page.getByRole("button", { name: "Back to requirements" }).click();
+  await page.getByRole("button", { name: /Knowing Go/ }).click();
   await expect(page.locator("mark")).toHaveText("Knowing Go");
   await expect(page).toHaveURL(/\?req=4$/);
-  await other.click();
+  await page.getByRole("button", { name: "Clear the mark" }).click();
   await expect(page.locator("mark")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/jobs\/\d+$/);
+  await expect(page).toHaveURL(/\/jobs\/\d+\?tab=desc$/);
 });
 
 test("marks the exact words after emoji, which are one character to the database and two to JavaScript", async ({ page }) => {
   await page.goto(jobAddress("inv-quokka-emoji"));
   await page.getByRole("button", { name: /3 years of Python/ }).click();
   await expect(page.locator("mark")).toHaveText("3 years of Python");
+  await page.getByRole("button", { name: "Back to requirements" }).click();
   await page.getByRole("button", { name: /Experience with Kubernetes/ }).click();
   await expect(page.locator("mark")).toHaveText("Experience with Kubernetes");
   await expect(page.locator("mark")).toHaveCount(1);
@@ -90,11 +93,12 @@ test("marks the exact words after emoji, which are one character to the database
 
 test("opening the page with ?req= highlights that requirement, and ignores a number that is none", async ({ page }) => {
   await page.goto(`${jobAddress("inv-quokka-requirements")}?req=3`);
+  await expect(page.getByRole("tab", { name: /Description/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("mark")).toHaveText("Familiarity with Kubernetes");
-  await expect(page.getByRole("button", { name: /Familiarity with Kubernetes/ })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto(`${jobAddress("inv-quokka-requirements")}?req=99`);
-  await expect(page.getByRole("heading", { level: 3, name: "Required (2)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Requirements/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Requirements", exact: true })).toContainText("Required (2) · Preferred (2)");
   await expect(page.locator("mark")).toHaveCount(0);
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(0);
 });
@@ -106,12 +110,7 @@ test("a requirement can be chosen with the keyboard alone", async ({ page }) => 
 
   await page.keyboard.press("Enter");
   await expect(page.locator("mark")).toHaveText("Familiarity with Kubernetes");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(button).toBeFocused();
-
-  await page.keyboard.press("Space");
-  await expect(page.locator("mark")).toHaveCount(0);
-  await expect(button).toBeFocused();
+  await expect(page.getByRole("region", { name: "Job description" })).toBeFocused();
 });
 
 test("a closed job shows Closed with the date and offers no link to the posting", async ({ page }) => {
@@ -128,8 +127,10 @@ test("a job nobody has read for requirements says so, and what it does not state
   await expect(page.getByText("Requirements have not been extracted for this version yet.")).toBeVisible();
   await expect(page.getByText("Location: unknown")).toBeVisible();
   await expect(page.getByText("Remote: not stated")).toBeVisible();
-  await expect(page.getByText("Employment type: Not stated in the posting")).toBeVisible();
-  await expect(page.getByText("Pay: Not stated in the posting")).toBeVisible();
+  await page.getByRole("tab", { name: /Facts/ }).click();
+  const facts = page.getByRole("tabpanel");
+  await expect(facts).toContainText("Employment typeNot stated in the posting");
+  await expect(facts).toContainText("PayNot stated in the posting");
 });
 
 test.describe("an address that is not a job this page may show", () => {

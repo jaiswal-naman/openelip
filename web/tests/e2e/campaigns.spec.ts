@@ -94,12 +94,13 @@ test.describe("the campaign demo", () => {
       await expect(chip).toBeVisible();
       await expect(chip).toHaveAttribute("href", /^https:\/\/apply\.initech-demo\.invalid\//);
       await expect(page.getByText(PRODUCT_QUOTE).first()).toBeVisible();
-      await expect(page.getByText(/fetched/).first()).toBeVisible();
+      await expect(page.getByText(/Fetched/).first()).toBeVisible(); // the source footer; each claim's own time is under its Quote
       await expectNoViolationsInBothThemes(page);
     });
 
     await test.step("the Packet tab: approve the packet, see the submit kit, and record Applied", async () => {
-      await page.getByRole("tab", { name: "Packet" }).click();
+      await page.getByRole("tab", { name: "Packet", exact: true }).click();
+      await page.getByRole("tab", { name: /You answer these/ }).click();
       await expect(page.getByText("You answer this").first()).toBeVisible();
       await expectNoViolationsInBothThemes(page);
       await page.getByRole("button", { name: "Approve packet" }).click();

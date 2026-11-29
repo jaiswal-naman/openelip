@@ -1,8 +1,10 @@
 """Account deletion (TRU-02; ARCHITECTURE 4.8). Two steps.
 
 request_deletion runs in the API. A fresh emailed code proves the person is at their own mailbox, so a stolen session
-alone cannot delete an account. In one transaction it opens the request, closes the account (status deleting: nobody can
-sign in, every selection skips it), revokes the sessions, cancels the person's pending email and queues the erase job.
+alone cannot delete an account. Local mode (one owner on their own computer, no sign-in and no mailbox: DECISIONS 4)
+has no code; the route has the owner type DELETE instead and passes no code, which only local mode may do. In one
+transaction it opens the request, closes the account (status deleting: nobody can sign in, every selection skips it),
+revokes the sessions, cancels the person's pending email and queues the erase job.
 
 erase runs in the worker as the only role allowed to call erase_user. The ledger line is written before the erasure
 commits, so a restore of an older backup can always be erased again; if the ledger cannot be written, nothing is
@@ -48,14 +50,19 @@ def _open_deletion(conn: Connection, user_id: UUID) -> UUID | None:
     return found
 
 
-def request_deletion(conn: Connection, user_id: UUID, code: str) -> Deletion | int:
+def request_deletion(conn: Connection, user_id: UUID, code: str | None) -> Deletion | int:
     """Close the person's account and queue its erasure, or say how many tries are left when the code was wrong.
 
     A wrong try is counted (auth._spend_code, the Phase 1 sign-in check, bound to the account's own address), so it is
     returned and not raised: the caller raises code_invalid once this transaction has committed, or the count would be
     rolled back and a stolen session could guess for ever. A person whose account is already closing gets the request
     that is closing it, so a repeat changes nothing.
+
+    `code` None is local mode's confirmation (the owner typed DELETE): no code is checked, and anywhere but local mode
+    it is refused here as well as in the route. Everything after the check is the same in both modes.
     """
+    if code is None and config.get().app_mode != "local":
+        raise ApiError(401, "code_invalid", "That code does not match or has expired.", {"attempts_remaining": 0})
     account = conn.execute(
         text("SELECT email, status FROM users WHERE id = :u FOR NO KEY UPDATE"), {"u": user_id}
     ).first()
@@ -65,9 +72,10 @@ def request_deletion(conn: Connection, user_id: UUID, code: str) -> Deletion | i
         again = _open_deletion(conn, user_id)
         if again is not None:
             return Deletion(again, 0)
-    tries_left = auth._spend_code(conn, auth.normalize_email(account.email), code)
-    if tries_left is not None:
-        return tries_left
+    if code is not None:
+        tries_left = auth._spend_code(conn, auth.normalize_email(account.email), code)
+        if tries_left is not None:
+            return tries_left
     request_id: UUID = conn.execute(
         text(
             """INSERT INTO data_requests (user_id, subject_user_id, kind, due_at)

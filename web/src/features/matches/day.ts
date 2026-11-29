@@ -9,3 +9,10 @@ export function dayLabel(isoDate: string, locale?: string): string {
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
+
+/** "Saturday, Nov 28": the eyebrow's day on the Matches and Why not views, formatted the same timezone-proof way. */
+export function longDayLabel(isoDate: string, locale?: string): string {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return new Intl.DateTimeFormat(locale, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(date);
+}

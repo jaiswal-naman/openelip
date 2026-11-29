@@ -1,98 +1,140 @@
 "use client";
 
 import Link from "next/link";
-import { Cell, Column, Row, Table, TableBody, TableHeader } from "react-aria-components";
-import { LinkButton } from "@/components/ui/LinkButton";
-import { EmptyState, ErrorState } from "@/components/ui/States";
-import { TitleBlock } from "@/components/ui/TitleBlock";
-import ledger from "@/components/ui/ledger.module.css";
+import { DataTable } from "@/components/ui/DataTable";
+import { Panel } from "@/components/ui/Panel";
+import { StatTile, StatTiles } from "@/components/ui/StatTile";
+import { ErrorState } from "@/components/ui/States";
 import { type OwedAnswer, useAnswer, useAnswerClock, useMembership } from "./api";
 import { AnswerClock } from "./AnswerClock";
 import { AnswerDialog } from "./AnswerDialog";
-import styles from "./hiring.module.css";
+import { DeskEmpty, NotSetUp } from "./DeskEmpty";
+import { HiringHead } from "./HiringHead";
+import { OrgName } from "./HiringShell";
+import styles from "./desk.module.css";
 
 /** /hire/answers: everything the organization owes, soonest due first, overdue first of all (HIR-06, FRONTEND_UI 3.16). */
 export function Answers() {
   const { membership, isLoading } = useMembership();
-  if (isLoading) return <p role="status" className="muted">Loading.</p>;
-  if (membership === null)
+  if (isLoading) {
     return (
-      <EmptyState action={<LinkButton href="/hire/roles">Set up your hiring desk</LinkButton>}>
-        Create your organization on the Roles page first.
-      </EmptyState>
+      <>
+        <HiringHead title="Answers" lead={<p>Loading your hiring desk.</p>} />
+        <div className={styles.skeleton} role="status" aria-label="Loading your hiring desk" />
+      </>
     );
-  return <AnswersOf orgId={membership.id} orgName={membership.name} />;
+  }
+  if (membership === null) {
+    return (
+      <>
+        <HiringHead title="Answers" lead={<p>Your hiring desk is not set up yet.</p>} />
+        <NotSetUp art="answers" />
+      </>
+    );
+  }
+  return <AnswersOf orgId={membership.id} orgName={membership.name} synthetic={membership.is_synthetic} />;
 }
 
-function AnswersOf({ orgId, orgName }: { orgId: string; orgName: string }) {
+function AnswersOf({ orgId, orgName, synthetic }: { orgId: string; orgName: string; synthetic: boolean }) {
   const clock = useAnswerClock(orgId);
   const answer = useAnswer(null, orgId);
-  if (clock.isError) return <ErrorState what="Could not load your answers." error={clock.error} onRetry={() => void clock.refetch()} />;
-  if (clock.data === undefined) return <p role="status" className="muted">Loading your answers.</p>;
+  const data = clock.data;
+  const record = data?.answered_last_30_days;
 
-  const { owed, timezone, answered_last_30_days: record, is_asking_paused: paused } = clock.data;
+  const head = (
+    <HiringHead
+      title="Answers"
+      lead={
+        <>
+          <OrgName name={orgName} synthetic={synthetic} />
+          <span>{record === undefined ? "The answers you owe candidates who said yes." : `Answered in the last 30 days: ${record.total}`}</span>
+        </>
+      }
+    />
+  );
+  if (clock.isError)
+    return (
+      <>
+        {head}
+        <ErrorState what="Could not load your answers." error={clock.error} onRetry={() => void clock.refetch()} />
+      </>
+    );
+  if (data === undefined)
+    return (
+      <>
+        {head}
+        <div className={styles.skeleton} role="status" aria-label="Loading your answers" />
+      </>
+    );
+
+  const { owed, timezone, is_asking_paused: paused } = data;
   const sorted = [...owed].sort((a, b) => Number(b.is_overdue) - Number(a.is_overdue) || a.answer_due_at.localeCompare(b.answer_due_at));
   const overdue = sorted.filter((item) => item.is_overdue).length;
-  const when = (iso: string | null) => (iso === null ? "" : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: timezone }));
+  const when = (iso: string | null) => (iso === null ? "-" : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: timezone }));
   const due = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
   const send = (item: OwedAnswer, verdict: "yes" | "no") => (reason: string) => answer.mutateAsync({ introductionId: item.introduction_id, answer: verdict, reason });
 
   return (
-    <div className={styles.page}>
-      <TitleBlock
-        title={sorted.length === 0 ? "You owe no answers." : `You owe ${sorted.length} ${sorted.length === 1 ? "answer" : "answers"}`}
-        lines={
-          <>
-            <p className={styles.company}>{orgName}</p>
-            <p className="t-small">Answered in the last 30 days: {record.total}</p>
-          </>
-        }
-        cells={[
-          { label: "Owed", value: sorted.length, tone: sorted.length > 0 ? "redline" : "muted" },
-          { label: "Overdue", value: overdue, tone: overdue > 0 ? "redline" : "muted" },
-          { label: "On time, 30 days", value: `${record.on_time} of ${record.total}`, tone: "muted" },
-          { label: "New asks", value: paused ? "Paused" : "Not paused", tone: paused ? "redline" : "ok" },
-        ]}
-      />
+    <>
+      {head}
+      <StatTiles label="Your answers in numbers">
+        <StatTile label="Owed" value={sorted.length} />
+        <StatTile label="Overdue" value={overdue} small={overdue > 0 ? <span className={styles.overdue}>Answer these first</span> : "None overdue"} />
+        <StatTile label="On time, 30 days" value={`${data.answered_last_30_days.on_time} of ${data.answered_last_30_days.total}`} />
+        <StatTile label="New asks" value={paused ? "Paused" : "On"} small={paused ? "Until overdue answers are given" : "Introductions can be asked"} />
+      </StatTiles>
+
       {sorted.length === 0 ? (
-        <EmptyState>Every introduction that was accepted has an answer.</EmptyState>
+        <DeskEmpty art="answers" title="You owe no answers.">
+          Every introduction that was accepted has an answer.
+        </DeskEmpty>
       ) : (
-        <Table aria-label="Answers owed" className={ledger.table}>
-          <TableHeader>
-            <Column isRowHeader>Candidate</Column>
-            <Column>Role</Column>
-            <Column>Accepted</Column>
-            <Column>Due</Column>
-            <Column>Clock</Column>
-            <Column>Answer</Column>
-          </TableHeader>
-          <TableBody>
-            {sorted.map((item) => (
-              <Row key={item.introduction_id} id={item.introduction_id} textValue={item.name ?? "Candidate"}>
-                <Cell className={styles.words}>{item.name ?? "Candidate"}</Cell>
-                <Cell data-label="Role">
-                  <Link href={`/hire/shortlist/${item.role.id}`}>{item.role.title}</Link>
-                </Cell>
-                <Cell data-label="Accepted">
-                  <span className="t-data">{when(item.responded_at)}</span>
-                </Cell>
-                <Cell data-label="Due">
-                  <span className="t-data">{due(item.answer_due_at)}</span>
-                </Cell>
-                <Cell data-label="Clock">
-                  <AnswerClock dueAt={item.answer_due_at} businessDaysLeft={item.business_days_left} isOverdue={item.is_overdue} timeZone={timezone} />
-                </Cell>
-                <Cell data-label="Answer">
-                  <span className={styles.row}>
-                    <AnswerDialog answer="yes" candidate={item.name ?? "Candidate"} onSubmit={send(item, "yes")} onStale={() => void clock.refetch()} />
-                    <AnswerDialog answer="no" candidate={item.name ?? "Candidate"} onSubmit={send(item, "no")} onStale={() => void clock.refetch()} />
-                  </span>
-                </Cell>
-              </Row>
-            ))}
-          </TableBody>
-        </Table>
+        <Panel
+          title={`You owe ${sorted.length} ${sorted.length === 1 ? "answer" : "answers"}`}
+          sub={`Overdue first, then soonest due. Times in ${timezone}.`}
+          delay={60}
+        >
+          <DataTable label="Answers owed" maxHeight="28rem">
+            <thead>
+              <tr>
+                <th scope="col">Candidate</th>
+                <th scope="col">Role</th>
+                <th scope="col">Accepted</th>
+                <th scope="col">Due</th>
+                <th scope="col">Clock</th>
+                <th scope="col">Answer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((item) => (
+                <tr key={item.introduction_id}>
+                  <td className={styles.cellTitle}>{item.name ?? "Candidate"}</td>
+                  <td>
+                    <Link href={`/hire/shortlist/${item.role.id}`} className={styles.cellTitle}>
+                      {item.role.title}
+                    </Link>
+                  </td>
+                  <td className={styles.nowrap}>
+                    <span className="t-data">{when(item.responded_at)}</span>
+                  </td>
+                  <td className={styles.nowrap}>
+                    <span className="t-data">{due(item.answer_due_at)}</span>
+                  </td>
+                  <td className={styles.nowrap}>
+                    <AnswerClock dueAt={item.answer_due_at} businessDaysLeft={item.business_days_left} isOverdue={item.is_overdue} timeZone={timezone} />
+                  </td>
+                  <td>
+                    <span className={styles.answerBtns}>
+                      <AnswerDialog answer="yes" candidate={item.name ?? "Candidate"} onSubmit={send(item, "yes")} onStale={() => void clock.refetch()} />
+                      <AnswerDialog answer="no" candidate={item.name ?? "Candidate"} onSubmit={send(item, "no")} onStale={() => void clock.refetch()} />
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </Panel>
       )}
-    </div>
+    </>
   );
 }

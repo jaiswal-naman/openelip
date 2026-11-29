@@ -1,0 +1,383 @@
+/*
+ * The Packet tab (screens 09 and 13): the packet on the left with its own sub-tabs, the approval, the submit kit and the
+ * packet at a glance on the right; when the Guardian blocked the release, a red-edged banner over the two columns. Tokens only.
+ */
+
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.main {
+  flex: 1.7 1 480px;
+}
+
+.side {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---- drafted answers (.qa / .ans) ---- */
+.qas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.qa:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.qaTitle {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.answer {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--text-2);
+  font-size: 0.84375rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+/* The item's number (.yn) */
+.num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* ---- what the person answers (.yqs / .yq) ---- */
+.yqs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-strong);
+}
+
+.yq .num {
+  margin: 0;
+}
+
+.yqTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* The plainer rows of the blocked layout's side panel */
+.yrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+
+.yrow:first-child {
+  border-top: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  line-height: 1.45;
+}
+
+/* ---- the approval panel (.appr): red edge while it waits, green once approved ---- */
+.approval {
+  border-color: color-mix(in srgb, var(--redline-mark) 24%, transparent);
+  background: linear-gradient(180deg, var(--surface-strong), color-mix(in srgb, var(--redline-soft) 100%, var(--surface)));
+}
+
+.approval[data-state="signed"] {
+  border-color: color-mix(in srgb, var(--ok-mark) 28%, transparent);
+  background: linear-gradient(180deg, var(--surface-strong), color-mix(in srgb, var(--ok-soft) 100%, var(--surface)));
+}
+
+.approval p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.84375rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- at a glance: the packet's mix (.mix / .mixl) ---- */
+.mix {
+  display: flex;
+  gap: 3px;
+}
+
+.mix i {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--chart-off);
+}
+
+.mix i[data-on] {
+  background: var(--chart-on);
+}
+
+.mixList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.mixList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mixList b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chart-off);
+}
+
+.dot[data-on] {
+  background: var(--chart-on-solid);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.check svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ok);
+}
+
+.check[data-bad] svg {
+  color: var(--redline);
+}
+
+/* ---- blocked (.blk): a red-edged banner across the tab ---- */
+.blocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--redline-mark) 22%, transparent);
+  border-radius: var(--r-panel);
+  background: var(--surface-strong);
+  box-shadow: inset 3px 0 0 var(--redline-mark);
+}
+
+.blockIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--redline-soft);
+  color: var(--redline);
+}
+
+.blockBody {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.blockBody h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.blockBody p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+.blockSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.blockLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 4px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* One drafted answer at a time (.qseg + .qa) */
+.single {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  padding-top: 4px;
+}
+
+.removed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.removed svg {
+  flex: none;
+  color: var(--redline);
+}
+
+.kitLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The empty tab: a centred panel with a soft round mark */
+.empty {
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px 44px;
+  text-align: center;
+}
+
+.emptyArt {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  color: var(--accent-strong);
+}
+
+.emptyArt svg {
+  width: 26px;
+  height: 26px;
+}
+
+.emptyTitle {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 47.99rem) {
+  .main,
+  .side {
+    flex-basis: 100%;
+  }
+
+  .yq {
+    flex-wrap: wrap;
+  }
+}

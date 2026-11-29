@@ -308,7 +308,7 @@ CREATE TYPE unverified_flag     AS ENUM ('location_not_stated', 'arrangement_not
                                          'salary_currency_differs', 'employment_type_not_stated',
                                          'seniority_not_stated');
 CREATE TYPE evidence_verdict    AS ENUM ('met', 'partly_met', 'not_met', 'no_evidence');
-CREATE TYPE feedback_kind       AS ENUM ('save', 'unsave', 'dismiss');
+CREATE TYPE feedback_kind       AS ENUM ('save', 'unsave', 'dismiss', 'undismiss');
 CREATE TYPE dismiss_reason      AS ENUM ('not_interested_role', 'not_interested_company', 'seniority_mismatch',
                                          'compensation', 'location', 'skills_mismatch', 'already_applied',
                                          'explanation_wrong', 'duplicate', 'job_closed', 'other');
@@ -730,6 +730,7 @@ CREATE TABLE job_sources (
   last_status          fetch_status,
   consecutive_failures integer      NOT NULL DEFAULT 0,
   created_at           timestamptz  NOT NULL DEFAULT now(),
+  company_domain       text,                            -- the company's own web domain, for its logo; NULL: unknown
   UNIQUE (ats, token),
   CHECK ((ats = 'direct') = (organization_id IS NOT NULL))
 );
@@ -840,6 +841,38 @@ CREATE TABLE job_requirements (
 );
 ```
 
+Amendment, revision `r2_company_logos` (2026-11-29; the redesign's company marks, owner decision 3): `job_sources.company_domain` and a table of logos. A logo is the company's own, fetched by the worker from the company's own site under ARCHITECTURE 7.6, decoded and re-encoded as a PNG by the server, stored once per domain and served from this origin (`GET /v1/logos/{sha256}`, API.md 2.4). Nothing in either is about a person.
+
+```sql
+-- The domain is set by an operator, or by the logo sweep from the hosts of the board's own apply links (never guessed
+-- from the company's name). A lower-case domain name: letters, digits and inner hyphens, at most 253 characters.
+ALTER TABLE job_sources ADD COLUMN company_domain text
+  CHECK (company_domain ~ '<domain pattern>' AND length(company_domain) <= 253);
+
+-- What the last visit to a domain found. Only status 'found' holds an image; the others say when to look again.
+CREATE TABLE company_logos (
+  domain        text        PRIMARY KEY,            -- the same pattern as job_sources.company_domain
+  status        text        NOT NULL CHECK (status IN ('found', 'not_found', 'failed')),
+  image         bytea       CHECK (octet_length(image) <= 262144),  -- a PNG this server encoded, never the bytes fetched
+  sha256        text        CHECK (sha256 ~ '^[0-9a-f]{64}$'),      -- names the image in its URL; indexed, not unique
+  width         smallint    CHECK (width BETWEEN 16 AND 128),
+  height        smallint    CHECK (height BETWEEN 16 AND 128),
+  source_url    text,                               -- where the image was read, on the company's site
+  error_code    text,                               -- why nothing was stored: a short code, never page text
+  fetched_at    timestamptz NOT NULL DEFAULT now(),
+  next_fetch_at timestamptz NOT NULL,               -- found +30 days, not_found +7, failed +1 (assumptions)
+  CHECK ((status = 'found') = (image IS NOT NULL)),
+  CHECK ((image IS NULL) = (sha256 IS NULL) AND (image IS NULL) = (width IS NULL)
+         AND (image IS NULL) = (height IS NULL) AND (image IS NULL) = (source_url IS NULL))
+);
+CREATE INDEX company_logos_due_idx ON company_logos (next_fetch_at);
+CREATE INDEX company_logos_sha256_idx ON company_logos (sha256) WHERE sha256 IS NOT NULL;
+GRANT SELECT ON company_logos TO app_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON company_logos TO app_worker;
+```
+
+A failed visit keeps a logo found before (it only moves `next_fetch_at`). Two domains may hold the same image (one company under two names), so `sha256` is not unique; serving reads any row with that hash. No row-level security: like the rest of the job index, the table is public company information, read by the API with or without a session.
+
 ### 3.6 match
 
 <!-- ddl: 40_match.sql -->
@@ -922,7 +955,7 @@ CREATE TABLE match_evidence (
 );
 CREATE INDEX match_evidence_decision_idx ON match_evidence (match_decision_id);
 
--- Save and dismiss (MAT-08). Append-only; current state is the latest row per job.
+-- Save, dismiss and undo a dismissal (MAT-08). Append-only; current state is the latest row per job.
 CREATE TABLE feedback_events (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id           uuid          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -937,6 +970,8 @@ CREATE TABLE feedback_events (
 );
 CREATE INDEX feedback_events_job_idx ON feedback_events (user_id, job_id, created_at DESC);
 ```
+
+Amendment, revision `r1_feedback_undismiss` (2026-11-29): `feedback_kind` gains `undismiss`, the redesign's Undo after Dismiss. It is one more row; the API accepts it only while the job's latest row is `dismiss`, and after it the job is neither dismissed nor saved (a save that the dismissal replaced is not brought back). A proposal the dismissal made stays waiting for the person. The downgrade rebuilds the type without the value and turns each `undismiss` row into `unsave`, which leaves the job in the same state.
 
 ### 3.7 brief: briefs and the outbox
 
@@ -3162,7 +3197,7 @@ Plan 09-01: `twin_scopes`, `twin_sessions` and `twin_messages` are registered by
 | Deleted by trigger, no foreign key (schema `langgraph`, owner module `guardian`) | `langgraph.checkpoints`, `langgraph.checkpoint_blobs`, `langgraph.checkpoint_writes`: thread `campaign:{id}` goes with its `campaigns` row, thread `twin:{id}` with its employer question row in `twin_messages` (section 3.15) |
 | Row kept, reference set to NULL | `audit_log.actor_user_id`, `llm_calls.user_id` (and `campaign_id`, `agent_run_id` as those rows go), `organizations.created_by`, `org_members.invited_by`, `roles.created_by`, `introductions.employer_answered_by`, `interest_signals.sent_by`, `twin_sessions.opened_by`, `sim_runs.candidate_user_id` (a synthetic account; registered `set_null` by `app.evals.privacy`), `data_requests.user_id` |
 | Kept, by design | `data_requests.subject_user_id`: the bare id, so that a database restored from a backup taken before the erasure can be erased again (section 11, issue 9) |
-| Holds no personal data | `job_sources`, `jobs`, `fetch_runs`, `skills`, `job_requirements`, `organizations`, `roles`, `role_requirements`, `model_registry`, `eval_runs`, `sim_scenarios`, `sim_results` (registered `no_personal_data`; `sim_runs` is `set_null` above), `langgraph.checkpoint_migrations` |
+| Holds no personal data | `job_sources`, `jobs`, `fetch_runs`, `skills`, `job_requirements`, `company_logos`, `organizations`, `roles`, `role_requirements`, `model_registry`, `eval_runs`, `sim_scenarios`, `sim_results` (registered `no_personal_data`; `sim_runs` is `set_null` above), `langgraph.checkpoint_migrations` |
 
 The deletion catalogue test (ARCHITECTURE.md 8.4) reads this registry and section 3.0: every table in schemas `public` and `langgraph` must appear in both, with its owner module. It also runs the orphan-thread check below and fails unless it returns 0, that is, unless every checkpoint `thread_id` has the form `campaign:{uuid}` or `twin:{uuid}` and names a campaign or employer question that still exists.
 

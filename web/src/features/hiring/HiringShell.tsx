@@ -1,45 +1,47 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Pill } from "@/components/ui/Pill";
+import { Tag } from "@/components/ui/Tag";
 import { useMembership } from "./api";
+import { HiringNav } from "./HiringHead";
 import { PauseBadge } from "./PauseBadge";
-import styles from "./hiring.module.css";
+import styles from "./desk.module.css";
 
-// A shortlist belongs to a role, so it keeps the Roles tab current.
-const LINKS = [
-  { href: "/hire/roles", label: "Roles", under: ["/hire/roles", "/hire/shortlist"] },
-  { href: "/hire/answers", label: "Answers", under: ["/hire/answers"] },
-  { href: "/hire/team", label: "Team", under: ["/hire/team"] },
-] as const;
+// The three designed pages draw their own head (HiringHead) in the narrow column; the others get a strip with the sub-nav.
+const DESIGNED = ["/hire/roles", "/hire/answers", "/hire/team"];
 
-/** The hiring desk's frame: the sections as tabs, the organization's plate (with the demo chip) and the org-wide pause badge. */
+/**
+ * The hiring desk's frame: the content column, the org-wide pause badge, and on the pages with no design of their own (a
+ * role's intake, a shortlist) a strip naming the organization (with the demo tag) beside the Roles / Answers / Team sub-nav.
+ */
 export function HiringShell({ children }: { children: ReactNode }) {
   const { membership } = useMembership();
   const pathname = usePathname();
+  const designed = DESIGNED.includes(pathname);
   return (
-    <div className={styles.frame}>
-      {membership && (
-        <>
-          <div className={styles.bar}>
-            <span className={styles.orgName}>
-              <span className={styles.words}>{membership.name}</span>
-              {membership.is_synthetic && <Pill tone="unk">Demo (invented)</Pill>}
-            </span>
-            <nav aria-label="Hiring desk" className={styles.nav}>
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href} aria-current={link.under.some((prefix) => pathname.startsWith(prefix)) ? "page" : undefined}>
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
+    <div className={`container page ${designed ? "narrow" : ""}`}>
+      {!designed && (
+        <div className={styles.strip}>
+          <div className={styles.stripOrg}>
+            <p className="t-eyebrow">Hiring{membership ? ` · ${membership.name}` : ""}</p>
+            {membership?.is_synthetic && <Tag>Demo (invented)</Tag>}
           </div>
-          <PauseBadge orgId={membership.id} />
-        </>
+          <HiringNav />
+        </div>
       )}
+      {membership && <PauseBadge orgId={membership.id} />}
       {children}
     </div>
+  );
+}
+
+/** The organization's name for a lead line, with the demo tag when its data is invented. */
+export function OrgName({ name, synthetic }: { name: string; synthetic: boolean }) {
+  return (
+    <>
+      <span className={styles.org}>{name}</span>
+      {synthetic && <Tag>Demo (invented)</Tag>}
+    </>
   );
 }

@@ -1,0 +1,485 @@
+/*
+ * The Applications page (design 08-applications-board): the page head, three stat tiles, the Board/List switch with Show
+ * closed, the stage columns (kanban) or the list table, and the recorded applications. Tokens only, plus the board's own
+ * stage-dot and card colours below, written for light and, twice, for dark (the media query and the attribute).
+ * Muted text uses --muted, not the design's #7a82a0, so small text keeps 4.5:1.
+ */
+
+.root {
+  --k-needs: #e5383b;
+  --k-res: #7b7bf8;
+  --k-app: #3d3df2;
+  --k-tlk: #4aa8e0;
+  --k-int: #9a6cf0;
+  --k-off: #12a05c;
+  --k-closed: #aab0c2;
+  --k-col: rgb(255 255 255 / 0.4);
+  --k-col-line: rgb(11 16 32 / 0.05);
+  --k-col-hot: rgb(255 255 255 / 0.72);
+  --k-card: #ffffff;
+  --k-card-line: rgb(11 16 32 / 0.07);
+  --k-card-hover-line: rgb(61 61 242 / 0.3);
+  --k-card-hover-shadow: 0 12px 22px -16px rgb(61 61 242 / 0.45);
+  --k-op: rgb(61 61 242 / 0.05);
+  --k-empty-line: rgb(11 16 32 / 0.09);
+  --k-hot: linear-gradient(180deg, #f0595b, #e5383b);
+  --k-tgl-on: #3d3df2;
+  --k-knob-on: #ffffff;
+  --k-tgl-bg: rgb(255 255 255 / 0.7);
+  --k-tgl-line: rgb(11 16 32 / 0.08);
+  --k-tgl-hover: rgb(61 61 242 / 0.35);
+
+}
+
+/* The design's .page.wide: a wider column and a tighter gap than a plain .container.page */
+:global(.container.page).root {
+  max-width: 1120px;
+  gap: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .root {
+    --k-needs: #f87171;
+    --k-res: #8a8a92;
+    --k-app: #b4b4bb;
+    --k-tlk: #d4d4d8;
+    --k-int: #f2f2f4;
+    --k-off: #34d399;
+    --k-closed: #55555c;
+    --k-col: rgb(255 255 255 / 0.03);
+    --k-col-line: rgb(255 255 255 / 0.07);
+    --k-col-hot: rgb(255 255 255 / 0.06);
+    --k-card: rgb(255 255 255 / 0.05);
+    --k-card-line: rgb(255 255 255 / 0.09);
+    --k-card-hover-line: rgb(255 255 255 / 0.28);
+    --k-card-hover-shadow: 0 12px 22px -16px rgb(0 0 0 / 0.9);
+    --k-op: rgb(255 255 255 / 0.06);
+    --k-empty-line: rgb(255 255 255 / 0.1);
+    --k-hot: linear-gradient(180deg, #fca5a5, #ef4444);
+    --k-tgl-on: #d9d9de;
+    --k-knob-on: #000000;
+    --k-tgl-bg: rgb(255 255 255 / 0.05);
+    --k-tgl-line: rgb(255 255 255 / 0.1);
+    --k-tgl-hover: rgb(255 255 255 / 0.3);
+  }
+}
+
+:global(:root[data-theme="dark"]) .root {
+  --k-needs: #f87171;
+  --k-res: #8a8a92;
+  --k-app: #b4b4bb;
+  --k-tlk: #d4d4d8;
+  --k-int: #f2f2f4;
+  --k-off: #34d399;
+  --k-closed: #55555c;
+  --k-col: rgb(255 255 255 / 0.03);
+  --k-col-line: rgb(255 255 255 / 0.07);
+  --k-col-hot: rgb(255 255 255 / 0.06);
+  --k-card: rgb(255 255 255 / 0.05);
+  --k-card-line: rgb(255 255 255 / 0.09);
+  --k-card-hover-line: rgb(255 255 255 / 0.28);
+  --k-card-hover-shadow: 0 12px 22px -16px rgb(0 0 0 / 0.9);
+  --k-op: rgb(255 255 255 / 0.06);
+  --k-empty-line: rgb(255 255 255 / 0.1);
+  --k-hot: linear-gradient(180deg, #fca5a5, #ef4444);
+  --k-tgl-on: #d9d9de;
+  --k-knob-on: #000000;
+  --k-tgl-bg: rgb(255 255 255 / 0.05);
+  --k-tgl-line: rgb(255 255 255 / 0.1);
+  --k-tgl-hover: rgb(255 255 255 / 0.3);
+}
+
+/* ---- page head ---- */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.headText {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+}
+
+.title {
+  margin: 6px 0 8px;
+}
+
+.lead {
+  max-width: 680px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-lede);
+  line-height: 1.5;
+}
+
+/* ---- stat tiles: the Needs you tile in red while something waits ---- */
+.alert dt,
+.alert dd:first-of-type {
+  color: var(--redline);
+}
+
+.hot {
+  max-width: none;
+  margin-top: 4px;
+}
+
+.hot.hot i[data-on] {
+  background: var(--k-hot);
+}
+
+/* ---- the bar over the board: heading, view switch, Show closed ---- */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.secTitle {
+  margin: 0 auto 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.bar svg {
+  width: 15px;
+  height: 15px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--k-tgl-line);
+  border-radius: var(--r-pill);
+  background: var(--k-tgl-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    border-color: var(--k-tgl-hover);
+  }
+}
+
+.switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  background: var(--switch-off);
+  transition: background-color 160ms ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(11 16 32 / 0.25);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.toggle[aria-pressed="true"] .switch {
+  background: var(--k-tgl-on);
+}
+
+.toggle[aria-pressed="true"] .switch::after {
+  background: var(--k-knob-on);
+  transform: translateX(12px);
+}
+
+/* ---- the kanban: a wide Needs you column, then one column per stage; it scrolls sideways on narrow screens ---- */
+.boardWrap {
+  margin: 0 -4px;
+  padding: 2px 4px 8px;
+  overflow-x: auto;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(330px, 2.6fr) repeat(var(--k-rest, 5), minmax(112px, 1fr));
+  gap: 10px;
+  min-width: 960px;
+}
+
+/* With the Closed column there are seven: Needs you narrows a little and Closed gets room for its cards */
+.board[data-wide] {
+  grid-template-columns: minmax(280px, 2.2fr) repeat(5, minmax(104px, 1fr)) minmax(170px, 1.5fr);
+  min-width: 1040px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--k-col-line);
+  border-radius: 18px;
+  background: var(--k-col);
+}
+
+.column[data-hot] {
+  background: var(--k-col-hot);
+}
+
+.colHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 4px 4px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.colHead em {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k-closed);
+}
+
+.dot[data-stage="needs_you"] { background: var(--k-needs); }
+.dot[data-stage="researching"] { background: var(--k-res); }
+.dot[data-stage="applied"] { background: var(--k-app); }
+.dot[data-stage="talking"] { background: var(--k-tlk); }
+.dot[data-stage="interview"] { background: var(--k-int); }
+.dot[data-stage="offer"] { background: var(--k-off); }
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px; /* a long column scrolls inside itself, so the page keeps to one screen */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.more {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 120px;
+  padding: 14px 8px;
+  border: 1.5px dashed var(--k-empty-line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* ---- one campaign card: the title is the link, stretched over the whole card ---- */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px 10px;
+  border: 1px solid var(--k-card-line);
+  border-radius: 14px;
+  background: var(--k-card);
+  color: var(--text);
+  transition:
+    border-color 160ms ease,
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 200ms ease;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--k-card-hover-line);
+    box-shadow: var(--k-card-hover-shadow);
+    transform: translateY(-1px);
+  }
+}
+
+.card:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cardTop b {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardTop > span:last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.tags > span {
+  padding: 3px 8px;
+  font-size: 0.71875rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardTitle a:focus-visible {
+  outline: none;
+}
+
+.cardTitle a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.op {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--k-op);
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+.op b {
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.71875rem;
+}
+
+.foot svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- the list view ---- */
+.boardSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.listPanel {
+  padding: 8px 18px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.co {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roleLink {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .roleLink:hover {
+    color: var(--accent-hover);
+  }
+}
+
+.note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}
+
+
+/* On a phone the list keeps its columns and scrolls sideways inside its panel */
+.listPanel table {
+  min-width: 760px;
+}

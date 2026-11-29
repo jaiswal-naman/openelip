@@ -24,6 +24,7 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
+from app.ingest import api as ingest
 from app.platform import db, events, log, outbox, queue
 from app.platform.errors import ApiError
 from app.platform.llm import attributed
@@ -752,14 +753,16 @@ def _finish_unsent(conn: Connection, action_id: int, status: str, code: str) -> 
 
 # ---- what the pages read -------------------------------------------------------------------------------------------
 
-_VIEW = """SELECT p.id AS approval_id, p.status::text AS status, p.requested_at, p.expires_at, p.decided_at, p.note,
+_VIEW = f"""SELECT p.id AS approval_id, p.status::text AS status, p.requested_at, p.expires_at, p.decided_at, p.note,
                   a.id AS action_id, a.campaign_id, a.action_type::text AS type, a.status::text AS action_status,
                   a.summary, a.payload, a.undo_until, a.outcome_code,
                   COALESCE((SELECT jsonb_agg(jsonb_build_object('check', c.check_kind, 'passed', c.passed,
                                                                 'reason_code', c.reason_code) ORDER BY c.check_kind)
                             FROM (SELECT DISTINCT ON (check_kind) check_kind, passed, reason_code FROM guardian_checks
-                                  WHERE agent_action_id = a.id ORDER BY check_kind, id DESC) c), '[]'::jsonb) AS checks
-           FROM approvals p JOIN agent_actions a ON a.id = p.agent_action_id"""
+                                  WHERE agent_action_id = a.id ORDER BY check_kind, id DESC) c), '[]'::jsonb) AS checks,
+                  cj.company_name, {ingest.logo_sha_sql("cj.source_id")} AS logo_sha
+           FROM approvals p JOIN agent_actions a ON a.id = p.agent_action_id
+           LEFT JOIN campaigns cc ON cc.id = a.campaign_id LEFT JOIN jobs cj ON cj.id = cc.job_id"""
 
 
 def _view(row: Any) -> dict[str, Any]:

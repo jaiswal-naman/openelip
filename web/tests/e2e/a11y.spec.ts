@@ -12,7 +12,7 @@ const ROUTES: { path: string; signedIn: boolean; ready: (page: Page) => Locator 
   { path: "/", signedIn: false, ready: (page) => page.getByRole("main") },
   { path: "/jobs", signedIn: false, ready: (page) => page.getByRole("region", { name: "Results" }) },
   { path: "/sign-in", signedIn: false, ready: (page) => page.getByRole("button", { name: "Send code" }) },
-  { path: "/trust", signedIn: false, ready: (page) => page.getByRole("table") },
+  { path: "/trust", signedIn: false, ready: (page) => page.getByRole("tablist", { name: "Services" }) },
   { path: "/control/costs", signedIn: true, ready: (page) => page.getByRole("heading", { name: "My model cost" }) },
 ];
 

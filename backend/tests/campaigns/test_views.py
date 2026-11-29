@@ -24,6 +24,7 @@ from tests.campaigns.factories import (
     make_step,
 )
 from tests.conftest import DATA_TABLES
+from tests.ingest.logo_factory import give_logo
 from tests.match.factories import make_job, make_user
 from tests.p5_factories import make_packet
 
@@ -133,6 +134,7 @@ def test_a_card_has_the_api_fields_and_the_closed_column_holds_the_fifty_newest_
         "id",
         "title",
         "company_name",
+        "company_logo_url",
         "from_introduction",
         "paused_at",
         "pause_reason",
@@ -143,6 +145,17 @@ def test_a_card_has_the_api_fields_and_the_closed_column_holds_the_fifty_newest_
     }
     assert card["title"] == "Site Reliability Engineer" and card["company_name"] == "Lumen Grid"
     assert card["from_introduction"] is False and card["pending_approvals"] == 0
+
+
+def test_a_card_and_the_detail_carry_the_companys_logo_once_one_is_stored(engine, clean):
+    ada = Person(engine)
+    campaign = ada.campaign()
+    assert cards_of(ada.read(api.board), "researching")[0]["company_logo_url"] is None
+    with engine.begin() as c:
+        job = c.execute(text("SELECT job_id FROM campaigns WHERE id = :c"), {"c": campaign}).scalar_one()
+        url = give_logo(c, job)
+    assert cards_of(ada.read(api.board), "researching")[0]["company_logo_url"] == url
+    assert ada.read(api.detail, campaign)["job"]["company_logo_url"] == url
 
 
 def test_a_person_with_no_campaigns_gets_empty_columns(engine, clean):
@@ -320,17 +333,17 @@ def full_campaign(engine, *, introduction=False):
         "waiting",
         output={"action_id": packet_action, "approval_id": str(packet_approval)},
     )
-    prep = {
+    prep = {  # as coach.to_output stores it: requirement ids, fact ids, dossier claim positions
         "questions": [
             {
                 "text": "Tell us about pipelines.",
-                "requirement_id": "r1",
-                "fact_ids": ["f1"],
+                "requirement_id": 41,
+                "fact_ids": ["6f1c2b9e-0d4a-4c1e-9b7a-2a3b4c5d6e7f"],
                 "gap": False,
                 "framing": "Use your Python work.",
             }
         ],
-        "ask_them": [],
+        "ask_them": [{"text": "How is the platform team split?", "claim_indexes": [0]}],
         "removed_by_reason": {"uncited": 1},
     }
     step(engine, campaign, "interview_prep", "coach", "pending", output=prep)
@@ -377,6 +390,29 @@ def test_the_detail_carries_steps_dossier_fit_packet_and_prep(engine, clean):
     assert abs((detail["server_time"] - datetime.now(timezone.utc)).total_seconds()) < 60
 
 
+def test_a_prep_step_without_questions_is_null_and_an_older_pack_reads_with_defaults(engine, clean):
+    ada, campaign, _ = full_campaign(engine)
+    with engine.begin() as c:  # a pack stored before every field existed, with a value of the wrong type
+        c.execute(
+            text(
+                """UPDATE campaign_steps SET output = CAST(:o AS jsonb)
+                   WHERE campaign_id = :c AND step_key = 'interview_prep'"""
+            ),
+            {"c": campaign, "o": '{"questions": [{"text": "Why us?", "requirement_id": "r1"}, {"gap": true}]}'},
+        )
+    assert ada.read(api.detail, campaign)["prep"] == {
+        "questions": [{"text": "Why us?", "requirement_id": None, "fact_ids": [], "gap": False, "framing": ""}],
+        "ask_them": [],
+        "removed_by_reason": {},
+    }
+    with engine.begin() as c:  # a failed step keeps only what it had: no questions, so no prep
+        c.execute(
+            text("UPDATE campaign_steps SET output = '{}' WHERE campaign_id = :c AND step_key = 'interview_prep'"),
+            {"c": campaign},
+        )
+    assert ada.read(api.detail, campaign)["prep"] is None
+
+
 def test_the_detail_shape_has_exactly_the_index_fields(engine, clean):
     ada, campaign, _ = full_campaign(engine)
     detail = ada.read(api.detail, campaign)
@@ -386,7 +422,7 @@ def test_the_detail_shape_has_exactly_the_index_fields(engine, clean):
         "follow_up_email", "created_at", "server_time", "steps", "dossier", "fit", "packet", "prep", "follow_ups",
         "pending_approvals",
     }  # fmt: skip
-    assert set(detail["job"]) == {"id", "title", "company_name", "apply_url"}
+    assert set(detail["job"]) == {"id", "title", "company_name", "company_logo_url", "apply_url"}
     assert set(detail["steps"][0]) == {"step_key", "agent_role", "status", "due_at", "error_code", "todo", "text"}
 
 

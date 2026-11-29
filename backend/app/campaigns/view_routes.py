@@ -37,6 +37,7 @@ class Card(BaseModel):
     id: UUID
     title: str = Field(json_schema_extra=UNTRUSTED)
     company_name: str = Field(json_schema_extra=UNTRUSTED)
+    company_logo_url: str | None  # the company's own logo from this origin (GET /v1/logos/{sha256}), or null
     from_introduction: bool
     paused_at: datetime | None
     pause_reason: Literal["candidate", "budget_exhausted", "scam_suspected"] | None
@@ -60,6 +61,7 @@ class JobRef(BaseModel):
     id: int
     title: str = Field(json_schema_extra=UNTRUSTED)
     company_name: str = Field(json_schema_extra=UNTRUSTED)
+    company_logo_url: str | None  # as on the card
     apply_url: str | None = Field(json_schema_extra=UNTRUSTED)
 
 
@@ -115,6 +117,31 @@ class FollowUp(BaseModel):
     outcome_text: str | None
 
 
+class PrepQuestion(BaseModel):
+    """A likely interview question the Coach tied to one requirement of the job (AI_SYSTEM 6.9)."""
+
+    text: str = Field(json_schema_extra=UNTRUSTED)
+    requirement_id: int | None = None  # the job requirement (GET /v1/jobs/{id} requirements[].id) it is about
+    fact_ids: list[str] = []  # the confirmed facts to tell as the story; empty only for a gap
+    gap: bool = False  # the requirement was judged partly met, not met or without evidence
+    framing: str = Field(default="", json_schema_extra=UNTRUSTED)  # one line on how to answer
+
+
+class AskThem(BaseModel):
+    """A question for the candidate to ask the company, tied to claims of the dossier."""
+
+    text: str = Field(json_schema_extra=UNTRUSTED)
+    claim_indexes: list[int] = []  # positions in dossier.claims, from 0
+
+
+class InterviewPrep(BaseModel):
+    """The Coach's output, as stored on the interview_prep step. Only what passed the checks in code is here."""
+
+    questions: list[PrepQuestion] = []
+    ask_them: list[AskThem] = []
+    removed_by_reason: dict[str, int] = {}  # what the checks removed, counted by reason code
+
+
 class PendingApproval(BaseModel):
     id: UUID
     kind: str
@@ -143,7 +170,7 @@ class CampaignDetail(BaseModel):
     dossier: Dossier | None
     fit: dict[str, Any] | None
     packet: Packet | None
-    prep: dict[str, Any] | None = Field(json_schema_extra=UNTRUSTED)
+    prep: InterviewPrep | None  # null until the Coach's questions are stored
     follow_ups: list[FollowUp]
     pending_approvals: list[PendingApproval]
 

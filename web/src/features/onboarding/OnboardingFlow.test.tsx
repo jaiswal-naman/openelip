@@ -62,11 +62,14 @@ const recordedDocuments = [
   { id: DOC, original_filename: "invented-resume.pdf", mime_type: "application/pdf", byte_size: 4096, status: "succeeded", parse_error_code: null, hidden_text_chars: 0, created_at: "2026-11-23T05:00:00Z", parsed_at: "2026-11-23T05:00:09Z" },
 ];
 
+/** The pill of the step indicator marked as the current step. */
+const currentStep = () => within(screen.getByRole("list", { name: "Setup steps" })).getByText((_, element) => element?.getAttribute("aria-current") === "step");
+
 describe("onboarding", () => {
   it("starts at the AI processing consent, names the step, and shows the sheet to a person who has not agreed", async () => {
     renderWithApi(<OnboardingFlow />, { ...aiRoutes({ agreed: false }), "GET /v1/me/record": ok(recordView()) });
     expect(screen.getByRole("heading", { level: 1, name: "AI processing" })).toBeInTheDocument();
-    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
+    expect(currentStep()).toHaveTextContent("AI consent");
     expect(await screen.findByRole("button", { name: "Agree" })).toBeInTheDocument();
     expect(screen.getByText("Example Model Provider")).toBeInTheDocument();
   });
@@ -138,6 +141,7 @@ describe("onboarding", () => {
     });
     expect(screen.getByRole("heading", { level: 1, name: "Check what we read" })).toBeInTheDocument();
     expect(await screen.findByText("From your resume · L3")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "From your resume · L3" }));
     expect(screen.getByText(ROLE_LINE, { selector: "blockquote" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Hidden text removed from your file" })).toBeInTheDocument();
     expect(screen.getByText("1 to review. They are ignored until you confirm them.")).toBeInTheDocument();
@@ -189,13 +193,15 @@ describe("onboarding", () => {
     expect(screen.getByText(/You can type your facts on your record page/)).toBeInTheDocument();
   });
 
-  it("asks the hard constraints one card at a time with the same cards the record page uses, and goes on", async () => {
+  it("lists the seven hard constraints as rows, none enforced until set, and goes on", async () => {
     const user = userEvent.setup();
     nav.search = "step=constraints";
     renderWithApi(<OnboardingFlow />, { ...aiRoutes(), "GET /v1/me/record": ok(recordView()) });
     expect(screen.getByRole("heading", { level: 1, name: "Your hard constraints" })).toBeInTheDocument();
-    expect(screen.getByText("Step 4 of 6")).toBeInTheDocument();
-    expect(await screen.findByLabelText("Countries you want jobs in")).toBeInTheDocument(); // the first card is open
+    expect(currentStep()).toHaveTextContent("Constraints");
+    expect(await screen.findByRole("img", { name: "0 of 7 constraints enforced" })).toBeInTheDocument();
+    expect(screen.getAllByText("Not set (not enforced)")).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Set Location" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Location",
       "Remote policy",
@@ -226,7 +232,7 @@ describe("onboarding", () => {
     nav.search = "step=preferences";
     renderWithApi(<OnboardingFlow />, { ...aiRoutes(), "GET /v1/me/record": ok(recordView()) });
     expect(screen.getByRole("heading", { level: 1, name: "Your preferences" })).toBeInTheDocument();
-    expect(screen.getByText("Step 5 of 6")).toBeInTheDocument();
+    expect(currentStep()).toHaveTextContent("Preferences");
     expect(await screen.findByRole("textbox", { name: "A preference, or something you will not accept" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Finish" }));
     expect(nav.push).toHaveBeenCalledWith("/onboarding?step=matches");
@@ -237,7 +243,7 @@ describe("onboarding", () => {
     nav.search = "step=matches";
     renderWithApi(<OnboardingFlow />, { ...aiRoutes(), "GET /v1/me/record": ok(recordView()) });
     expect(screen.getByRole("heading", { level: 1, name: "Time zone and first matches" })).toBeInTheDocument();
-    expect(screen.getByText("Step 6 of 6")).toBeInTheDocument();
+    expect(currentStep()).toHaveTextContent("First matches");
     expect(await screen.findByText(/Your brief arrives by 07:00 in/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Finish" })).not.toBeInTheDocument();
@@ -262,5 +268,104 @@ describe("onboarding", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Could not load the facts.")).toBeInTheDocument();
     expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("shows the seven setup steps: the done ones link back, the current one is marked, and says what comes next", async () => {
+    nav.search = `step=upload&doc=${DOC}`;
+    renderWithApi(<OnboardingFlow />, { ...aiRoutes(), "GET /v1/me/documents/9d3c6a52-0e1f-4b7d-8a2c-5f4e3d2c1b0a": ok(document()) });
+    const steps = screen.getByRole("list", { name: "Setup steps" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(steps).getByRole("link", { name: /Get started/ })).toHaveAttribute("href", "/app/today");
+    expect(within(steps).getByRole("link", { name: /AI consent/ })).toHaveAttribute("href", "/onboarding?step=consent");
+    expect(currentStep()).toHaveTextContent("Resume");
+    expect(within(steps).queryByRole("link", { name: /Facts/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Next: Check what we read")).toBeInTheDocument();
+  });
+
+  it("shows an agreed consent as a panel: when, where to withdraw it, and Back to Today", async () => {
+    renderWithApi(<OnboardingFlow />, aiRoutes());
+    await screen.findByText("Agreed");
+    const panel = screen.getByRole("region", { name: "Consent to AI processing" });
+    expect(within(panel).getByText("Agreed on").nextElementSibling).toHaveTextContent(/22 Nov( 2026)? 10:00 UTC/);
+    expect(within(panel).getByRole("link", { name: "In Settings, at any time" })).toHaveAttribute("href", "/app/settings?section=privacy");
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/app/today");
+  });
+
+  describe("the facts review", () => {
+    const SKILL_IDS = Array.from({ length: 3 }, (_, n) => `0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5f0${n}`);
+    const facts = () => [
+      fact(),
+      fact({ id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e02", kind: "achievement", status: "confirmed", statement: "Built an invented service." }),
+      fact({ id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e03", kind: "achievement", status: "rejected", statement: "Something it misread." }),
+      fact({ id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e04", kind: "education", statement: "B.Tech, Example Institute (invented)" }),
+      ...SKILL_IDS.map((id, n) => fact({ id, kind: "skill", statement: ["Python", "Go", "Kafka"][n] })),
+      fact({ id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e09", kind: "skill", statement: "Unchecked", attributes: { unverified: true } }),
+      // a fact from another resume, already decided: not part of this review
+      fact({ id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e10", status: "confirmed", provenance: { document_id: "11111111-2222-4333-8444-555555555555", span: { start: 0, end: 4 }, quote: "Else" } }),
+    ];
+    const routes = (extra: Record<string, unknown> = {}) => ({
+      ...aiRoutes(),
+      "GET /v1/me/record": ok(recordView({ unconfirmed_facts: 6, documents: recordedDocuments })),
+      "GET /v1/me/facts": ok(facts()),
+      "GET /v1/me/documents/9d3c6a52-0e1f-4b7d-8a2c-5f4e3d2c1b0a": ok(document()),
+      ...extra,
+    });
+
+    it("counts what is left in each kind, and counts the review and the kinds read in the rail", async () => {
+      nav.search = `step=facts&doc=${DOC}`;
+      renderWithApi(<OnboardingFlow />, routes() as never);
+      const kinds = await screen.findByRole("navigation", { name: "Fact kind" });
+      expect(within(kinds).getByRole("link", { name: /^Experience\s*1$/ })).toHaveAttribute("aria-current", "page");
+      expect(within(kinds).getByRole("link", { name: /^Skills\s*4$/ })).toHaveAttribute("href", `/onboarding?step=facts&doc=${DOC}&kind=skills`);
+      expect(within(kinds).getByRole("link", { name: /^Education\s*1$/ })).toBeInTheDocument();
+      expect(within(kinds).getByRole("link", { name: /^Other\s*0$/ })).toBeInTheDocument();
+      expect(screen.getByText("1 role and 2 achievements, in resume order.")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "8 facts: 1 confirmed, 1 rejected, 6 to review" })).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "8 facts: 4 Skill, 2 Achievement, 1 Role, 1 Education" })).toBeInTheDocument();
+      expect(screen.getByText("6 to review. They are ignored until you confirm them.")).toBeInTheDocument();
+      expect(screen.getByText("Something it misread.")).toBeInTheDocument();
+      expect(screen.getAllByText("Rejected").length).toBeGreaterThan(0);
+    });
+
+    it("shows the skills as cards on their tab, with a named button for each decision", async () => {
+      nav.search = `step=facts&doc=${DOC}&kind=skills`;
+      renderWithApi(<OnboardingFlow />, routes() as never);
+      expect(await screen.findByRole("button", { name: "Confirm Python" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Fix Go" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reject Kafka" })).toBeInTheDocument();
+      expect(screen.getByText("4 skills.")).toBeInTheDocument();
+    });
+
+    it("confirms all that remain in one write, leaving out what the code could not check", async () => {
+      const user = userEvent.setup();
+      nav.search = `step=facts&doc=${DOC}`;
+      const { calls } = renderWithApi(
+        <OnboardingFlow />,
+        routes({ "POST /v1/me/facts/review": ok({ record_version: 7, results: [], unconfirmed_remaining: 1 }) }) as never,
+      );
+      await user.click(await screen.findByRole("button", { name: "Confirm all remaining" }));
+      await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+      const body = await calls.find((call) => call.method === "POST")!.clone().json();
+      expect(body.decisions.map((decision: { fact_id: string }) => decision.fact_id)).not.toContain("0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e09");
+      expect(body.decisions).toHaveLength(5);
+      expect(screen.getByText(/1 we could not check against your resume is left/)).toBeInTheDocument();
+    });
+
+    it("fixes a fact in the person's own words", async () => {
+      const user = userEvent.setup();
+      nav.search = `step=facts&doc=${DOC}`;
+      const { calls } = renderWithApi(
+        <OnboardingFlow />,
+        routes({ "POST /v1/me/facts/review": ok({ record_version: 7, results: [], unconfirmed_remaining: 5 }) }) as never,
+      );
+      await user.click(await screen.findByRole("button", { name: "Fix Role from L3" }));
+      const field = screen.getByRole("textbox", { name: "Correct this fact" });
+      await user.clear(field);
+      await user.type(field, "Senior Backend Engineer, Globex Example Ltd");
+      await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+      await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+      const body = await calls.find((call) => call.method === "POST")!.clone().json();
+      expect(body.decisions).toEqual([{ fact_id: "0f9b6c2a-3d41-4e8a-b5c7-1a2b3c4d5e01", action: "correct", statement: "Senior Backend Engineer, Globex Example Ltd" }]);
+    });
   });
 });

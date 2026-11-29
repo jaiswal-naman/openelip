@@ -4,80 +4,6 @@
  * so it sits in its own hairline block. Tokens only.
  */
 
-.frame {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-24);
-}
-
-/* ---- the desk's strip: the sections as tabs with the hairline, the organization's plate at the right ---- */
-
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0 var(--sp-24);
-  border-bottom: 1px solid var(--line);
-}
-
-.orgName {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-8);
-  order: 2;
-  min-width: 0;
-  margin-inline-start: auto;
-  padding-block-end: var(--sp-8);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  order: 1;
-  gap: var(--sp-4);
-}
-
-.nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  margin-block-end: -1px;
-  padding: var(--sp-8) var(--sp-16);
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  text-decoration: none;
-  transition: color var(--dur-fast) var(--ease-in);
-}
-
-.nav a[aria-current="page"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-}
-
-@media (hover: hover) {
-  .nav a:hover {
-    color: var(--text);
-  }
-}
-
-.nav a:focus-visible {
-  outline-offset: -2px;
-}
-
-@media (max-width: 39.99rem) {
-  .orgName {
-    order: 0;
-    flex-basis: 100%;
-    margin-inline-start: 0;
-    padding-block-end: var(--sp-4);
-  }
-}
-
 /* ---- the notice that asking is paused: it waits on the person, so it speaks in red ---- */
 
 .banner {
@@ -586,7 +512,7 @@
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background: var(--surface-solid);
   box-shadow: var(--shadow-2);
 }
 

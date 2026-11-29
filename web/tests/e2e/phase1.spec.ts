@@ -27,23 +27,27 @@ test("sign in with an emailed code, search, see a model cost, sign out", async (
   // Theme: no explicit choice yet, then dark, and the choice survives a reload.
   const html = page.locator("html");
   await expect(html).not.toHaveAttribute("data-theme", /.+/);
-  await page.getByRole("button", { name: "Theme: System" }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  // The sidebar's Dark mode switch (design .modebtn) stores the choice.
+  const darkMode = page.getByRole("switch", { name: "Dark mode" });
+  await expect(darkMode).not.toBeChecked();
+  // The switch's input is visually hidden (react-aria); a person clicks the row that labels it.
+  await page.locator("label", { has: darkMode }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Dark mode" })).toBeChecked();
 
   // Search the job index with a word and a country. The index may be empty on a fresh stack, so what is checked is that
   // the search ran and the address holds it, not how many jobs came back.
   await page.goto("/jobs");
   await page.getByRole("searchbox", { name: "Search open jobs" }).fill("engineer");
   await page.getByLabel("Country").selectOption("IN");
-  await page.getByRole("button", { name: "Search" }).click();
+  // exact: the sidebar's command bar button is named "Search ⌘K"
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=engineer/);
   await expect(page).toHaveURL(/country=IN/);
   const results = page.getByRole("region", { name: "Results" });
-  await expect(results).toContainText(/Showing \d+ jobs?/);
+  await expect(results).toContainText(/Showing \d+–\d+ of \d+ jobs?|No jobs/);
   await expect(results).not.toContainText("Could not load jobs.");
 
   // One costed call through the model gateway, made as this person. The worker holds the database login that may write

@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ApiFailure } from "@/lib/api/errors";
 import {
   arrangementsText,
+  companyCounts,
+  dayText,
   hasFilters,
   locationText,
   parseOpenJobCount,
   parseSearch,
+  parseSources,
   payText,
   safeHttpUrl,
+  searchHref,
   searchToQueryString,
   sourceLabel,
   unplacedWords,
@@ -123,12 +127,12 @@ describe("sourceLabel", () => {
 
 describe("the search in the URL", () => {
   it("reads query, country and remote", () => {
-    expect(parseSearch({ q: "backend python", country: "in", remote: "true" })).toEqual({ q: "backend python", country: "IN", remote: true });
+    expect(parseSearch({ q: "backend python", country: "in", remote: "true" })).toEqual({ q: "backend python", country: "IN", remote: true, source: null });
     expect(parseSearch({ remote: "false" }).remote).toBe(false);
   });
 
   it("drops what the API would refuse: an unknown country or remote value, and a query over 200 characters", () => {
-    expect(parseSearch({ country: "XX", remote: "maybe" })).toEqual({ q: "", country: null, remote: null });
+    expect(parseSearch({ country: "XX", remote: "maybe" })).toEqual({ q: "", country: null, remote: null, source: null });
     expect(parseSearch({ q: "a".repeat(300) }).q).toHaveLength(200);
   });
 
@@ -137,16 +141,66 @@ describe("the search in the URL", () => {
   });
 
   it("never reads a cursor from the address: the cursor belongs to one search and lives only in memory", () => {
-    expect(parseSearch({ q: "go", cursor: "abc" })).toEqual({ q: "go", country: null, remote: null });
+    expect(parseSearch({ q: "go", cursor: "abc" })).toEqual({ q: "go", country: null, remote: null, source: null });
   });
 
   it("writes the URL back without defaults, so a bare search stays /jobs", () => {
-    expect(searchToQueryString({ q: "", country: null, remote: null })).toBe("");
-    expect(searchToQueryString({ q: "backend python", country: "IN", remote: false })).toBe("q=backend+python&country=IN&remote=false");
+    expect(searchToQueryString({ q: "", country: null, remote: null, source: null })).toBe("");
+    expect(searchToQueryString({ q: "backend python", country: "IN", remote: false, source: null })).toBe("q=backend+python&country=IN&remote=false");
   });
 
   it("knows whether any filter is set", () => {
-    expect(hasFilters({ q: "", country: null, remote: null })).toBe(false);
-    expect(hasFilters({ q: "", country: "IN", remote: null })).toBe(true);
+    expect(hasFilters({ q: "", country: null, remote: null, source: null })).toBe(false);
+    expect(hasFilters({ q: "", country: "IN", remote: null, source: null })).toBe(true);
+  });
+});
+
+describe("the source filter in the address", () => {
+  it("reads one known board, in any case, and drops anything else", () => {
+    expect(parseSearch({ source: "Ashby" }).source).toBe("ashby");
+    expect(parseSearch({ source: "workday" }).source).toBeNull();
+    expect(parseSearch({ source: "ashby,lever" }).source).toBeNull();
+  });
+
+  it("writes it back, and the filter links change one filter and keep the rest", () => {
+    const params = { q: "go", country: "IN", remote: true, source: "lever" } as const;
+    expect(searchToQueryString(params)).toBe("q=go&country=IN&remote=true&source=lever");
+    expect(searchHref(params, { source: null })).toBe("/jobs?q=go&country=IN&remote=true");
+    expect(searchHref({ q: "", country: null, remote: null, source: "lever" }, { source: null })).toBe("/jobs");
+  });
+});
+
+describe("parseSources", () => {
+  it("keeps the known boards with whole counts, in the API's order", () => {
+    expect(parseSources([{ ats: "ashby", count: 12 }, { ats: "greenhouse", count: 8 }])).toEqual([
+      { ats: "ashby", count: 12 },
+      { ats: "greenhouse", count: 8 },
+    ]);
+  });
+
+  it("leaves out rows it cannot trust, and gives null when there is no list", () => {
+    expect(parseSources([{ ats: "workday", count: 3 }, { ats: "lever", count: -1 }, { ats: "lever", count: 1.5 }, "x"])).toEqual([]);
+    expect(parseSources(undefined)).toBeNull();
+    expect(parseSources({ ashby: 3 })).toBeNull();
+  });
+});
+
+describe("companyCounts", () => {
+  it("counts each company, most first and then by name, with an empty name as Company not stated", () => {
+    expect(companyCounts([{ company_name: "Initech" }, { company_name: "Globex" }, { company_name: "Initech" }, { company_name: " " }])).toEqual([
+      { name: "Initech", count: 2 },
+      { name: "Company not stated", count: 1 },
+      { name: "Globex", count: 1 },
+    ]);
+  });
+});
+
+describe("dayText", () => {
+  const viewer = { locale: "en-GB", timeZone: "UTC" };
+  it("gives the day in the viewer's zone, with the year only when it is not this one", () => {
+    expect(dayText("2026-11-22T12:21:54Z", viewer, new Date("2026-12-01T00:00:00Z"))).toBe("22 Nov");
+    expect(dayText("2025-03-03T12:00:00Z", viewer, new Date("2026-12-01T00:00:00Z"))).toBe("3 Mar 2025");
+    expect(dayText("2026-11-22T23:30:00Z", { locale: "en-GB", timeZone: "Asia/Kolkata" }, new Date("2026-12-01T00:00:00Z"))).toBe("23 Nov");
+    expect(dayText("not a time", viewer)).toBe("Unknown");
   });
 });

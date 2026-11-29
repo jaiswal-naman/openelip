@@ -1,0 +1,233 @@
+/* The campaign Timeline tab (design 10-campaign-timeline): agent filter chips, then one row per step on the shared rail. */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 5px;
+  border: 1px solid var(--chip-line);
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.filter[data-all] {
+  padding-left: 12px;
+}
+
+.filter:hover {
+  border-color: var(--accent-line);
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.filter em {
+  color: var(--faint);
+  font-size: 11.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.filter[aria-pressed="true"] em {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.filter > span[aria-hidden] {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 8.5px;
+}
+
+.filter:focus-visible,
+.more:focus-visible,
+.open:focus-visible,
+.group summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* One step: time, who, what, the recorder link at the right; it wraps on narrow screens */
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+li:last-child > .event {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.time {
+  flex: 0 0 172px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.who {
+  display: flex;
+  flex: 0 0 130px;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.who > span[aria-hidden] {
+  border-radius: 50%;
+}
+
+.what {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.what p {
+  margin: 0;
+}
+
+.event[data-tone="bad"] .what > p:first-of-type,
+.event[data-tone="bad"] .group summary {
+  color: var(--redline);
+}
+
+.reason {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.warn {
+  display: inline-flex;
+  margin-right: 6px;
+  color: var(--redline);
+  vertical-align: -2px;
+}
+
+.warn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.open:hover {
+  color: var(--accent-hover);
+}
+
+.open svg {
+  width: 13px;
+  height: 13px;
+}
+
+.group summary {
+  cursor: pointer;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inner li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.inner .open {
+  margin-left: 0;
+}
+
+.more {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--chip-line);
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more:hover {
+  border-color: var(--accent-line);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton span {
+  height: 22px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+@media (max-width: 40rem) {
+  .time,
+  .who {
+    flex-basis: auto;
+  }
+
+  .open {
+    margin-left: 0;
+  }
+}

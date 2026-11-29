@@ -20,11 +20,12 @@ function routes(over: Record<string, Response | (() => Response)> = {}) {
   };
 }
 
-describe("onboarding step 6", () => {
+describe("onboarding step 7", () => {
   it("says when the brief arrives and in which time zone, detected from the browser, and asks before it looks for anything", async () => {
     const { calls } = renderWithApi(<MatchesStep />, routes());
-    expect(await screen.findByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("Your brief arrives by 07:00 in UTC."); // the test runner's zone
-    expect(screen.getByRole("button", { name: "Change" })).toHaveAttribute("aria-expanded", "false");
+    expect(await screen.findByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("Your brief arrives by 07:00 in UTC"); // the test runner's zone
+    expect(screen.getByRole("img", { name: "Clock showing 07:00" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change time zone" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm and look for my first matches" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your first matches" })).not.toBeInTheDocument();
     expect(callsTo(calls, "/v1/matches")).toHaveLength(0); // nothing is asked for until the zone is confirmed
@@ -33,9 +34,11 @@ describe("onboarding step 6", () => {
   it("lets the person change the zone, saves the chosen one on confirm, and then shows the first matches", async () => {
     const user = userEvent.setup();
     const { calls } = renderWithApi(<MatchesStep />, routes());
-    await user.click(await screen.findByRole("button", { name: "Change" }));
+    await user.click(await screen.findByRole("button", { name: "Change time zone" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Time zone" }), "Europe/Paris");
-    expect(screen.getByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("in Europe/Paris.");
+    expect(screen.getByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("in UTC"); // nothing changes until Save
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("in Europe/Paris");
     await user.click(screen.getByRole("button", { name: "Confirm and look for my first matches" }));
 
     expect(await screen.findByRole("heading", { level: 2, name: "Your first matches" })).toBeInTheDocument();
@@ -43,6 +46,28 @@ describe("onboarding step 6", () => {
     await expect(patch.clone().json()).resolves.toEqual({ timezone: "Europe/Paris" });
     expect(patch.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(await screen.findAllByRole("article")).toHaveLength(1);
+  });
+
+  it("keeps the detected zone when the change is cancelled", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<MatchesStep />, routes());
+    await user.click(await screen.findByRole("button", { name: "Change time zone" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Time zone" }), "Europe/Paris");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("combobox", { name: "Time zone" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Your brief arrives by 07:00 in/)).toHaveTextContent("in UTC");
+  });
+
+  it("puts Back beside the confirm button, and Go to Today in its place once confirmed", async () => {
+    const user = userEvent.setup();
+    const back = vi.fn();
+    renderWithApi(<MatchesStep onBack={back} />, routes());
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+    expect(back).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link", { name: "Go to Today" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm and look for my first matches" }));
+    expect(await screen.findByRole("link", { name: "Go to Today" })).toHaveAttribute("href", "/app/today");
+    expect(screen.queryByRole("button", { name: "Confirm and look for my first matches" })).not.toBeInTheDocument();
   });
 
   it("shows the same cards as Today, linking to each match's evidence, and leads on to Today", async () => {

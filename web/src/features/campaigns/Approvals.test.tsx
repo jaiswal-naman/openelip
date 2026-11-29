@@ -185,6 +185,7 @@ describe("Packet tab", () => {
       packetRoutes({ id: "pk1", status: "ready", approval_id: "ap9", action_status: "awaiting_approval" }, [{ id: "ap9", kind: "submit_application" }], { "POST /v1/approvals/ap9/approve": approved }),
     );
     expect(await screen.findByText("Because I build ledgers.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /You answer these/ }));
     expect(screen.getByText("You answer this")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Approve packet" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Approve packet" }));
@@ -212,6 +213,41 @@ describe("Packet tab", () => {
     expect(screen.getByRole("link", { name: "Download the resume packet" })).toHaveAttribute("href", "/v1/applications/packets/pk1/file?format=pdf");
     expect(screen.getByRole("link", { name: /Open the posting/ })).toHaveAttribute("href", "https://jobs.globex.example/apply/42");
     expect(await screen.findByRole("button", { name: "Copy the answer to: Why are you interested in this role?" })).toBeInTheDocument();
+  });
+
+  it("counts the packet at a glance: drafted from the record against what the person answers", async () => {
+    search = "tab=packet";
+    renderWithApi(<CampaignView id="c1" />, packetRoutes({ id: "pk1", status: "ready", approval_id: "ap9", action_status: "awaiting_approval" }, [{ id: "ap9", kind: "submit_application" }]));
+    // The short note and one answer are drafted; the pay question is the person's
+    expect(await screen.findByRole("img", { name: "2 items drafted from your record, 1 you answer yourself" })).toBeInTheDocument();
+    expect(screen.getByText("3 items: 2 drafted by the Writer from your record, 1 you answer yourself")).toBeInTheDocument();
+    expect(screen.getByText("1 drafted sentence was removed because your record does not support it.")).toBeInTheDocument();
+  });
+
+  it("shows the blocked packet with the checks count, a disabled Approve and the way to the Timeline", async () => {
+    search = "tab=packet";
+    const row = {
+      id: 1, run_id: "r1", seq: 4, created_at: "2026-11-23T09:30:00Z", agent_role: "operator", kind: "outside_action", action_type: "submit_application",
+      status: "blocked", summary: "Submit the packet", outcome_code: null, cost_usd: "0", evidence_count: null, approval: "approved", decided_at: "2026-11-23T09:31:00Z",
+      checks: [
+        { check: "consent", passed: true, reason: null },
+        { check: "evidence", passed: false, reason: "unsupported_claim" },
+      ],
+    };
+    renderWithApi(
+      <CampaignView id="c1" />,
+      packetRoutes({ id: "pk1", status: "approved", approval_id: "ap9", action_status: "blocked" }, [], { "GET /v1/control/recorder": ok([row]) }),
+    );
+    expect(await screen.findByRole("heading", { name: "The Guardian did not release this packet." })).toBeInTheDocument();
+    expect(await screen.findByText(/1 of 2 checks passed\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "See why on the Timeline" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "1 of 2 checks passed" }).length).toBeGreaterThan(0);
+    // The drafted answers one at a time: the short note first, then the next on its tab
+    expect(screen.getByText("I would like to apply.")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("tab", { name: /Why this role/ }));
+    expect(screen.getByText("Because I build ledgers.")).toBeInTheDocument();
+    expect(screen.getByText("What pay do you expect?")).toBeInTheDocument();
   });
 
   it("says Checking while the release is pending after a reload", async () => {

@@ -1,9 +1,9 @@
 "use client"
 
-import React, { useEffect, useMemo, useRef, useState } from "react"
-import ReactMarkdown from "react-markdown"
+import React, { useEffect, useId, useMemo, useRef, useState } from "react"
+import ReactMarkdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { ArrowUp, Check, ChevronDown, FileText, LoaderCircle, Plus, RotateCcw, Square, TriangleAlert } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, FileText, LoaderCircle, Plus, RotateCcw, Sparkle, Square, TriangleAlert } from "lucide-react"
 import {
   applyEvent,
   blocks,
@@ -36,15 +36,24 @@ export type ChatScreenProps = {
   activeChatId?: string
   onChatsChange?: (chats: ChatSession[]) => void
   onActiveChatChange?: (id: string) => void
-  /** 3. Slots: the sidebar's content, the top of the stage, a right column, the empty state. */
-  sidebar?: React.ReactNode
-  /** The wordmark at the top of the default sidebar (default "Chat module"). */
-  brand?: React.ReactNode
+  /** 3. Slots: the top of the page, the row beside the chat controls, the empty state. */
   header?: React.ReactNode
-  aside?: React.ReactNode
+  /** Drawn at the left of the row that holds New chat and the list of earlier chats. */
+  bar?: React.ReactNode
   /** A function gets `send`, so the empty state can offer starter prompts that send a message. */
   empty?: React.ReactNode | ((send: (text: string) => void) => React.ReactNode)
+  /** Beside each answer (the agent's mark), and the line at the top of its panel. */
+  avatar?: React.ReactNode
+  answerHeader?: (turn: Turn) => React.ReactNode
+  /** How a link in an answer is drawn (a citation chip); the default is a plain link. */
+  renderLink?: (href: string, children: React.ReactNode) => React.ReactNode
+  /** Suggested questions over the composer: picking one puts it in the box, it is not sent. */
+  suggestions?: string[]
+  /** The line under the composer (default: how to send). */
+  note?: React.ReactNode
   placeholder?: string
+  /** The prompt box's accessible name (default: the placeholder). */
+  label?: string
   /** 4. Host fetch: replaces the module's own request, and the demo answer is never played. */
   fetchReply?: HostReply
   /** 5. Host content under an answer, drawn after its text and before its error line. */
@@ -111,6 +120,55 @@ function Activity({
     <button type="button" className={className} onClick={onClick} aria-expanded={open}>
       {body}
     </button>
+  )
+}
+
+/** The earlier chats, behind one button: a list that opens under it, closed by a pick, Escape or a click elsewhere. */
+function ChatList({ sessions, activeId, onOpen }: { sessions: ChatSession[]; activeId: string; onOpen: (id: string) => void }) {
+  const [shown, setShown] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const listId = useId()
+  useEffect(() => {
+    if (!shown) return
+    const away = (event: PointerEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) setShown(false)
+    }
+    document.addEventListener("pointerdown", away)
+    return () => document.removeEventListener("pointerdown", away)
+  }, [shown])
+  return (
+    <div
+      className="chat-list"
+      ref={box}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && shown) {
+          event.stopPropagation()
+          setShown(false)
+          box.current?.querySelector<HTMLButtonElement>(".chats-toggle")?.focus()
+        }
+      }}
+    >
+      <button type="button" className="chats-toggle" aria-expanded={shown} aria-controls={listId} onClick={() => setShown((value) => !value)}>
+        Earlier chats <span className="count">{sessions.length}</span>
+        <ChevronDown size={14} aria-hidden style={{ transform: shown ? "rotate(180deg)" : undefined }} />
+      </button>
+      <div id={listId} className="sessions" hidden={!shown}>
+        {sessions.map((session) => (
+          <button
+            key={session.id}
+            type="button"
+            className={`session ${session.id === activeId ? "active" : ""}`}
+            aria-current={session.id === activeId ? "true" : undefined}
+            onClick={() => {
+              onOpen(session.id)
+              setShown(false)
+            }}
+          >
+            {session.title}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -196,16 +254,25 @@ function AssistantView({
   onAnswer,
   onRetry,
   footer,
+  avatar,
+  heading,
+  links,
 }: {
   turn: Turn
   onAnswer: (answer: string) => void
   onRetry?: () => void
   footer?: React.ReactNode
+  avatar?: React.ReactNode
+  heading?: React.ReactNode
+  links?: Components
 }) {
   const laid = useMemo(() => blocks(turn), [turn])
   const thinkingLive = turn.status === "streaming" && turn.thinking_segments.length > 0 && turn.tools.length === 0 && !turn.content
   return (
-    <div className="assistant">
+    <div className="answer-row">
+    {avatar}
+    <article className="assistant" aria-label="Agent answer">
+      {heading}
       {laid.map((block, index) => {
         if (block.kind === "thinking") {
           return <ThinkingRow key={`t-${block.data.order}`} content={block.data.content} streaming={thinkingLive && index === laid.length - 1} durationMs={turn.thinking_duration_ms} />
@@ -226,7 +293,7 @@ function AssistantView({
           const streamingTail = turn.status === "streaming" && index === laid.length - 1
           return (
             <div key={`p-${index}`} className={`prose ${streamingTail ? "caret" : ""}`}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{block.text}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={links}>{block.text}</ReactMarkdown>
             </div>
           )
         }
@@ -244,6 +311,7 @@ function AssistantView({
           )}
         </p>
       )}
+    </article>
     </div>
   )
 }
@@ -284,12 +352,16 @@ export function ChatScreen({
   activeChatId,
   onChatsChange,
   onActiveChatChange,
-  sidebar,
-  brand,
   header,
-  aside,
+  bar,
   empty,
+  avatar,
+  answerHeader,
+  renderLink,
+  suggestions = [],
+  note,
   placeholder = "Message",
+  label,
   fetchReply,
   turnFooter,
 }: ChatScreenProps) {
@@ -312,6 +384,7 @@ export function ChatScreen({
   const [draft, setDraft] = useState("")
   const [source, setSource] = useState<"server" | "preview" | "">("")
   const abortRef = useRef<AbortController | null>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const active = sessions.find((session) => session.id === activeId) ?? sessions[0]
   const streaming = active.turns.some((turn) => turn.status === "streaming")
@@ -403,89 +476,103 @@ export function ChatScreen({
     setSource("")
   }
 
+  const links = useMemo<Components | undefined>(
+    () => (renderLink ? { a: ({ href, children }) => <>{renderLink(href ?? "", children)}</> } : undefined),
+    [renderLink],
+  )
+  const listed = sessions.filter((session) => !isBlank(session))
+
   return (
     <div className="chat-module">
-    <div className={`app ${aside ? "with-aside" : ""}`}>
-      <aside className="sidebar">
-        {sidebar ?? (
-          <>
-            <div className="brand">{brand ?? (<><strong>Chat</strong><span>module</span></>)}</div>
-            <button type="button" className="new-chat" onClick={fresh}><Plus size={15} /> New chat</button>
-            <div className="sessions">
-              {sessions.filter((session) => !isBlank(session)).map((session) => (
-                <button key={session.id} type="button" className={`session ${session.id === active.id ? "active" : ""}`} onClick={() => open(session.id)}>
-                  {session.title}
-                </button>
-              ))}
+      {header}
+      <div className="chat-bar">
+        <div className="chat-bar-start">{bar}</div>
+        <div className="chat-bar-end">
+          <button type="button" className="new-chat" onClick={fresh}><Plus size={14} aria-hidden /> New chat</button>
+          {listed.length > 0 && <ChatList sessions={listed} activeId={active.id} onOpen={open} />}
+        </div>
+      </div>
+      <div className="thread" ref={scroller} role="log" aria-label="Conversation">
+        {active.turns.length === 0 &&
+          ((typeof empty === "function" ? <EmptySlot render={empty} send={(text) => void send(text)} /> : empty) ?? (
+            <div className="empty">
+              <h1>Ask, then watch the work.</h1>
+              <p>Reasoning, tool logs, and the answer stay in one thread. The same events drive this screen in any host project.</p>
+              <div className="prompts">
+                {SUGGESTIONS.map((prompt) => (
+                  <button key={prompt} type="button" className="prompt" onClick={() => send(prompt)}>{prompt}</button>
+                ))}
+              </div>
             </div>
-          </>
-        )}
-      </aside>
-      <main className="stage">
-        {header}
-        <div className="thread" ref={scroller}>
-          <div className="column">
-            {active.turns.length === 0 &&
-              ((typeof empty === "function" ? <EmptySlot render={empty} send={(text) => void send(text)} /> : empty) ?? (
-                <div className="empty">
-                  <h1>Ask, then watch the work.</h1>
-                  <p>Reasoning, tool logs, and the answer stay in one thread. The same events drive this screen in any host project.</p>
-                  <div className="prompts">
-                    {SUGGESTIONS.map((prompt) => (
-                      <button key={prompt} type="button" className="prompt" onClick={() => send(prompt)}>{prompt}</button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            {active.turns.map((turn, index) =>
-              turn.role === "user" ? (
-                <div key={turn.id} className="user">{turn.content}</div>
-              ) : (
-                <AssistantView
-                  key={turn.id}
-                  turn={turn}
-                  onAnswer={send}
-                  onRetry={fetchReply && turn.status === "error" && !streaming ? () => retry(index) : undefined}
-                  footer={turnFooter?.(turn)}
-                />
-              ),
-            )}
-          </div>
-        </div>
-        <div className="composer-wrap">
-          <form
-            className="composer"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void send(draft)
-            }}
-          >
-            <textarea
-              rows={1}
-              aria-label={placeholder}
-              value={draft}
-              placeholder={placeholder}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault()
-                  void send(draft)
-                }
-              }}
+          ))}
+        {active.turns.map((turn, index) =>
+          turn.role === "user" ? (
+            <div key={turn.id} className="user">{turn.content}</div>
+          ) : (
+            <AssistantView
+              key={turn.id}
+              turn={turn}
+              onAnswer={send}
+              onRetry={fetchReply && turn.status === "error" && !streaming ? () => retry(index) : undefined}
+              footer={turnFooter?.(turn)}
+              avatar={avatar}
+              heading={answerHeader?.(turn)}
+              links={links}
             />
-            {streaming ? (
-              <button type="button" className="stop" onClick={stop} aria-label="Stop"><Square size={14} /></button>
-            ) : (
-              <button type="submit" className="send" disabled={!draft.trim()} aria-label="Send"><ArrowUp size={16} /></button>
-            )}
-          </form>
-          <div className="status-line">
-            {source === "server" ? "Connected to the chat server." : source === "preview" ? "Local preview. Start the Python server to use a real model." : "Enter sends. Shift+Enter adds a line."}
-          </div>
-        </div>
-      </main>
-      {aside && <aside className="aside">{aside}</aside>}
-    </div>
+          ),
+        )}
+      </div>
+      <div className="dock">
+        {suggestions.length > 0 && (
+          <ul className="suggestions" aria-label="Suggested questions">
+            {suggestions.map((question) => (
+              <li key={question}>
+                <button
+                  type="button"
+                  className="suggestion"
+                  onClick={() => {
+                    setDraft(question)
+                    input.current?.focus()
+                  }}
+                >
+                  <Sparkle size={14} aria-hidden />
+                  <span>{question}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="composer"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void send(draft)
+          }}
+        >
+          <textarea
+            ref={input}
+            rows={2}
+            aria-label={label ?? placeholder}
+            value={draft}
+            placeholder={placeholder}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                void send(draft)
+              }
+            }}
+          />
+          {streaming ? (
+            <button type="button" className="stop" onClick={stop} aria-label="Stop"><Square size={13} aria-hidden /></button>
+          ) : (
+            <button type="submit" className="send" disabled={!draft.trim()} aria-label="Send"><ArrowUp size={17} strokeWidth={2.2} aria-hidden /></button>
+          )}
+        </form>
+        <p className="status-line">
+          {note ?? (source === "server" ? "Connected to the chat server." : source === "preview" ? "Local preview. Start the Python server to use a real model." : "Enter sends. Shift+Enter adds a line.")}
+        </p>
+      </div>
     </div>
   )
 }

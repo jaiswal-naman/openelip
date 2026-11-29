@@ -21,7 +21,8 @@ import hashlib
 import json
 import math
 import time
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -32,10 +33,14 @@ from app.platform import log
 from app.platform.llm.embed import EmbeddingUnavailable, active_model, embed_query
 
 from .embedding import vector_literal
+from .logos import sha_for_source, url_of
 
 RRF_K = 60  # the conventional constant of reciprocal rank fusion
 LIST_DEPTH = 200  # rows each list keeps before fusion (DATA_MODEL 6.1), so a search reaches at most 400 jobs
 MODES = ("hybrid", "keyword")
+SOURCES = ("greenhouse", "lever", "ashby", "direct")  # ats_type: the board a job was read from
+# The jobs of the boards a search asks for. A subquery, so the same clause fits every statement, which read jobs alone.
+FROM_SOURCES = "j.source_id IN (SELECT id FROM job_sources WHERE ats = ANY(CAST(:sources AS ats_type[])))"
 
 # API.md 2.4: is_remote stays for existing clients and is read off work_arrangements. It is true when the array holds
 # remote, null when the array is empty (the posting does not say) and false otherwise. The remote filter and the
@@ -51,7 +56,7 @@ JOB_COLUMNS = f"""j.id, j.title, j.company_name, j.location_raw, j.country, j.ci
        j.work_arrangements::text[] AS work_arrangements, {IS_REMOTE} AS is_remote,
        j.employment_type::text AS employment_type, j.salary_min, j.salary_max, j.salary_currency, j.apply_url,
        s.ats::text AS ats, s.token AS board, j.status::text AS status, j.posted_at, j.last_verified_at,
-       j.content_version"""
+       j.content_version, {sha_for_source("j.source_id")} AS logo_sha"""
 
 DENSE = f"""dense AS (
     SELECT id, row_number() OVER (ORDER BY distance, id) AS r
@@ -94,6 +99,8 @@ class SearchPage:
     rows: list[dict[str, Any]]
     next_cursor: str | None
     mode: str  # the mode that was used: "hybrid" falls back to "keyword" when meaning cannot be searched
+    # open jobs per board among those the filters allow, before the query text and the source filter: [{ats, count}]
+    sources: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _clean(value: str | None) -> str:
@@ -114,6 +121,7 @@ def _job(row: Row[Any]) -> dict[str, Any]:
         "id": row.id,
         "title": row.title,
         "company_name": row.company_name,
+        "company_logo_url": url_of(row.logo_sha),
         "location_raw": row.location_raw,
         "country": row.country,
         "city": row.city,
@@ -131,7 +139,11 @@ def _job(row: Row[Any]) -> dict[str, Any]:
 
 
 def _eligible(
-    country: str | None, city: str | None, remote: bool | None, constrained_for: UUID | None
+    country: str | None,
+    city: str | None,
+    remote: bool | None,
+    constrained_for: UUID | None,
+    sources: Sequence[str] = (),
 ) -> tuple[str, dict[str, Any]]:
     """The WHERE clause of the jobs a search may return, and its bound values. Filters narrow before any ranking."""
     where = ["j.status = 'open'", "j.canonical_job_id IS NULL", "j.is_listed"]
@@ -147,7 +159,22 @@ def _eligible(
         values["city"] = city
     if remote is not None:
         where.append(STATED_REMOTE if remote else STATED_NOT_REMOTE)
+    if sources:
+        where.append(FROM_SOURCES)
+        values["sources"] = list(sources)
     return " AND ".join(where), values
+
+
+def _source_counts(conn: Connection, where: str, values: dict[str, Any]) -> list[dict[str, Any]]:
+    """How many of the jobs `where` allows each board holds, the largest first; a board with none is left out."""
+    rows = conn.execute(
+        text(
+            f"""SELECT s.ats::text AS ats, count(*) AS n FROM jobs j JOIN job_sources s ON s.id = j.source_id
+                 WHERE {where} GROUP BY s.ats ORDER BY n DESC, s.ats"""
+        ),
+        values,
+    ).all()
+    return [{"ats": row.ats, "count": row.n} for row in rows]
 
 
 def _query_vector(
@@ -198,12 +225,16 @@ def _listing(where: str, *, after: bool) -> TextClause:
     )
 
 
-def _fingerprint(query: str, country: str | None, city: str | None, remote: bool | None, constrained: bool) -> str:
-    """What identifies a search: a cursor is good only for the search that made it. A search without constraints is
-    identified exactly as before the constraint existed, so its cursors are unchanged."""
+def _fingerprint(
+    query: str, country: str | None, city: str | None, remote: bool | None, constrained: bool, sources: Sequence[str]
+) -> str:
+    """What identifies a search: a cursor is good only for the search that made it. A search without constraints or a
+    source filter is identified exactly as before either existed, so its cursors are unchanged."""
     shape: list[Any] = [query, country, city and city.lower(), remote]
     if constrained:
         shape.append("constrained")
+    if sources:
+        shape.append(["sources", *sorted(sources)])
     return hashlib.sha256(json.dumps(shape, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
@@ -244,6 +275,7 @@ def search(
     mode: str,
     constrained_for: UUID | None = None,
     viewer: UUID | None = None,
+    sources: Sequence[str] = (),
 ) -> SearchPage:
     """One page of open, canonical, listed jobs. The page's `mode` says what ran: hybrid becomes keyword when no
     eligible job has a vector yet or the model is unavailable. With no query text, jobs are listed newest first and the
@@ -255,9 +287,15 @@ def search(
     for anyone else would see none and let every job through. That is refused with ValueError, never allowed quietly.
 
     `viewer` is the signed-in person when there is one, whatever the constraints: with the OpenAI embedding model the
-    query's vector is a paid request, recorded against them, and a search with nobody signed in is keyword-only."""
+    query's vector is a paid request, recorded against them, and a search with nobody signed in is keyword-only.
+
+    `sources` keeps only jobs read from those boards (ats values). The page's `sources` counts the open jobs of each
+    board among those the other filters allow, before the query text and the source filter, so a list of boards to pick
+    from does not shrink to the one picked."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
+    if any(source not in SOURCES for source in sources):
+        raise ValueError(f"sources must be among {SOURCES}")
     if constrained_for is not None:
         acting = conn.execute(text("SELECT current_setting('app.user_id', true)")).scalar_one()
         if acting != str(constrained_for):
@@ -266,7 +304,8 @@ def search(
     query = _clean(q)
     country = country.upper() if country else None
     city = _clean(city) or None
-    where, values = _eligible(country, city, remote, constrained_for)
+    sources = sorted(set(sources))
+    where, values = _eligible(country, city, remote, constrained_for, sources)
     model = active_model()
     person = constrained_for or viewer
     vector = _query_vector(conn, where, values, query, model, person) if query and mode == "hybrid" else None
@@ -274,7 +313,7 @@ def search(
         used = mode  # nothing to rank: the list is the same in both modes
     else:
         used = "hybrid" if vector is not None else "keyword"
-    fingerprint = _fingerprint(query, country, city, remote, constrained_for is not None)
+    fingerprint = _fingerprint(query, country, city, remote, constrained_for is not None, sources)
     after = _decode_cursor(cursor, used, fingerprint, listing=not query) if cursor else None
 
     values = {**values, "fetch": limit + 1}
@@ -298,7 +337,8 @@ def search(
     log.event(
         "jobs.search", method=used, result_count=len(shown), duration_ms=round((time.monotonic() - started) * 1000)
     )
-    return SearchPage([_job(row) for row in shown], next_cursor, used)
+    counted = _source_counts(conn, *_eligible(country, city, remote, constrained_for))
+    return SearchPage([_job(row) for row in shown], next_cursor, used, counted)
 
 
 def get_job(conn: Connection, job_id: int) -> dict[str, Any] | None:

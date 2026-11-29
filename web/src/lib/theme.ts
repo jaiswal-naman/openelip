@@ -45,3 +45,39 @@ export function useTheme(): { choice: ThemeChoice; setChoice: (choice: ThemeChoi
   const choice = useSyncExternalStore(subscribe, readTheme, () => "system" as const);
   return { choice, setChoice: setTheme };
 }
+
+export type ResolvedTheme = "light" | "dark";
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function systemIsDark(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
+}
+
+/** The theme on screen now: the stored choice, or the system's when nothing is stored. */
+export function resolveTheme(choice: ThemeChoice, systemDark: boolean): ResolvedTheme {
+  return choice === "system" ? (systemDark ? "dark" : "light") : choice;
+}
+
+function readResolved(): ResolvedTheme {
+  return resolveTheme(readTheme(), systemIsDark());
+}
+
+function subscribeResolved(listener: () => void): () => void {
+  const stop = subscribe(listener);
+  const media = typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
+  media?.addEventListener?.("change", listener); // the system changes while nothing is stored
+  return () => {
+    stop();
+    media?.removeEventListener?.("change", listener);
+  };
+}
+
+/**
+ * The two-state theme switch (design: "Dark mode" / "Light mode"). It shows the theme on screen, following the system until
+ * the person flips it; flipping stores light or dark. "Follow the system" stays reachable through `setTheme("system")`.
+ */
+export function useResolvedTheme(): { theme: ResolvedTheme; toggle: () => void; setResolved: (theme: ResolvedTheme) => void } {
+  const theme = useSyncExternalStore(subscribeResolved, readResolved, () => "light" as const);
+  return { theme, toggle: () => setTheme(theme === "dark" ? "light" : "dark"), setResolved: setTheme };
+}

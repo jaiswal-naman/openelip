@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import { ErrorState } from "@/components/ui/States";
+import { Tag } from "@/components/ui/Tag";
+import { SparkIcon } from "@/features/match-detail/icons";
 import { isFailure } from "@/lib/api/errors";
 import { describeFailure } from "@/lib/api/problems";
 import { PACKET_QUESTION_LABELS } from "@/lib/labels";
@@ -38,7 +40,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** The packet for this job (APP-02): a short note and an answer to each question, ready to copy. Nothing is sent anywhere. */
+/**
+ * The packet for this job (design 05-tailor-resume, Application packet; APP-02): a short note and an answer to each question,
+ * ready to copy. The ready packet scrolls inside its card so the page stays one screen tall. Nothing is sent anywhere.
+ */
 export function PacketSection({ jobId, tailoredId }: { jobId: number; tailoredId: string }) {
   const api = useApi();
   const packet = useQuery(packetForJobQuery(api, jobId));
@@ -46,15 +51,19 @@ export function PacketSection({ jobId, tailoredId }: { jobId: number; tailoredId
   const data = packet.data ?? null;
 
   return (
-    <section aria-labelledby="packet-heading" className={styles.panel}>
-      <h2 id="packet-heading" className="t-section">
-        Application packet
-      </h2>
-      <p className="t-small muted">A note and answers drafted from your record, to copy into the application. Questions about pay, notice, start date and work authorisation are left for you. Nothing is sent.</p>
+    <section aria-labelledby="packet-heading" className={`${styles.card} rise`} style={{ ["--rise-delay" as string]: "300ms" }}>
+      <div className={styles.cardHead}>
+        <h2 id="packet-heading" className={styles.cardTitle}>
+          Application packet
+        </h2>
+        <Tag>Nothing is sent</Tag>
+      </div>
+      <p className={styles.bodyt}>A note and answers drafted from your record, to copy into the application. Questions about pay, notice, start date and work authorisation are left for you. Nothing is sent.</p>
       {packet.isError && <ErrorState what="Could not load the packet." error={packet.error} onRetry={() => void packet.refetch()} />}
       {data === null || data.status === "superseded" ? (
-        <div className={styles.row}>
+        <div className={styles.acts}>
           <Button variant="primary" isPending={request.isPending} onPress={() => request.mutate()}>
+            <SparkIcon />
             Prepare packet
           </Button>
         </div>
@@ -83,7 +92,7 @@ function ReadyPacket({ jobId, packet }: { jobId: number; packet: PacketView }) {
   const applied = useRecordApplied(jobId, packet.id);
   const exists = isFailure(applied.error, "conflict");
   return (
-    <div className={styles.packet}>
+    <div className={styles.packet} role="region" aria-label="Your packet" tabIndex={0}>
       {packet.cover_note !== null && packet.cover_note !== "" && (
         <div className={styles.note}>
           <h3 className="t-card">Short note</h3>

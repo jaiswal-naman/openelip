@@ -1,4 +1,8 @@
+/* design .main .foot: one small centred line at the foot of the main panel */
 .footer {
-  padding-block: var(--sp-20);
-  border-block-start: 1px solid var(--line);
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  text-align: center;
 }

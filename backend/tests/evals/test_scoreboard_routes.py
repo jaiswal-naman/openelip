@@ -121,6 +121,7 @@ def tunnel_metrics(**scenarios):
 def test_signed_out_is_401(clean):
     assert client(None).get("/v1/control/evals").status_code == 401
     assert client(None).get(f"/v1/control/evals/runs/{uuid4()}").status_code == 401
+    assert client(None).get("/v1/control/evals/suites/guardian/history").status_code == 401
 
 
 def test_a_candidate_and_an_employer_only_account_both_read_the_same_board(clean):
@@ -195,6 +196,54 @@ def test_harness_smoke_runs_are_not_on_the_board(clean):
     person = candidate(clean)
     add_run(clean, "harness_smoke")
     assert "harness_smoke" not in [s["suite"] for s in board(person)["suites"]]
+
+
+# ---- a suite over time ----------------------------------------
+
+
+def history(user, suite, **params):
+    response = client(user).get(f"/v1/control/evals/suites/{suite}/history", params=params)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def test_a_suites_history_is_every_finished_run_newest_first_as_the_scoreboard_shows_one(clean):
+    person = candidate(clean)
+    old = add_run(clean, "guardian", status="failed", hours=1, metrics={"n": 10, "passed": 9, "score": 0.9})
+    new = add_run(clean, "guardian", hours=2, config={"mode": "live", "model": "invented/model-1"})
+    add_run(clean, "guardian", status="running", hours=3)  # no result yet
+    add_run(clean, "guardian", status="error", hours=4, metrics={"error_code": "boom"})  # no result either
+    add_run(clean, "chat", hours=5)  # another suite
+
+    data = history(person, "guardian")
+    assert (data["suite"], data["next_cursor"]) == ("guardian", None)
+    assert [r["run_id"] for r in data["results"]] == [str(new), str(old)]
+    latest = {s["suite"]: s["result"] for s in board(person)["suites"]}["guardian"]
+    assert data["results"][0] == latest  # the newest is exactly the scoreboard's
+    assert (data["results"][1]["status"], data["results"][1]["score"], data["results"][1]["mode"]) == (
+        "failed",
+        0.9,
+        "replay",
+    )
+    assert history(person, "injection")["results"] == []  # a suite never run has an empty history, not an error
+
+
+def test_a_suites_history_pages_by_cursor_without_a_repeat_and_refuses_what_it_does_not_show(clean):
+    person = candidate(clean)
+    runs = [add_run(clean, "dossier", hours=h) for h in range(5)]
+    seen, cursor = [], None
+    while True:
+        data = history(person, "dossier", limit=2, **({"cursor": cursor} if cursor else {}))
+        seen += [r["run_id"] for r in data["results"]]
+        cursor = data["next_cursor"]
+        if cursor is None:
+            break
+    assert seen == [str(r) for r in reversed(runs)]
+    for suite in ("wind_tunnel", "harness_smoke", "nope"):
+        response = client(person).get(f"/v1/control/evals/suites/{suite}/history")
+        assert response.status_code == 404 and response.json()["error"]["code"] == "not_found"
+    bad = client(person).get("/v1/control/evals/suites/dossier/history", params={"cursor": "not-ours"})
+    assert bad.status_code == 400 and bad.json()["error"]["code"] == "invalid_request"
 
 
 # ---- the wind tunnel ----------------------------------------
@@ -386,6 +435,7 @@ def test_the_handlers_are_plain_def():
 
     assert not inspect.iscoroutinefunction(routes.scoreboard)
     assert not inspect.iscoroutinefunction(routes.run_detail)
+    assert not inspect.iscoroutinefunction(routes.suite_history)
 
 
 def test_the_scoreboard_needs_only_the_api_login(clean, monkeypatch):

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { meQuery } from "@/features/auth/queries";
 import { HeldDecision } from "@/features/matches/HeldDecision";
 import { loadMatch } from "@/features/matches/loadMatch";
-import { MatchDetail } from "@/features/matches/MatchDetail";
+import { MatchPage } from "@/features/match-detail/MatchPage";
 import { serverApi } from "@/lib/api/server";
 import { makeQueryClient } from "@/lib/query";
 
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * One match (MAT-03, MAT-04): the requirement table with the evidence, and both texts it cites. No session goes to sign in
+ * One match (MAT-03, MAT-04; design 04-match-detail): the Overview, Evidence, Job text and Constraints tabs. No session goes to sign in
  * and comes back here. The decision id is the match's id; another person's id, an unknown id and an address that is not an
  * id all show the not-found page (threat T-04-35). A link to a job that was filtered or withheld says so instead.
  */
@@ -34,5 +34,5 @@ export default async function MatchRoute({ params }: Props) {
   const me = await makeQueryClient().fetchQuery(meQuery(await serverApi())).catch(() => undefined);
   if (me === null) redirect(`/sign-in?next=${encodeURIComponent(`/app/matches/${id}`)}`);
   const loaded = await getMatch(id);
-  return <div className="container page">{loaded.kind === "match" ? <MatchDetail match={loaded.match} /> : <HeldDecision decision={loaded.decision} />}</div>;
+  return <div className="container page">{loaded.kind === "match" ? <MatchPage match={loaded.match} /> : <HeldDecision decision={loaded.decision} />}</div>;
 }

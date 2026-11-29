@@ -1,70 +1,93 @@
-/* The Applications section of /app/campaigns (APP-01). Tokens only. */
+/* The Applications section of /app/campaigns (APP-01) and the Record status dialog. Tokens only. */
 
-.section {
+/* The recorded applications (design 08-applications-board, "Applications"): one row with an empty state when there are none,
+   else a panel holding a table that scrolls inside itself. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.panel {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
+  gap: 8px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  background: var(--surface);
 }
 
-.list {
+.panel table {
+  min-width: 640px; /* on a phone the table scrolls sideways inside the panel */
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.empty {
   display: flex;
-  flex-direction: column;
-  border-block-start: 1px solid var(--line);
+  flex: 1 1 520px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
 }
 
-.list > li {
-  border-block-end: 1px solid var(--line);
+.empty p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.84375rem;
+  line-height: 1.5;
 }
 
-/* One application, one hairline row: the job, then its history, then the status chip and the menu at the right edge */
-.item {
+.icon {
   display: grid;
-  gap: var(--sp-8) var(--sp-24);
-  padding: var(--sp-16) var(--sp-8);
-  transition: background-color var(--dur-fast) var(--ease-in);
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
-@media (min-width: 48rem) {
-  .item {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) auto;
-    align-items: start;
-  }
+.icon svg {
+  width: 20px;
+  height: 20px;
 }
 
-@media (hover: hover) {
-  .item:hover {
-    background: var(--surface-2);
-  }
-}
-
-.main {
+.co {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-/* The revision history: a status and its time on each line, the times in the page's tabular figures */
+.role {
+  font-weight: 600;
+}
+
+/* The revision history: a status and its time on each line */
 .history {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
   color: var(--muted);
   font-size: var(--fs-small);
-}
-
-.side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-8);
-}
-
-@media (min-width: 48rem) {
-  .side {
-    align-items: flex-end;
-  }
+  list-style: none;
 }
 
 .overlay {
@@ -82,7 +105,7 @@
   width: min(100%, 28rem);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background: var(--surface-solid);
   box-shadow: var(--shadow-2);
 }
 

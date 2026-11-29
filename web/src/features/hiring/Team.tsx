@@ -1,116 +1,150 @@
 "use client";
 
 import { useState } from "react";
-import { Cell, Column, Form, Row, Table, TableBody, TableHeader } from "react-aria-components";
+import { Form } from "react-aria-components";
 import { Button } from "@/components/ui/Button";
-import { LinkButton } from "@/components/ui/LinkButton";
-import { EmptyState, ErrorState } from "@/components/ui/States";
+import { DataTable } from "@/components/ui/DataTable";
+import { Panel } from "@/components/ui/Panel";
+import { StatTile, StatTiles } from "@/components/ui/StatTile";
+import { ErrorState } from "@/components/ui/States";
+import { Tag } from "@/components/ui/Tag";
 import { TextField } from "@/components/ui/TextField";
-import { TitleBlock } from "@/components/ui/TitleBlock";
-import ledger from "@/components/ui/ledger.module.css";
 import { NativeSelect } from "@/ui/patterns/NativeSelect";
 import { describeFailure } from "@/lib/api/problems";
 import { MEMBER_STATUS_LABELS, ORG_ROLE_LABELS } from "@/lib/labels";
 import { type Member, type OrgRole, useChangeMemberRole, useClaimOwnership, useInvite, useMembership, useOrg, useRemoveMember } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
-import styles from "./hiring.module.css";
+import { NotSetUp } from "./DeskEmpty";
+import { HiringHead } from "./HiringHead";
+import { OrgName } from "./HiringShell";
+import styles from "./desk.module.css";
 
 /** /hire/team: members and pending invitations. Hidden buttons are for clarity; the server enforces who may do what (T-06-37). */
 export function Team() {
   const { membership, isLoading } = useMembership();
-  if (isLoading) return <p role="status" className="muted">Loading.</p>;
-  if (membership === null)
+  if (isLoading) {
     return (
-      <EmptyState action={<LinkButton href="/hire/roles">Set up your hiring desk</LinkButton>}>
-        Create your organization on the Roles page first.
-      </EmptyState>
+      <>
+        <HiringHead title="Team" lead={<p>Loading your hiring desk.</p>} />
+        <div className={styles.skeleton} role="status" aria-label="Loading your hiring desk" />
+      </>
     );
-  return <TeamOf orgId={membership.id} />;
+  }
+  if (membership === null) {
+    return (
+      <>
+        <HiringHead title="Team" lead={<p>Your hiring desk is not set up yet.</p>} />
+        <NotSetUp art="team" />
+      </>
+    );
+  }
+  return <TeamOf orgId={membership.id} orgName={membership.name} synthetic={membership.is_synthetic} />;
 }
 
-function TeamOf({ orgId }: { orgId: string }) {
+function TeamOf({ orgId, orgName, synthetic }: { orgId: string; orgName: string; synthetic: boolean }) {
   const org = useOrg(orgId);
   const change = useChangeMemberRole(orgId);
   const remove = useRemoveMember(orgId);
   const claim = useClaimOwnership(orgId);
-  if (org.isError) return <ErrorState what="Could not load your team." error={org.error} onRetry={() => void org.refetch()} />;
-  if (org.data === undefined) return <p role="status" className="muted">Loading your team.</p>;
-
-  const { members, role: mine } = org.data;
+  const mine = org.data?.role;
   const canManage = mine === "owner" || mine === "admin";
+
+  const head = (
+    <HiringHead
+      title="Team"
+      lead={
+        <>
+          <OrgName name={orgName} synthetic={synthetic} />
+          {mine !== undefined && <span>{canManage ? "Who can act for this organization." : "Owners and admins invite people and change roles."}</span>}
+        </>
+      }
+    />
+  );
+  if (org.isError)
+    return (
+      <>
+        {head}
+        <ErrorState what="Could not load your team." error={org.error} onRetry={() => void org.refetch()} />
+      </>
+    );
+  if (org.data === undefined || mine === undefined)
+    return (
+      <>
+        {head}
+        <div className={styles.skeleton} role="status" aria-label="Loading your team" />
+      </>
+    );
+
+  const { members } = org.data;
   const owners = members.filter((member) => member.role === "owner" && member.status === "active").length;
   const failure = change.error ?? claim.error;
 
   return (
-    <div className={styles.page}>
-      <TitleBlock
-        title="Team"
-        lines={
-          <>
-            <p className={styles.company}>{org.data.name}</p>
-            <p className="t-small">{canManage ? "Who can act for this organization." : "Owners and admins invite people and change roles."}</p>
-          </>
-        }
-        cells={[
-          { label: "Members", value: members.filter((member) => member.status === "active").length },
-          { label: "Invited", value: members.filter((member) => member.status === "invited").length, tone: "muted" },
-          { label: "Your role", value: ORG_ROLE_LABELS[mine], tone: "muted" },
-        ]}
-      />
+    <>
+      {head}
+      <StatTiles label="Your team in numbers">
+        <StatTile label="Members" value={members.filter((member) => member.status === "active").length} />
+        <StatTile label="Invited" value={members.filter((member) => member.status === "invited").length} small="Waiting to join" />
+        <StatTile label="Your role" value={ORG_ROLE_LABELS[mine]} />
+      </StatTiles>
+
       {owners === 0 && mine === "admin" && (
-        <div className={styles.paper}>
-          <p>This organization has no owner.</p>
-          <div className={styles.row}>
+        <Panel title="This organization has no owner." sub="An admin can take ownership so someone can manage it." delay={30}>
+          <div className={styles.acts}>
             <Button variant="primary" isPending={claim.isPending} onPress={() => claim.mutate()}>
               Claim ownership
             </Button>
           </div>
-        </div>
+        </Panel>
       )}
       {failure && (
         <p role="alert" className={styles.problem}>
           {describeFailure(failure)}
         </p>
       )}
-      <Table aria-label="Members" className={ledger.table}>
-        <TableHeader>
-          <Column isRowHeader>Name</Column>
-          <Column>Email</Column>
-          <Column>Role</Column>
-          <Column>Status</Column>
-          <Column>Actions</Column>
-        </TableHeader>
-        <TableBody>
-          {members.map((member) => (
-            <Row key={member.member_id} id={member.member_id} textValue={member.display_name ?? member.email ?? "Member"}>
-              <Cell className={styles.words}>{member.display_name ?? "-"}</Cell>
-              <Cell className={styles.words} data-label="Email">
-                {member.email ?? "-"}
-              </Cell>
-              <Cell className={styles.cellField} data-label="Role">
-                {canManage && member.role !== "owner" ? (
-                  <NativeSelect
-                    label={`Role of ${member.email ?? member.display_name ?? "member"}`}
-                    value={member.role}
-                    options={(["member", "admin"] as const).map((role) => ({ value: role, label: ORG_ROLE_LABELS[role] }))}
-                    onChange={(role) => change.mutate({ memberId: member.member_id, role: role as OrgRole })}
-                  />
-                ) : (
-                  ORG_ROLE_LABELS[member.role]
-                )}
-              </Cell>
-              <Cell data-label="Status">{MEMBER_STATUS_LABELS[member.status]}</Cell>
-              <Cell data-label={canManage && !(member.role === "owner" && owners <= 1) ? "Actions" : undefined}>
-                {canManage && !(member.role === "owner" && owners <= 1) && (
-                  <RemoveButton member={member} onRemove={() => remove.mutateAsync(member.member_id)} />
-                )}
-              </Cell>
-            </Row>
-          ))}
-        </TableBody>
-      </Table>
+
+      <Panel title="Members" sub={`${members.length} ${members.length === 1 ? "person" : "people"}, with their role and status`} delay={60}>
+        <DataTable label="Members" maxHeight="24rem">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member) => (
+              <tr key={member.member_id}>
+                <td className={`${styles.cellTitle} ${styles.nowrap}`}>{member.display_name ?? "-"}</td>
+                <td className={styles.nowrap}>{member.email ?? "-"}</td>
+                <td className={styles.roleCell}>
+                  {canManage && member.role !== "owner" ? (
+                    <NativeSelect
+                      label={`Role of ${member.email ?? member.display_name ?? "member"}`}
+                      value={member.role}
+                      options={(["member", "admin"] as const).map((role) => ({ value: role, label: ORG_ROLE_LABELS[role] }))}
+                      onChange={(role) => change.mutate({ memberId: member.member_id, role: role as OrgRole })}
+                    />
+                  ) : (
+                    ORG_ROLE_LABELS[member.role]
+                  )}
+                </td>
+                <td className={styles.nowrap}>
+                  <Tag tone={member.status === "active" ? "ok" : member.status === "invited" ? "warn" : "neutral"}>{MEMBER_STATUS_LABELS[member.status]}</Tag>
+                </td>
+                <td>{canManage && !(member.role === "owner" && owners <= 1) && <RemoveButton member={member} onRemove={() => remove.mutateAsync(member.member_id)} />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      </Panel>
+
       {canManage && <InviteForm orgId={orgId} />}
-    </div>
+    </>
   );
 }
 
@@ -119,7 +153,8 @@ function RemoveButton({ member, onRemove }: { member: Member; onRemove: () => Pr
   const who = member.email ?? member.display_name ?? "this member";
   return (
     <ConfirmDialog
-      trigger={pending ? `Revoke invitation for ${who}` : `Remove ${who}`}
+      trigger={pending ? "Revoke" : "Remove"}
+      triggerLabel={pending ? `Revoke invitation for ${who}` : `Remove ${who}`}
       title={pending ? "Revoke this invitation?" : "Remove this member?"}
       confirm={pending ? "Revoke" : "Remove"}
       onConfirm={onRemove}
@@ -134,12 +169,9 @@ function InviteForm({ orgId }: { orgId: string }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"member" | "admin">("member");
   return (
-    <section aria-labelledby="invite" className={styles.paper}>
-      <h2 id="invite" className="t-section">
-        Invite by email
-      </h2>
+    <Panel title="Invite by email" sub="They join from the Roles page once signed in with this address." delay={120}>
       <Form
-        className={styles.stack}
+        className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
           invite.mutate({ email: email.trim(), role }, { onSuccess: () => setEmail("") });
@@ -164,6 +196,6 @@ function InviteForm({ orgId }: { orgId: string }) {
         )}
         {invite.isSuccess && <p role="status">Invitation sent.</p>}
       </Form>
-    </section>
+    </Panel>
   );
 }

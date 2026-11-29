@@ -9,14 +9,17 @@ left anywhere is the canary test; these prove the flow around it.
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from app.platform import db, queue, relay
+from app.platform import config, db, queue, relay
+from app.platform.errors import ApiError
 from app.trust import deletion
 
 EMAIL = "ada@mail.test"
@@ -222,6 +225,18 @@ def test_the_body_must_be_a_six_digit_code(ada, api_client, engine, body):
     assert one(engine, "SELECT status FROM users WHERE id = :u", u=ada) == "active"
 
 
+def test_in_server_mode_typing_delete_is_not_enough_the_emailed_code_is_needed(ada, api_client, engine):
+    response = api_client.post(
+        "/v1/privacy/deletion", json={"confirm": "DELETE"}, headers={"Idempotency-Key": uuid4().hex}
+    )
+    error = refused(response, 422, "validation_failed")
+    assert error["details"]["fields"] == [
+        {"field": "code", "issue": "required in this mode"},
+        {"field": "confirm", "issue": "not used in this mode"},
+    ]
+    assert one(engine, "SELECT status FROM users WHERE id = :u", u=ada) == "active"
+
+
 def test_deletion_needs_a_key_and_json(ada, api_client):
     refused(api_client.post("/v1/privacy/deletion", json={"code": "123456"}), 400, "idempotency_key_missing")
     wrong = api_client.post(
@@ -411,3 +426,80 @@ def test_the_ledger_path_defaults_to_the_volume_and_follows_the_environment(monk
     assert str(deletion.ledger_path()).replace("\\", "/") == "/srv/erasure/ledger.jsonl"
     monkeypatch.setenv("ERASURE_LEDGER_PATH", "somewhere/else.jsonl")
     assert deletion.ledger_path().as_posix() == "somewhere/else.jsonl"
+
+
+# ---- local mode: the owner types DELETE (DECISIONS 4) ---------------------------------------------------------------
+
+HOME = "http://localhost:8080"
+OWNER = "owner@example.test"
+
+
+@pytest.fixture
+def local_owner(api_client, monkeypatch):
+    """The process in local mode and a browser on the owner's computer, signed in as the owner (no code exists)."""
+    chosen = replace(config.get(), app_mode="local")
+    monkeypatch.setattr(config, "get", lambda: chosen)
+    client = TestClient(api_client.app, base_url=HOME)
+    response = client.post("/v1/auth/local", json={})
+    assert response.status_code == 201, response.text
+    return client, UUID(response.json()["data"]["id"])
+
+
+def typed(client, body, **headers):
+    return client.post("/v1/privacy/deletion", json=body, headers={"Idempotency-Key": uuid4().hex, **headers})
+
+
+def test_in_local_mode_typing_delete_closes_the_account_and_the_erasure_keeps_every_guarantee(
+    local_owner, engine, ledger, mailbox, run_jobs
+):
+    client, owner = local_owner
+    add_pending_mail(engine, owner, "brief:local")
+
+    answer = accepted(typed(client, {"confirm": "DELETE"}))
+
+    assert (answer["kind"], answer["status"], answer["revoked"]) == ("deletion", "queued", {"sessions": 1})
+    assert one(engine, "SELECT status FROM users WHERE id = :u", u=owner) == "deleting"
+    assert one(engine, "SELECT status FROM outbox WHERE dedupe_key = 'brief:local'") == "cancelled"
+    refused(client.get("/v1/me"), 401, "unauthenticated")  # signed out at once
+    assert one(engine, "SELECT count(*) FROM login_codes") == 0  # no code was made or needed
+
+    assert run_jobs() == 1
+    assert one(engine, "SELECT count(*) FROM users WHERE id = :u", u=owner) == 0
+    (line,) = ledger.read_text(encoding="utf-8").splitlines()  # the erasure ledger, as in server mode
+    assert json.loads(line)["user_id"] == str(owner)
+    assert mailbox == []  # the owner's address is reserved and never mailed
+    again = client.post("/v1/auth/local", json={})  # the next start makes a new, empty owner
+    assert again.status_code == 201 and again.json()["data"]["id"] != str(owner)
+
+
+@pytest.mark.parametrize(
+    ("body", "fields"),
+    [
+        ({}, ["confirm"]),
+        ({"code": "123456"}, ["confirm", "code"]),  # local mode has no mailbox, so no code
+        ({"confirm": "DELETE", "code": "123456"}, ["code"]),
+        ({"confirm": "delete"}, ["confirm"]),  # exactly the word, in capitals
+        ({"confirm": "DELETE "}, ["confirm"]),
+    ],
+)
+def test_in_local_mode_anything_but_the_typed_word_alone_is_refused_and_changes_nothing(
+    local_owner, engine, body, fields
+):
+    client, owner = local_owner
+    error = refused(typed(client, body), 422, "validation_failed")
+    assert [f["field"] for f in error["details"]["fields"]] == fields
+    assert one(engine, "SELECT status FROM users WHERE id = :u", u=owner) == "active"
+
+
+def test_in_local_mode_a_request_addressed_to_another_host_is_refused(local_owner, engine):
+    client, owner = local_owner
+    refused(typed(client, {"confirm": "DELETE"}, host="evil.example"), 403, "forbidden")
+    assert one(engine, "SELECT status FROM users WHERE id = :u", u=owner) == "active"
+
+
+def test_without_a_code_the_deletion_is_refused_anywhere_but_local_mode(ada, engine):
+    with engine.begin() as conn:  # refused before anything is read
+        with pytest.raises(ApiError) as refusal:
+            deletion.request_deletion(conn, ada, None)
+    assert (refusal.value.status, refusal.value.code) == (401, "code_invalid")
+    assert one(engine, "SELECT status FROM users WHERE id = :u", u=ada) == "active"

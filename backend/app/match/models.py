@@ -39,7 +39,7 @@ UnverifiedFlag = Literal[
     "seniority_not_stated",
 ]
 EvidenceVerdict = Literal["met", "partly_met", "not_met", "no_evidence"]
-FeedbackKind = Literal["save", "unsave", "dismiss"]
+FeedbackKind = Literal["save", "unsave", "dismiss", "undismiss"]
 DismissReason = Literal[
     "not_interested_role",
     "not_interested_company",

@@ -19,6 +19,7 @@ from sqlalchemy import Connection, text
 from app.apply import api as apply
 from app.guardian import api as guardian
 from app.hiring import api as hiring
+from app.ingest import api as ingest
 from app.platform import outbox
 from app.platform.errors import ApiError
 
@@ -154,10 +155,11 @@ def usd(micro: int) -> str:
 
 # ---- reading rows ----------------------------------------
 
-_CARD = """SELECT c.id, c.user_id, c.job_id, c.stage::text AS stage, c.paused_at,
+_CARD = f"""SELECT c.id, c.user_id, c.job_id, c.stage::text AS stage, c.paused_at,
                   c.closed_reason::text AS closed_reason,
                   c.closed_at, c.budget_microusd, c.follow_up_after_days, c.follow_up_email, c.introduction_id,
                   c.created_at, c.updated_at, j.title, j.company_name, j.apply_url,
+                  {ingest.logo_sha_sql("j.source_id")} AS logo_sha,
                   GREATEST(c.updated_at, (SELECT max(a.created_at) FROM agent_actions a WHERE a.campaign_id = c.id))
                       AS last_activity_at
            FROM campaigns c JOIN jobs j ON j.id = c.job_id"""
@@ -287,6 +289,7 @@ def _card(row: Any, facts: _Facts) -> dict[str, Any]:
         "id": row.id,
         "title": row.title,
         "company_name": row.company_name,
+        "company_logo_url": ingest.logo_url(row.logo_sha),
         "from_introduction": row.introduction_id is not None,
         "paused_at": row.paused_at,
         "pause_reason": reason,
@@ -465,7 +468,13 @@ def detail(conn: Connection, user_id: UUID, campaign_id: UUID) -> dict[str, Any]
         )
     return {
         "id": row.id,
-        "job": {"id": row.job_id, "title": row.title, "company_name": row.company_name, "apply_url": row.apply_url},
+        "job": {
+            "id": row.job_id,
+            "title": row.title,
+            "company_name": row.company_name,
+            "company_logo_url": ingest.logo_url(row.logo_sha),
+            "apply_url": row.apply_url,
+        },
         "stage": row.stage,
         "from_introduction": row.introduction_id is not None,
         "introduction": introduction,
@@ -486,10 +495,42 @@ def detail(conn: Connection, user_id: UUID, campaign_id: UUID) -> dict[str, Any]
         "dossier": _dossier(conn, user_id, row.id, steps),
         "fit": outputs.get("fit"),
         "packet": _packet(conn, user_id, steps, actions),
-        "prep": outputs.get("interview_prep"),
+        "prep": _prep(outputs.get("interview_prep")),
         "follow_ups": _follow_ups(conn, actions, steps),
         "pending_approvals": [{"id": a.id, "kind": a.kind} for a in facts.approvals.get(row.id, [])],
     }
+
+
+def _prep(output: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The interview_prep step's pack (coach.to_output) in the shape of the API's InterviewPrep, or None until the Coach
+    has stored one: a step that failed or is still waiting holds no questions. Stored packs are read defensively, so a
+    key that an older pack lacks, or holds in another type, reads as its default instead of failing the whole page."""
+    if output is None or not isinstance(output.get("questions"), list):
+        return None
+
+    def ints(values: Any) -> list[int]:
+        return [v for v in values if isinstance(v, int) and not isinstance(v, bool)] if isinstance(values, list) else []
+
+    questions = [
+        {
+            "text": q["text"],
+            "requirement_id": q.get("requirement_id") if ints([q.get("requirement_id")]) else None,
+            "fact_ids": [str(f) for f in q.get("fact_ids") or [] if isinstance(f, str)],
+            "gap": q.get("gap") is True,
+            "framing": q.get("framing") if isinstance(q.get("framing"), str) else "",
+        }
+        for q in output["questions"]
+        if isinstance(q, dict) and isinstance(q.get("text"), str)
+    ]
+    asks = output.get("ask_them")
+    ask_them = [
+        {"text": a["text"], "claim_indexes": ints(a.get("claim_indexes"))}
+        for a in (asks if isinstance(asks, list) else [])
+        if isinstance(a, dict) and isinstance(a.get("text"), str)
+    ]
+    removed = output.get("removed_by_reason")
+    counts = {str(k): v for k, v in (removed.items() if isinstance(removed, dict) else []) if ints([v])}
+    return {"questions": questions, "ask_them": ask_them, "removed_by_reason": counts}
 
 
 # ---- by job (chat) ----------------------------------------

@@ -14,7 +14,7 @@ from app.campaigns import control_routes
 from app.main import create_app
 from app.platform import config, db
 from app.platform.sessions import Principal, current_user
-from tests.campaigns.factories import make_action, make_campaign, make_run, make_world
+from tests.campaigns.factories import make_action, make_approval, make_campaign, make_run, make_world
 from tests.conftest import _empty_tables
 from tests.match import factories as match_factories
 
@@ -133,6 +133,25 @@ def test_lists_agent_runs_and_scout_runs_newest_first_with_cost_blocked_and_dura
     assert scout["campaign"] is None and scout["cost_usd"] is None and scout["blocked"] == 0
     assert scout["duration_ms"] is not None
     assert data["next_cursor"] is None and data["server_time"]
+    assert not any(r["waiting_for_approval"] for r in data["runs"])  # nothing of these runs awaits an approval
+
+
+def test_a_run_whose_outside_action_awaits_an_unexpired_approval_is_waiting_for_the_person(clean):
+    w = world(clean)
+    waiting = add_run(clean, w, "operator", minutes=0)
+    lapsed = add_run(clean, w, "operator", minutes=1)
+    decided = add_run(clean, w, "operator", minutes=2)
+    sibling = add_run(clean, w, "writer", minutes=3)  # the same campaign, but the action is not this run's
+    with clean.begin() as conn:
+        make_approval(conn, make_action(conn, waiting, status="awaiting_approval"))
+        make_approval(conn, make_action(conn, lapsed, status="awaiting_approval"), expires_in="-1 minute")
+        make_approval(conn, make_action(conn, decided, status="awaiting_approval"), status="rejected")
+    add_match_run(clean, w.user, minutes=4)
+
+    runs = {r["id"]: r["waiting_for_approval"] for r in get(w.user).json()["data"]["runs"]}
+    assert runs[str(waiting)] is True
+    assert (runs[str(lapsed)], runs[str(decided)], runs[str(sibling)]) == (False, False, False)
+    assert sum(runs.values()) == 1
 
 
 def test_a_running_match_run_is_running_and_a_failed_one_failed(clean):

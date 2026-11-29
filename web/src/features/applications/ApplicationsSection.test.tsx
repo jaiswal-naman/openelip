@@ -19,13 +19,16 @@ const application = {
 };
 
 describe("ApplicationsSection", () => {
-  it("lists each application with its status pill and its history with times", async () => {
+  it("lists each application in a table with its status tag and its history with times", async () => {
     renderWithApi(<ApplicationsSection />, { "GET /v1/applications": ok([application]) });
-    const item = (await screen.findByRole("heading", { name: "Platform Engineer" })).closest("li") as HTMLElement;
-    expect(within(item).getByText("Interview")).toBeInTheDocument();
-    const history = within(item).getByRole("list", { name: "History of Platform Engineer" });
+    const table = await screen.findByRole("table");
+    const row = within(table).getByText("Platform Engineer").closest("tr") as HTMLElement;
+    expect(within(row).getByText("Initech Demo")).toBeInTheDocument();
+    expect(within(row).getAllByText("Interview")[0]).toBeInTheDocument();
+    const history = within(row).getByRole("list", { name: "History of Platform Engineer" });
     expect(within(history).getAllByRole("listitem")).toHaveLength(2);
     expect(history.querySelectorAll("time")).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "Applications" })).toBeInTheDocument();
   });
 
   it("points an empty list at the matches", async () => {

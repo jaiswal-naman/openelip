@@ -1,0 +1,623 @@
+/*
+ * The redesign's shared pieces (design/openelip-handoff/styles/openelip.css): panel, stat tile, segmented control, tag, company
+ * badge, citation chip, compose box, question chips, step indicator, timeline, table. Colours come from tokens.css only, so
+ * dark mode needs nothing here.
+ */
+
+/* ---- panel (.pn) ---- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.slim {
+  gap: 12px;
+  padding: 16px 22px 18px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panelSub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* The link at a panel's right (.lnk) */
+.panelLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.panelLink svg {
+  width: 13px;
+  height: 13px;
+}
+
+.panelLink:hover {
+  color: var(--accent-hover);
+}
+
+@media (max-width: 63.99rem) {
+  .panel {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .panelTitle {
+    font-size: 0.90625rem; /* 14.5px */
+  }
+}
+
+/* ---- stat tiles (.stats / .stat) ---- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.statValue {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.625rem; /* 26px */
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.statSmall {
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+/* ---- segmented control (.seg); also styles React Aria tabs given these classes ---- */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--side-item-line);
+  border-radius: var(--r-lg);
+  background: var(--side-item);
+  box-shadow: inset 0 1px 2px rgb(11 16 32 / 0.04);
+}
+
+@media (max-width: 63.99rem) {
+  .seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+.segItem {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .segItem:hover {
+    background: var(--nav-hover);
+    color: var(--text);
+  }
+}
+
+.segItem[aria-current="page"],
+.segItem[aria-current="true"],
+.segItem[data-selected] {
+  background: var(--seg-on);
+  box-shadow: var(--seg-on-shadow);
+  color: var(--text);
+}
+
+
+.segItem[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.segCount {
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.segCount[data-tone="red"] {
+  background: var(--redline-soft);
+  color: var(--redline);
+}
+
+/* ---- tags (.tag, .g .r .i) and the count badge (.n) ---- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tag svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tag[data-tone="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.tag[data-tone="bad"] {
+  background: var(--redline-soft);
+  color: var(--redline);
+}
+
+.tag[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.tag[data-tone="warn"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.count {
+  min-width: 22px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--redline-soft);
+  color: var(--redline);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.count[data-tone="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+/* ---- company badge (.lg): a 30px white circle with a hairline ---- */
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--badge-line);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+
+/* ---- citation chip (.cite) ---- */
+.cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+a.cite:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* ---- question chips (.qs / .qk) ---- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+@media (max-width: 63.99rem) {
+  .chips {
+    flex-wrap: nowrap;
+    margin: 0 -14px;
+    padding: 2px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--chip-line);
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.84375rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.chip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--accent-line);
+    background: var(--surface-solid);
+    color: var(--accent-strong);
+  }
+}
+
+
+@media (max-width: 63.99rem) {
+  .chip {
+    white-space: nowrap;
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---- compose box (.compose) ---- */
+.compose {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px 12px 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-compose);
+  transition: box-shadow 160ms ease;
+}
+
+.compose:focus-within {
+  box-shadow: var(--shadow-compose), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.compose textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.compose textarea::placeholder {
+  color: var(--faint);
+}
+
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--agent);
+  color: var(--on-primary);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.send svg {
+  width: 17px;
+  height: 17px;
+}
+
+.send:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .send:hover {
+    background: var(--agent-hover);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .compose {
+    padding: 10px 10px 10px 16px;
+    border-radius: 20px;
+  }
+
+  .compose textarea {
+    min-height: 44px;
+  }
+}
+
+/* ---- step indicator (ol.steps) ---- */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: contents;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-pill);
+  background: var(--chip-bg);
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.step:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.stepMark svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+
+.step[data-state="done"] .stepMark {
+  background: var(--ok-mark);
+  color: #ffffff;
+}
+
+.step[data-state="current"] {
+  border-color: var(--accent-line);
+  background: var(--surface-solid);
+  color: var(--text);
+}
+
+.step[data-state="current"] .stepMark {
+  background: var(--agent);
+  color: var(--on-primary);
+}
+
+/* ---- timeline (.timeline / .tl) ---- */
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0 22px;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--chart-off);
+}
+
+.tl {
+  position: relative;
+  padding: 8px 0 14px;
+}
+
+.tl::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: -19px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+
+.tl[data-tone="ok"]::before {
+  border-color: var(--ok-mark);
+  background: var(--ok-mark);
+}
+
+.tl[data-tone="bad"]::before {
+  border-color: var(--redline-mark);
+}
+
+/* ---- table (.tblwrap / .tbl) with a sticky header ---- */
+.tableWrap {
+  margin: 0 -6px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84375rem;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-solid);
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  vertical-align: top;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table caption {
+  caption-side: top;
+  padding: 0 10px 8px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  text-align: left;
+}
+
+/* ---- hover lifts follow reduced motion ---- */
+.lift {
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift:hover {
+    transform: none;
+  }
+}

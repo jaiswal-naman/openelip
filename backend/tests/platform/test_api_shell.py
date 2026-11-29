@@ -81,7 +81,17 @@ FIELDS = {
         "invitations",
     },
     "CostRow": {"period", "task", "calls", "cost_usd", "input_tokens", "output_tokens", "avg_latency_ms", "models"},
-    "Subprocessor": {"name", "kind", "purpose", "receives", "tasks"},
+    "Subprocessor": {
+        "name",
+        "kind",
+        "purpose",
+        "receives",
+        "tasks",
+        "task_purposes",
+        "data_classes",
+        "retention_note",
+        "terms",
+    },
 }
 
 

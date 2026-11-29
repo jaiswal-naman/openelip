@@ -1,0 +1,133 @@
+/* The design's .rs-bg, fixed behind everything. Values from design/openelip-handoff/styles/openelip.css. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.field {
+  position: absolute;
+  inset: -12%;
+  display: var(--glow-display);
+}
+
+.g1 {
+  background: var(--glow-1);
+  animation: drift 34s ease-in-out infinite alternate;
+}
+
+.g2 {
+  background: var(--glow-2);
+  animation: fade 21s ease-in-out infinite;
+}
+
+.g3 {
+  background: var(--glow-3);
+  animation: fade-late 21s ease-in-out infinite;
+}
+
+.rise {
+  position: absolute;
+  top: 100%;
+  border-radius: 50%;
+  animation: up 16s linear infinite;
+}
+
+.u1 {
+  left: -20%;
+  width: 66%;
+  height: 85%;
+  background: var(--rise-1);
+}
+
+.u2 {
+  left: -8%;
+  width: 56%;
+  height: 75%;
+  background: var(--rise-2);
+  animation-delay: -8s;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  background-size: 128px 128px;
+  opacity: var(--grain-page-opacity);
+  mix-blend-mode: var(--grain-page-blend);
+}
+
+@keyframes fade {
+  0%,
+  20% {
+    opacity: 0;
+  }
+
+  40%,
+  55% {
+    opacity: 1;
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-late {
+  0%,
+  55% {
+    opacity: 0;
+  }
+
+  75%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(6%, -250%, 0);
+  }
+}
+
+/* DECISIONS.md 2: the drift stays on under reduced motion. global.css stops every animation there with !important, so the
+   same properties are set again here, !important and more specific, to win. */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop .g1 {
+    animation-duration: 34s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .backdrop .g2,
+  .backdrop .g3 {
+    animation-duration: 21s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .backdrop .rise {
+    animation-duration: 16s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

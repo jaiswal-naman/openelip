@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { decisionView, todayMatches } from "@/features/matches/testing";
 import { ok, renderWithApi } from "@/test/render";
 import { AgentScreen } from "./AgentScreen";
 
@@ -27,6 +28,18 @@ const sendRoutes = {
   "POST /v1/chat/sessions/s-new/messages": ok({ user_message_id: "u1", message_id: "m1", status: "running", stream_url: "/v1/chat/sessions/s-new/messages/m1/stream" }, 202),
 };
 
+const BOX = "Your message";
+type User = ReturnType<typeof userEvent.setup>;
+/** Types a question in the prompt box and sends it with Enter. */
+async function ask(user: User, text: string) {
+  await user.type(await screen.findByRole("textbox", { name: BOX }), `${text}{Enter}`);
+}
+/** Opens the list of earlier chats behind its button. */
+async function openList(user: User) {
+  await user.click(await screen.findByRole("button", { name: /^Earlier chats/ }));
+}
+const listed = () => Array.from(document.querySelectorAll(".sessions .session")).map((item) => item.textContent);
+
 beforeEach(() => {
   // scrollTop is set on every change of the thread; jsdom has no layout, which is fine
   vi.stubGlobal("fetch", vi.fn());
@@ -34,20 +47,37 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AgentScreen", () => {
-  it("opens with the empty state: a heading, one line about what the agent reads, three starter prompts and a labelled composer", async () => {
+  it("opens with the page head, the empty state, what the agent reads, suggested questions and a labelled prompt box", async () => {
     renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]) });
     expect(await screen.findByRole("heading", { level: 2, name: "Ask about your search" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Agent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Your agent, with sources." })).toBeInTheDocument();
+    expect(screen.getByText("Ask the agent")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to Today/ })).toHaveAttribute("href", "/app/today");
     expect(screen.getByText(/reads your record, your matches, your applications and the job index, and cites what it used/)).toBeInTheDocument();
-    const prompts = screen.getAllByRole("button", { name: /\?$|^Find remote/ }).map((button) => button.textContent);
-    expect(prompts).toEqual([
-      "Which of my matches fits my experience best, and why?",
-      "What is missing from my record for my top match?",
-      "Find remote backend jobs in India",
-    ]);
-    expect(screen.getByRole("textbox", { name: "Ask about your search" })).toBeInTheDocument();
+    const scope = screen.getByRole("list", { name: "What the agent can read" });
+    expect(within(scope).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Your record", "Your matches", "Your applications", "Open jobs"]);
+    // today could not be read: the starters are offered instead
+    const chips = within(screen.getByRole("list", { name: "Suggested questions" })).getAllByRole("button");
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Which of my matches fits my experience best, and why?", "What is missing from my record for my top match?"]);
+    expect(screen.getByRole("textbox", { name: BOX })).toHaveAttribute("placeholder", "Ask a follow-up about your matches, applications or record…");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    expect(screen.getAllByRole("button", { name: "New chat" })).toHaveLength(1); // the button: an empty chat is not listed
+    expect(screen.getAllByRole("button", { name: "New chat" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /^Earlier chats/ })).not.toBeInTheDocument(); // an empty chat is not listed
+    expect(screen.getByRole("log", { name: "Conversation" })).toBeInTheDocument();
+  });
+
+  it("builds the suggested questions from today, and a pick fills the box without sending", async () => {
+    const user = userEvent.setup();
+    const held = [1, 2, 3].map((id) => decisionView({ decision_id: `d${id}`, outcome: "withheld", reason_codes: ["weak_fit"], constraint: null, job: { ...decisionView().job, id } }));
+    const { calls } = renderWithApi(<AgentScreen />, {
+      "GET /v1/chat/sessions": ok([]),
+      "GET /v1/matches": ok(todayMatches({ local_date: "2026-11-28", run: { ...todayMatches().run!, filtered: 0 } })),
+      "GET /v1/decisions": ok(held),
+    });
+    const chip = await screen.findByRole("button", { name: "Why were 3 roles screened out?" });
+    await user.click(chip);
+    expect(screen.getByRole("textbox", { name: BOX })).toHaveValue("Why were 3 roles screened out?");
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 
   it("still opens, with a new chat, when the list of earlier chats cannot be read", async () => {
@@ -55,7 +85,7 @@ describe("AgentScreen", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Ask about your search" })).toBeInTheDocument();
   });
 
-  it("sends a starter prompt, shows each tool as a row, the answer with a link to the match, and keeps the proposal under it", async () => {
+  it("sends a question, shows each tool as a row, the answer with a link to the match, and keeps the proposal under it", async () => {
     const user = userEvent.setup();
     const confirm = vi.fn(() => ok({ entity: "fact", entity_id: "f1", record_version: 3 }));
     vi.stubGlobal(
@@ -74,11 +104,15 @@ describe("AgentScreen", () => {
       ),
     );
     const { calls } = renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes, "POST /v1/me/events/e1/confirm": confirm });
-    await user.click(await screen.findByRole("button", { name: "Which of my matches fits my experience best, and why?" }));
+    await ask(user, "Which of my matches fits my experience best, and why?");
 
     expect(await screen.findByText("Looking at your matches")).toBeInTheDocument();
-    const link = await screen.findByRole("link", { name: "Decision 1" });
+    const link = await screen.findByRole("link", { name: "Source: Decision 1" });
     expect(link).toHaveAttribute("href", `/app/matches/${DECISION}`);
+    const answer = screen.getByRole("article", { name: "Agent answer" });
+    expect(within(answer).getByText("answered from your matches")).toBeInTheDocument();
+    // the Sources row lists each cited thing once
+    expect(within(answer).getByRole("link", { name: "Decision 1" })).toHaveAttribute("href", `/app/matches/${DECISION}`);
     expect(screen.getByText(/It fits your Rust work\./)).toBeInTheDocument();
     expect(screen.getByText("Which of my matches fits my experience best, and why?", { selector: ".user" })).toBeInTheDocument();
     expect(calls.filter((call) => call.method === "POST" && new URL(call.url).pathname === "/v1/chat/sessions")).toHaveLength(1);
@@ -94,22 +128,34 @@ describe("AgentScreen", () => {
     expect(confirm).toHaveBeenCalledTimes(1);
   });
 
-  it("lists no empty chat next to the real one after a starter prompt, and New chat reuses the empty one", async () => {
+  it("sends a question handed over in the address once (from the command bar), and drops it from the address", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => sse(frame("message.start", { message_id: "m1", session_id: "s-new" }, 1), frame("text.delta", { text: "Here it is." }, 2), frame("message.end", { message_id: "m1", finish_reason: "complete" }, 3))));
+    window.history.replaceState(null, "", "/app/agent?q=Which%20match%20fits%20best%3F");
+    const { calls } = renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes });
+    expect(await screen.findByText("Which match fits best?", { selector: ".user" })).toBeInTheDocument();
+    expect(await screen.findByText(/Here it is\./)).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+    expect(calls.filter((call) => call.method === "POST" && new URL(call.url).pathname === "/v1/chat/sessions/s-new/messages")).toHaveLength(1);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("lists no empty chat next to the real one after a question, and New chat reuses the empty one", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn(async () => sse(frame("text.delta", { text: "An answer. " }, 1), frame("message.end", { finish_reason: "complete" }, 2))));
     renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes });
-    await user.click(await screen.findByRole("button", { name: "Find remote backend jobs in India" }));
+    await ask(user, "Find remote backend jobs in India");
     await screen.findByText(/An answer\./);
-    const list = () => Array.from(document.querySelectorAll(".sessions .session")).map((item) => item.textContent);
-    expect(list()).toEqual(["Find remote backend jobs in India"]);
+    expect(listed()).toEqual(["Find remote backend jobs in India"]);
 
     await user.click(screen.getByRole("button", { name: "New chat" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Ask about your search" })).toBeInTheDocument();
-    expect(list()).toEqual(["Find remote backend jobs in India"]); // the empty chat is not listed
+    expect(listed()).toEqual(["Find remote backend jobs in India"]); // the empty chat is not listed
     await user.click(screen.getByRole("button", { name: "New chat" }));
-    await user.click(document.querySelector(".sessions .session") as HTMLElement); // back to the real chat
+    await openList(user);
+    await user.click(screen.getByRole("button", { name: "Find remote backend jobs in India" })); // back to the real chat
+    expect(screen.queryByRole("button", { name: "Find remote backend jobs in India" })).not.toBeInTheDocument(); // the list closed
     await user.click(screen.getByRole("button", { name: "New chat" }));
-    expect(list()).toEqual(["Find remote backend jobs in India"]); // and was reused, not added to
+    expect(listed()).toEqual(["Find remote backend jobs in India"]); // and was reused, not added to
   });
 
   it("keeps an answer's activity rows for the next visit, since the API stores only the text", async () => {
@@ -127,7 +173,7 @@ describe("AgentScreen", () => {
       ),
     );
     const first = renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes });
-    await user.click(await screen.findByRole("button", { name: "Find remote backend jobs in India" }));
+    await ask(user, "Find remote backend jobs in India");
     await screen.findByText(/You know Rust\./);
     expect(screen.getByText("Reading your record")).toBeInTheDocument();
     await waitFor(() => expect(window.localStorage.getItem("openelip.agent.activity")).toContain("Reading your record"));
@@ -141,8 +187,8 @@ describe("AgentScreen", () => {
         message({ id: "m1", role: "assistant", text: "You know Rust.", finish_reason: "complete" }),
       ]),
     });
-    await waitFor(() => expect(document.querySelector(".sessions .session")).not.toBeNull());
-    await user.click(document.querySelector(".sessions .session") as HTMLElement);
+    await openList(user);
+    await user.click(screen.getByRole("button", { name: "Find remote backend jobs in India" }));
     expect(await screen.findByText("You know Rust.")).toBeInTheDocument();
     const row = screen.getByRole("button", { name: /Reading your record/ });
     await user.click(row);
@@ -160,7 +206,7 @@ describe("AgentScreen", () => {
       ),
     );
     renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok([]), ...sendRoutes, "POST /v1/chat/sessions/s-new/messages/m1/stop": stop });
-    await user.type(await screen.findByRole("textbox", { name: "Ask about your search" }), "Find remote backend jobs in India{Enter}");
+    await ask(user, "Find remote backend jobs in India");
     await user.click(await screen.findByRole("button", { name: "Stop" }));
     expect(await screen.findByText("Stopped.")).toBeInTheDocument();
     await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
@@ -173,7 +219,7 @@ describe("AgentScreen", () => {
       "GET /v1/chat/sessions": ok([]),
       "POST /v1/chat/sessions": Response.json({ success: false, data: null, error: { code: "ai_disabled", message: "m", details: {} }, meta: { request_id: "r" } }, { status: 503 }),
     });
-    await user.type(await screen.findByRole("textbox", { name: "Ask about your search" }), "Hello{Enter}");
+    await ask(user, "Hello");
     expect(await screen.findByText(/AI features are not set up on this server\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Try again/ })).toBeInTheDocument();
   });
@@ -200,17 +246,19 @@ describe("AgentScreen", () => {
         return ok({ user_message_id: "u2", message_id: "m2", status: "running", stream_url: "/v1/chat/sessions/s-old/messages/m2/stream" }, 202);
       },
     });
-    const old = await screen.findByRole("button", { name: "Why was the Acme job ruled out?" });
+    await openList(user);
+    expect(screen.getByRole("button", { name: /^Earlier chats/ })).toHaveAttribute("aria-expanded", "true");
+    const old = screen.getByRole("button", { name: "Why was the Acme job ruled out?" });
     expect(screen.queryByRole("button", { name: /Chat of/ })).not.toBeInTheDocument(); // the session with no message is not listed
     await user.click(old);
 
-    expect(await screen.findByRole("link", { name: "Decision 1" })).toHaveAttribute("href", `/app/matches/${DECISION}`);
+    expect(await screen.findByRole("link", { name: "Source: Decision 1" })).toHaveAttribute("href", `/app/matches/${DECISION}`);
     expect(screen.getByText(/Because of the salary floor/)).toHaveTextContent("[[d7]]"); // an unknown alias stays text
     expect(screen.queryByText("Looking at your matches")).not.toBeInTheDocument(); // tool rows are not stored
 
-    await user.type(screen.getByRole("textbox", { name: "Ask about your search" }), "And the others?{Enter}");
+    await ask(user, "And the others?");
     await waitFor(() => expect(posted).toEqual([{ text: "And the others?" }]));
-    expect((await screen.findAllByRole("link", { name: "Decision 1" })).length).toBe(2); // the alias is known from the earlier answer
+    expect((await screen.findAllByRole("link", { name: "Source: Decision 1" })).length).toBe(2); // the alias is known from the earlier answer
   });
 
   it("loads an older chat's messages when it is opened", async () => {
@@ -222,9 +270,10 @@ describe("AgentScreen", () => {
     });
     routes["GET /v1/chat/sessions/s21/messages"] = ok([message({ id: "u21", role: "user", text: "The oldest question" }), message({ id: "a21", role: "assistant", text: "The oldest answer.", finish_reason: "complete" })]);
     renderWithApi(<AgentScreen />, { "GET /v1/chat/sessions": ok(sessions), ...routes });
-    const older = await screen.findByRole("button", { name: "Chat of 7 Nov" });
-    await user.click(older);
+    await openList(user);
+    await user.click(screen.getByRole("button", { name: "Chat of 7 Nov" }));
     expect(await screen.findByText("The oldest answer.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "The oldest question" })).toBeInTheDocument();
+    await openList(user);
+    expect(screen.getByRole("button", { name: "The oldest question" })).toHaveAttribute("aria-current", "true");
   });
 });

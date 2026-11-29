@@ -95,6 +95,7 @@ def openai_gateway(monkeypatch):
     stand_in = Gateway()
     monkeypatch.setattr(gateway, "embed_texts", stand_in)
     monkeypatch.setattr(embed, "_model", lambda: pytest.fail("the local model must not be loaded"))
+    monkeypatch.setattr(embed, "_query_vectors", {})
     return stand_in
 
 
@@ -114,6 +115,26 @@ def test_a_query_has_no_prefix_and_takes_the_quick_path(openai_gateway):
 
     assert openai_gateway.calls == [(["fix teeth"], {"principal": person, "ledger": "api", "quick": True})]
     assert embed.QUERY_PREFIX not in openai_gateway.calls[0][0][0]  # only bge is trained on that instruction
+
+
+def test_a_repeated_query_reuses_its_vector_and_sends_one_request(openai_gateway, monkeypatch):
+    person = object()
+    monkeypatch.setattr(embed, "QUERY_CACHE_SIZE", 2)
+
+    first = embed.embed_query("fix teeth", principal=person, ledger="api")
+    assert embed.embed_query("fix teeth", principal=person, ledger="api") == first
+    assert len(openai_gateway.calls) == 1
+
+    embed.embed_query("two", principal=person, ledger="api")
+    embed.embed_query("three", principal=person, ledger="api")  # the oldest, "fix teeth", is dropped
+    embed.embed_query("fix teeth", principal=person, ledger="api")
+    assert [call[0] for call in openai_gateway.calls] == [["fix teeth"], ["two"], ["three"], ["fix teeth"]]
+
+
+def test_a_cached_query_is_still_refused_to_nobody_signed_in(openai_gateway):
+    embed.embed_query("fix teeth", principal=object(), ledger="api")
+    with pytest.raises(embed.EmbeddingUnavailable):
+        embed.embed_query("fix teeth", principal=None, ledger="api")
 
 
 def test_the_api_login_cannot_record_a_call_that_is_nobodys_so_a_search_with_nobody_signed_in_sends_nothing(

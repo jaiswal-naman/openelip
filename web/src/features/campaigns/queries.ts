@@ -25,9 +25,8 @@ export type DossierClaim = {
   sources: { url: string; quote: string; retrieved_at: string }[];
 };
 
-/** The Coach's stored prep (07-04 `interview_prep` output). */
-export type PrepQuestion = { text: string; requirement_id?: number | null; fact_ids?: string[]; gap?: boolean; framing?: string | null };
-export type Prep = { questions: PrepQuestion[]; ask_them: { text: string; claim_indexes?: number[] }[]; removed_by_reason?: Record<string, number> };
+/** The Coach's stored prep, typed on the campaign detail (InterviewPrep). */
+export type Prep = Schemas["InterviewPrep"];
 
 export const CREW_REFRESH_MS = 15_000; // INDEX decision 26: no stream until Phase 8, so the page asks again
 export const APPROVAL_POLL_MS = 1_000;

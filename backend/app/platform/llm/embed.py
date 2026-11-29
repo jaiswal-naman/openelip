@@ -153,6 +153,10 @@ def embed_passages(
         raise EmbeddingUnavailable(type(error).__name__) from error
 
 
+QUERY_CACHE_SIZE = 256  # assumption: a few hundred recent search queries per API process
+_query_vectors: dict[tuple[str, str], list[float]] = {}  # insertion order is recency: the oldest key is dropped first
+
+
 def embed_query(
     text: str, *, model: str | None = None, principal: "UUID | None" = None, ledger: Role = "api"
 ) -> list[float]:
@@ -161,7 +165,18 @@ def embed_query(
     selected, route = _selected()
     _expect(model, selected)
     if selected == OPENAI_MODEL_ID:
-        return _from_openai([text], route, principal, ledger, quick=True)[0]
+        # A repeated query (the next page of results, coming back to a search) reuses its vector: no second paid
+        # request, and no wait on the provider while a person looks at the page. Vectors are not personal, so the cache
+        # is shared; it lives in this process only and holds the last QUERY_CACHE_SIZE queries.
+        # A request the API could not record (nobody signed in) is refused below whether or not it is cached.
+        key = (selected, text)
+        cached = None if principal is None and ledger == "api" else _query_vectors.pop(key, None)
+        if cached is None:
+            cached = _from_openai([text], route, principal, ledger, quick=True)[0]
+        _query_vectors[key] = cached
+        while len(_query_vectors) > QUERY_CACHE_SIZE:
+            del _query_vectors[next(iter(_query_vectors))]
+        return cached
     local = _loaded()
     try:
         return [float(x) for x in next(iter(local.embed([f"{QUERY_PREFIX} {text}"])))]

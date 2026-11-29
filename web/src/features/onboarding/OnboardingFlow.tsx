@@ -1,40 +1,27 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Button } from "@/components/ui/Button";
-import { EmptyState, ErrorState } from "@/components/ui/States";
-import { TitleBlock } from "@/components/ui/TitleBlock";
-import { LocalTime } from "@/components/ui/Viewer";
 import { useMe } from "@/features/auth/queries";
-import { AiConsentSheet } from "@/features/consent/AiConsentSheet";
 import { useAiConsent } from "@/features/consent/useAiConsent";
-import { unconfirmedFactsQuery } from "@/features/record/api";
-import { AiOffNotice } from "@/features/record/AiOffNotice";
-import { ConstraintCards } from "@/features/record/ConstraintCards";
-import { FactReview } from "@/features/record/FactReview";
-import { HiddenTextPanel } from "@/features/record/HiddenTextPanel";
-import { PreferenceInput } from "@/features/record/PreferenceInput";
-import { useResume } from "@/features/record/useResume";
-import { useApi } from "@/lib/api/context";
-import styles from "./onboarding.module.css";
+import { ConsentStep } from "./ConsentStep";
+import { ConstraintsStep } from "./ConstraintsStep";
+import { parseTab } from "./facts";
+import { FactsStep } from "./FactsStep";
 import { MatchesStep } from "./MatchesStep";
+import { OnboardingHead } from "./OnboardingHead";
+import styles from "./onboarding.module.css";
+import { PreferencesStep } from "./PreferencesStep";
+import { FLOW_STEPS, type FlowStep } from "./setupSteps";
+import { StepFoot } from "./StepFoot";
 import { UploadStep } from "./UploadStep";
 
-// The six steps of FRONTEND_UI 3.2. The last, time zone and first matches, is step 6.
-const STEPS = ["consent", "upload", "facts", "constraints", "preferences", "matches"] as const;
-type Step = (typeof STEPS)[number];
-
-const TITLES: Record<Step, string> = {
-  consent: "AI processing",
-  upload: "Upload your resume",
-  facts: "Check what we read",
-  constraints: "Your hard constraints",
-  preferences: "Your preferences",
-  matches: "Time zone and first matches",
-};
+// The six steps of FRONTEND_UI 3.2, shown as steps 2 to 7 after Today's Get started (setupSteps.ts).
+const STEPS = FLOW_STEPS;
+type Step = FlowStep;
+// The steps the design draws in the wide column (the facts' two columns, the preferences' list); the rest are narrow.
+const WIDE: Step[] = ["facts", "preferences"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGN_IN = `/sign-in?next=${encodeURIComponent("/onboarding")}`;
@@ -79,20 +66,11 @@ export function OnboardingFlow() {
 
   const address = (next: Step, doc: string | null) => `/onboarding?step=${next}${doc ? `&doc=${doc}` : ""}`;
   const go = (next: Step, doc: string | null = documentId) => router.push(address(next, doc));
-  const index = STEPS.indexOf(step);
-  const after = STEPS[index + 1];
-  const before = index > 0 ? STEPS[index - 1] : null;
-  // The first two steps carry their own buttons (Agree, Choose a file); from the facts on, one Continue moves along.
-  const hasNext = step === "facts" || step === "constraints" || step === "preferences";
+  // Every step draws its own Back and forward buttons: steps 2 to 4 their .navrow, steps 5 to 7 the shared StepFoot.
 
   return (
-    <div className={styles.flow} ref={sheet}>
-      <TitleBlock
-        display
-        title={TITLES[step]}
-        lines={<p>Setting up your career record.</p>}
-        cells={[{ label: "Progress", value: `Step ${index + 1} of ${STEPS.length}` }, ...(after ? [{ label: "Next", value: TITLES[after] }] : [])]}
-      />
+    <div className={`${styles.flow} ${WIDE.includes(step) ? "" : styles.narrow}`} ref={sheet}>
+      <OnboardingHead step={step} doc={documentId} />
 
       <div className={styles.body}>
         {step === "consent" && <ConsentStep onContinue={() => go("upload")} onSkip={() => go(INTAKE)} />}
@@ -102,9 +80,19 @@ export function OnboardingFlow() {
             onDocumentChange={(id) => router.replace(address("upload", id))}
             onDone={(id) => go("facts", id)}
             onSkip={() => go(INTAKE)}
+            onBack={() => go("consent")}
           />
         )}
-        {step === "facts" && <FactsStep documentId={documentId} onUpload={() => go("upload")} />}
+        {step === "facts" && (
+          <FactsStep
+            documentId={documentId}
+            tab={parseTab(params.get("kind"))}
+            tabHref={(kind) => `${address("facts", documentId)}&kind=${kind}`}
+            onUpload={() => go("upload")}
+            onBack={() => go("upload")}
+            onContinue={() => go("constraints")}
+          />
+        )}
         {step === "constraints" && (
           <>
             <SkippedNote />
@@ -112,7 +100,8 @@ export function OnboardingFlow() {
               A hard constraint is a rule, enforced in code: a job that breaks it is never shown to you. Each card reads your answer
               back before it is saved. You can skip any of them; a skipped card is not enforced.
             </p>
-            <ConstraintCards mode="intake" />
+            <ConstraintsStep />
+            <StepFoot onBack={() => go("facts")} next={{ label: "Continue", onPress: () => go("preferences") }} />
           </>
         )}
         {step === "preferences" && (
@@ -121,28 +110,12 @@ export function OnboardingFlow() {
               Preferences are softer. They are used to rank jobs, never to hide them. Anything we cannot check in job data is a
               preference, not a guarantee.
             </p>
-            <PreferenceInput />
+            <PreferencesStep />
+            <StepFoot onBack={() => go("constraints")} next={{ label: "Finish", onPress: () => go("matches") }} />
           </>
         )}
-        {step === "matches" && <MatchesStep />}
+        {step === "matches" && <MatchesStep onBack={() => go("preferences")} />}
       </div>
-
-      {(before !== null || hasNext) && (
-        <div className={styles.bar}>
-          {before !== null ? (
-            <Button onPress={() => go(before)}>
-              Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Button variant="primary" onPress={() => go(after)}>
-              {step === "preferences" ? "Finish" : "Continue"}
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -158,104 +131,5 @@ function SkippedNote() {
         : "Your resume cannot be read automatically without AI processing, so the upload and the fact review were skipped."}{" "}
       You can type your facts yourself on <Link href="/app/record">your record page</Link>.
     </p>
-  );
-}
-
-/** Step 1. The consent sheet, or what stands in its place when there is nothing to agree to or it is already agreed. */
-function ConsentStep({ onContinue, onSkip }: { onContinue: () => void; onSkip: () => void }) {
-  const ai = useAiConsent();
-  if (ai.gate === "loading") {
-    return ai.error ? (
-      <ErrorState what="Could not load the AI providers." error={ai.error} onRetry={() => void ai.refetch()} />
-    ) : (
-      <p role="status" className="muted">
-        Loading the list of AI providers.
-      </p>
-    );
-  }
-  if (ai.gate === "ai_disabled") {
-    return (
-      <>
-        <AiOffNotice reason="ai_disabled" />
-        <div>
-          <Button variant="primary" onPress={onSkip}>
-            Continue without AI
-          </Button>
-        </div>
-      </>
-    );
-  }
-  if (ai.gate === "ready") {
-    return (
-      <>
-        <p>
-          You agreed to AI processing{ai.consent?.granted_at && (
-            <>
-              {" "}
-              on <LocalTime iso={ai.consent.granted_at} />
-            </>
-          )}
-          . You can withdraw this in Settings at any time.
-        </p>
-        <div>
-          <Button variant="primary" onPress={onContinue}>
-            Continue
-          </Button>
-        </div>
-      </>
-    );
-  }
-  return <AiConsentSheet onAgreed={onContinue} onNotNow={onSkip} />;
-}
-
-/**
- * Step 3. The facts read from the resume, each with the words it came from. Only the facts the person confirms are used
- * anywhere (REC-02), and anything the file hid is listed (REC-06). Which resume: the one in the address, else the newest
- * that was read.
- */
-function FactsStep({ documentId, onUpload }: { documentId: string | null; onUpload: () => void }) {
-  const api = useApi();
-  const ai = useAiConsent();
-  const { record, latest, resume } = useResume(documentId);
-  const unconfirmed = useQuery(unconfirmedFactsQuery(api));
-
-  const failed = record.error ?? unconfirmed.error ?? resume.error;
-  if (failed) {
-    return (
-      <ErrorState
-        what="Could not load the facts."
-        error={failed}
-        onRetry={() => {
-          void record.refetch();
-          void unconfirmed.refetch();
-          void resume.refetch();
-        }}
-      />
-    );
-  }
-  if (!record.data || !unconfirmed.data || (latest !== null && !resume.data)) {
-    return (
-      <p role="status" className="muted">
-        Loading the facts.
-      </p>
-    );
-  }
-
-  const facts = [...unconfirmed.data, ...record.data.facts];
-  if (latest === null && facts.length === 0) {
-    return ai.gate === "ready" || ai.gate === "loading" ? (
-      <EmptyState action={<Button onPress={onUpload}>Upload a resume</Button>}>You have not uploaded a resume yet.</EmptyState>
-    ) : (
-      <>
-        <AiOffNotice reason={ai.gate} reviewHref="/onboarding?step=consent" />
-        <p>Your resume cannot be read automatically, so there is nothing to check here. You can type your facts on your record page.</p>
-      </>
-    );
-  }
-  return (
-    <>
-      {resume.data && <HiddenTextPanel chars={resume.data.hidden_text_chars} flags={resume.data.hidden_text_flags} />}
-      <FactReview facts={facts} document={resume.data && resume.data.lines ? { id: resume.data.id, lines: resume.data.lines } : undefined} />
-    </>
   );
 }

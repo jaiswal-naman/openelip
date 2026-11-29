@@ -24,7 +24,12 @@ describe("the setup page", () => {
   it("asks for the provider and the key, with a visible label on each", async () => {
     renderWithApi(<SetupForm next="/jobs" />, { "GET /v1/local/status": status(none) });
     expect(await screen.findByLabelText("API key")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText("Provider")).toHaveValue("anthropic");
+    expect(screen.getByRole("group", { name: "Provider" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Anthropic" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "OpenAI" })).not.toBeChecked();
+    expect(screen.getByRole("heading", { level: 1, name: "Set up your model" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Setup steps" })).toBeInTheDocument();
+    expect(screen.getByText("Not set")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Skip for now" })).toHaveAttribute("href", "/jobs");
   });
 
@@ -41,7 +46,7 @@ describe("the setup page", () => {
       "GET /v1/local/status": status(none),
       "PUT /v1/settings/model-key": ok(saved),
     });
-    await user.selectOptions(await screen.findByLabelText("Provider"), "openai");
+    await user.click(await screen.findByRole("radio", { name: "OpenAI" }));
     await user.type(screen.getByLabelText("API key"), `  ${KEY}  `);
     await user.click(screen.getByRole("button", { name: "Save key" }));
 
@@ -80,7 +85,16 @@ describe("the setup page", () => {
       "GET /v1/local/status": status({ provider: "anthropic", key_set: true, key_last4: "LAST", source: "app" }),
     });
     await screen.findByLabelText("API key");
-    expect(screen.getByRole("status")).toHaveTextContent("A key ending in LAST is in use (saved here).");
+    expect(screen.getByRole("status")).toHaveTextContent("A key ending in LAST is in useSaved here");
+    expect(screen.getByText("ends LAST")).toBeInTheDocument();
+  });
+
+  it("starts on the provider the stack already uses, and says when the key comes from .env", async () => {
+    renderWithApi(<SetupForm next="/jobs" />, {
+      "GET /v1/local/status": status({ provider: "openai", key_set: true, key_last4: "a1b2", source: "environment" }),
+    });
+    expect(await screen.findByRole("radio", { name: "OpenAI" })).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent("Set in .env");
   });
 
   it("does not pretend setup exists on a server that is not in local mode", async () => {

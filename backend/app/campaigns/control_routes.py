@@ -47,6 +47,9 @@ class Run(BaseModel):
     agent_role: str
     status: RunStatus
     blocked: int
+    # an outside action this run proposed waits for the person's approval (a pending approval that has not expired):
+    # the "Waiting for you" count. Always false for matching runs, which propose nothing.
+    waiting_for_approval: bool
     cost_usd: str | None  # null for matching runs: they carry no cost attribution, so it is unknown, never zero
     trigger: str | None
     started_at: datetime
@@ -144,6 +147,7 @@ def read_runs(
             agent_role=r.agent_role,
             status=r.status,  # type: ignore[arg-type]
             blocked=r.blocked,
+            waiting_for_approval=r.waiting_for_approval,
             cost_usd=usd(r.cost_microusd),
             trigger=None,
             started_at=r.started_at,
@@ -159,6 +163,7 @@ def read_runs(
             agent_role="scout",
             status=m.status,  # type: ignore[arg-type]
             blocked=0,
+            waiting_for_approval=False,
             cost_usd=None,
             trigger=m.trigger,
             started_at=m.started_at,

@@ -5,7 +5,7 @@ import { account } from "@/test/record";
 import { fail, ok, renderWithApi } from "@/test/render";
 import { type DecisionView, WHY_NOT_MAX_PAGES } from "./queries";
 import { TodayView } from "./TodayView";
-import { brief, briefDecision, DECISION_ID, decisionView, matchView, OTHER_DECISION_ID, todayMatches } from "./testing";
+import { brief, briefDecision, DECISION_ID, decisionCounts, decisionView, matchView, OTHER_DECISION_ID, todayMatches } from "./testing";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), search: "" }));
 vi.mock("next/navigation", () => ({
@@ -25,13 +25,14 @@ const BRIEF_ID = brief().id;
 const withModel = account({}, { capabilities: ["match.evidence.score"] });
 
 /** A signed-in person with a model, a brief and one match, unless a test says otherwise. */
-function routes(over: Record<string, Response | ((request: Request) => Response)> = {}) {
+function routes(over: Record<string, Response | ((request: Request) => Response | Promise<Response>)> = {}) {
   return {
     "GET /v1/me": ok(withModel),
     "GET /v1/matches": ok(todayMatches()),
     "GET /v1/briefs": ok([{ id: BRIEF_ID, local_date: "2026-11-23", status: "composed", item_count: 1, delivery: brief().delivery }]),
     [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief()),
     "GET /v1/decisions": ok([decisionView()]),
+    "GET /v1/decisions/counts": ok(decisionCounts()),
     "GET /v1/introductions": ok([]), // no introductions unless a test says otherwise (Phase 6)
     "GET /v1/approvals": ok([]), // nothing waiting for approval unless a test says otherwise
     ...over,
@@ -43,8 +44,8 @@ describe("Today: the decisions", () => {
     renderWithApi(<TodayView />, routes());
     expect(await screen.findByRole("heading", { level: 1, name: "Today, Mon 23 Nov" })).toBeInTheDocument();
     expect(screen.getByText("1 decision needs you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("tab", { name: "Why not" })).toBeInTheDocument();
     expect(screen.getByText(/^Brief emailed/)).toBeInTheDocument();
   });
@@ -97,8 +98,19 @@ describe("Today: the decisions", () => {
 
   it("says plainly that nothing needs the person when the brief holds no decision, and opens on the matches", async () => {
     renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [] })) }));
-    expect(await screen.findByText("Nothing needs you today.", { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Matches (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { level: 1, name: "Today's one match." })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(0\)$/ })).toBeInTheDocument();
+  });
+
+  it("opens another day's matches when Home's link carries ?date=, and keeps the day when the tab changes", async () => {
+    const user = userEvent.setup();
+    nav.search = "view=matches&date=2026-11-28";
+    const { calls } = renderWithApi(<TodayView />, routes({ [`GET /v1/briefs/${BRIEF_ID}`]: ok(brief({ decisions: [] })) }));
+    expect(await screen.findByRole("tab", { name: /^Matches\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
+    expect(calls.some((call) => new URL(call.url).pathname === "/v1/matches" && new URL(call.url).searchParams.get("date") === "2026-11-28")).toBe(true);
+    await user.click(screen.getByRole("tab", { name: /^Why not/ }));
+    expect(nav.push).toHaveBeenCalledWith("/app/today?view=why-not&date=2026-11-28", { scroll: false });
   });
 
   it("says the first brief comes tomorrow when none has been made yet", async () => {
@@ -118,7 +130,7 @@ describe("Today: the decisions", () => {
       }),
     );
     expect(await screen.findByText("1 decision needs you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     const section = await screen.findByRole("region", { name: "Waiting for your approval" });
     expect(await within(section).findByText("Globex Demo: your application packet is ready for review.")).toBeInTheDocument();
     expect(within(section).getByRole("link", { name: "Review" })).toHaveAttribute("href", "/app/campaigns/c1?tab=packet");
@@ -184,25 +196,87 @@ describe("Today: the matches", () => {
     nav.search = "view=matches";
   });
 
-  it("shows each of today's matches in rank order with its summary, source and the unverified fields as unverified", async () => {
+  it("shows each of today's matches as a card in rank order, with its source, fit ring and the unverified fields as unverified", async () => {
     const second = matchView({
       decision_id: OTHER_DECISION_ID,
       rank_position: 2,
-      summary: "Meets 1 of 2 required.",
       unverified: ["salary_not_stated"],
-      job: { ...matchView().job, id: 502, title: "Demo posting (invented): Data Reliability Engineer" },
+      evidence: [
+        { ...matchView().evidence[0], verdict: "no_evidence", record_citations: [] },
+        matchView().evidence[1],
+      ],
+      job: { ...matchView().job, id: 502, title: "Demo posting (invented): Data Reliability Engineer", work_arrangements: [], is_remote: null },
     });
-    renderWithApi(<TodayView />, routes({ "GET /v1/matches": ok(todayMatches({ matches: [matchView(), second] })) }));
+    renderWithApi(<TodayView />, routes({ "GET /v1/matches": ok(todayMatches({ matches: [second, matchView()] })) }));
     const cards = await screen.findAllByRole("article");
     expect(cards.map((card) => within(card).getByRole("heading").textContent)).toEqual([
       "Demo posting (invented): Quillscript Platform Engineer",
       "Demo posting (invented): Data Reliability Engineer",
     ]);
-    expect(within(cards[0]).getByRole("heading", { level: 2 })).toBeInTheDocument(); // Today has no heading of its own between the page title and the cards
-    expect(within(cards[0]).getByRole("link", { name: /Quillscript Platform Engineer/ })).toHaveAttribute("href", `/app/matches/${DECISION_ID}`);
-    expect(within(cards[0]).getByText("Source: Lever")).toBeInTheDocument();
-    expect(within(cards[1]).getByText("Pay: not stated (unverified)")).toBeInTheDocument();
-    expect(within(cards[0]).queryByRole("list", { name: "Not stated in the posting" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Today's two matches." })).toBeInTheDocument();
+    expect(within(cards[0]).getByRole("heading", { level: 2 })).toBeInTheDocument();
+    expect(within(cards[0]).getByRole("link", { name: "Demo posting (invented): Quillscript Platform Engineer" })).toHaveAttribute("href", `/app/matches/${DECISION_ID}`);
+    expect(within(cards[0]).getByRole("link", { name: /^Tailor resume for/ })).toHaveAttribute("href", `/app/matches/${DECISION_ID}/tailor`);
+    expect(within(cards[0]).getByRole("link", { name: /^Ask about/ }).getAttribute("href")).toMatch(/^\/app\/agent\?q=/);
+    expect(cards[0]).toHaveTextContent("Source: Lever");
+    expect(within(cards[0]).getByText("Remote")).toBeInTheDocument();
+    expect(within(cards[0]).getByRole("img", { name: "2 of 2 required items met" })).toBeInTheDocument();
+    expect(within(cards[0]).queryByText("No evidence")).not.toBeInTheDocument();
+
+    expect(within(cards[1]).getByText("Remote: not stated")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Pay not stated").closest("[title]")).toHaveAttribute("title", "Pay: not stated (unverified)");
+    expect(within(cards[1]).getByRole("img", { name: "1 of 2 required items met" })).toBeInTheDocument();
+    expect(within(cards[1]).getByText("No evidence").parentElement).toHaveTextContent("3+ years of backend experience");
+  });
+
+  it("sorts by fit when asked, keeping the ranking for ties, and keeps the choice in the address", async () => {
+    const user = userEvent.setup();
+    nav.search = "view=matches";
+    const weaker = matchView({
+      decision_id: OTHER_DECISION_ID,
+      rank_position: 1,
+      evidence: [{ ...matchView().evidence[0], verdict: "no_evidence", record_citations: [] }, matchView().evidence[1]],
+      job: { ...matchView().job, id: 502, title: "Demo posting (invented): Data Reliability Engineer" },
+    });
+    renderWithApi(<TodayView />, routes({ "GET /v1/matches": ok(todayMatches({ matches: [weaker, matchView({ rank_position: 2 })] })) }));
+    const titles = () => screen.getAllByRole("article").map((card) => within(card).getByRole("heading").textContent);
+    await screen.findAllByRole("article");
+    expect(titles()[0]).toBe("Demo posting (invented): Data Reliability Engineer");
+    await user.click(screen.getByRole("button", { name: "Fit" }));
+    expect(titles()[0]).toBe("Demo posting (invented): Quillscript Platform Engineer");
+    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute("aria-pressed", "true");
+    expect(nav.replace).toHaveBeenCalledWith("/app/today?view=matches&sort=fit", { scroll: false });
+  });
+
+  it("says where the rest of today's roles went, from the counts the ledger gives", async () => {
+    nav.search = "view=matches";
+    renderWithApi(<TodayView />, routes());
+    const glance = await screen.findByRole("region", { name: "Today at a glance" });
+    expect(await within(glance).findByRole("link", { name: /Screened out\s*1/ })).toHaveAttribute("href", "/app/today?view=why-not");
+    expect(within(glance).getByRole("link", { name: /Needs you\s*1/ })).toHaveAttribute("href", "/app/today?view=decisions");
+    expect(glance).toHaveTextContent("Delivered");
+    expect(await screen.findByRole("tab", { name: /^Why\snot\s*\(1\)$/ })).toBeInTheDocument();
+  });
+
+  it("takes a dismissal back with Undo dismiss, through undismiss", async () => {
+    const user = userEvent.setup();
+    nav.search = "view=matches";
+    const sent: unknown[] = [];
+    renderWithApi(
+      <TodayView />,
+      routes({
+        "GET /v1/matches": ok(todayMatches({ matches: [matchView({ feedback: { is_saved: false, is_dismissed: true } })] })),
+        [`POST /v1/matches/${DECISION_ID}/feedback`]: async (request: Request) => {
+          sent.push(await request.json());
+          return ok({ is_saved: false, is_dismissed: false, proposal_event_id: null }, 201);
+        },
+      }),
+    );
+    const card = await screen.findByRole("article");
+    expect(within(card).getByText("Dismissed")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Undo dismiss" }));
+    expect(await within(card).findByRole("link", { name: /^Tailor resume for/ })).toBeInTheDocument();
+    expect(sent).toEqual([{ kind: "undismiss" }]);
   });
 
   it("says what changed in a job shown again (MAT-07)", async () => {
@@ -244,32 +318,97 @@ describe("Today: why not", () => {
     nav.search = "view=why-not";
   });
 
-  it("groups what was held back by reason with counts, the constraint that filtered each job, and the gaps of a scored one", async () => {
-    const withheld = decisionView({
+  const withheld = (over: Partial<DecisionView> = {}) =>
+    decisionView({
       decision_id: "9c3e4f50-6172-4c8d-ae9f-1a2b3c4d5e6f",
       outcome: "withheld",
       reason_codes: ["required_not_met"],
       constraint: null,
-      gaps: [{ requirement: "Owns on-call rotations", importance: "required", verdict: "not_met" }],
+      gaps: [
+        { requirement: "Owns on-call rotations", importance: "required", verdict: "not_met" },
+        { requirement: "Terraform", importance: "required", verdict: "no_evidence" },
+      ],
       job: { ...decisionView().job, id: 503, title: "Demo posting (invented): Site Reliability Engineer" },
+      ...over,
     });
-    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([decisionView(), withheld]) }));
+  const countsOf = (reasons: [DecisionView["reason_codes"][number], "withheld" | "filtered", number][], withheldN: number, filteredN: number) =>
+    ok(
+      decisionCounts({
+        total: withheldN + filteredN,
+        outcomes: { shown: 0, introduced: 0, withheld: withheldN, filtered: filteredN },
+        reasons: reasons.map(([reason, outcome, count]) => ({ reason, outcome, count })),
+      }),
+    );
 
-    const filtered = await screen.findByRole("region", { name: "Filtered by your constraints (3)" });
-    expect(within(filtered).getByRole("link", { name: "Demo posting (invented): Onsite Support Engineer" })).toHaveAttribute("href", `/app/matches/${OTHER_DECISION_ID}`);
+  it("groups what was screened out under every reason that occurs, with the ledger's counts, opening on the first group", async () => {
+    const user = userEvent.setup();
+    renderWithApi(
+      <TodayView />,
+      routes({
+        "GET /v1/decisions": ok([decisionView(), withheld()]),
+        "GET /v1/decisions/counts": countsOf([["hard_constraint", "filtered", 1], ["required_not_met", "withheld", 1]], 1, 1),
+      }),
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Why 2 roles didn't make it." })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "2 roles screened out: 1 a required item is not met, 1 filtered by your constraints" })).toBeInTheDocument();
+
+    const unmet = screen.getByRole("button", { name: /A required item is not met/ });
+    expect(unmet).toHaveAttribute("aria-pressed", "true");
+    const list = screen.getByRole("region", { name: "A required item is not met" });
+    expect(list).toHaveTextContent("Not met: Owns on-call rotations");
+    expect(list).toHaveTextContent("1no evidence");
+    expect(within(list).getByRole("link", { name: /Site Reliability Engineer/ })).toHaveAttribute("href", "/jobs/503");
+
+    await user.click(screen.getByRole("button", { name: /Filtered by your constraints/ }));
+    const filtered = screen.getByRole("region", { name: "Filtered by your constraints" });
     expect(filtered).toHaveTextContent("Location: “Only jobs in the United States.”");
-    expect(filtered).toHaveTextContent("Showing the 1 best-ranked of 3."); // the run counts every violator; the ledger keeps the best few
+    expect(filtered).toHaveTextContent("Your constraints removed 3 roles in the latest run; the ledger keeps the 1 best-ranked.");
 
-    const unmet = screen.getByRole("region", { name: "A required item is not met (1)" });
-    expect(unmet).toHaveTextContent("Owns on-call rotations (Required, Not met)");
-    // filtered comes before the rest
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Filtered by your constraints (3)", "A required item is not met (1)"]);
+    await user.click(screen.getByRole("button", { name: "Show all 2" }));
+    const all = screen.getByRole("region", { name: "All screened-out roles" });
+    expect(all).toHaveTextContent("2 roles across 2 reasons");
+    expect(within(all).getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("lists a job once even when two runs of the day held it back", async () => {
-    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([decisionView(), decisionView({ decision_id: "aa" })]) }));
-    const group = await screen.findByRole("region", { name: /Filtered by your constraints/ });
-    expect(within(group).getAllByRole("listitem")).toHaveLength(1);
+  it("lists a reason the design does not draw, such as a posting that tried to instruct the AI (DECISIONS 5)", async () => {
+    const odd = withheld({ reason_codes: ["injection_suspected"], gaps: [] });
+    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([odd]), "GET /v1/decisions/counts": countsOf([["injection_suspected", "withheld", 1]], 1, 0) }));
+    expect(await screen.findByRole("button", { name: /Withheld: the posting tried to instruct the AI/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("puts a role with two reasons in both groups, and says the groups add up to more than the roles", async () => {
+    const user = userEvent.setup();
+    const both = withheld({ reason_codes: ["required_not_met", "weak_fit"] });
+    renderWithApi(
+      <TodayView />,
+      routes({ "GET /v1/decisions": ok([both]), "GET /v1/decisions/counts": countsOf([["required_not_met", "withheld", 1], ["weak_fit", "withheld", 1]], 1, 0) }),
+    );
+    expect(await screen.findByText("A role can carry more than one reason, so the groups add up to more than 1.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Weak fit/ }));
+    expect(screen.getByRole("region", { name: "Weak fit" })).toHaveTextContent("Terraform");
+  });
+
+  it("pages the list eight roles at a time", async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 10 }, (_, i) =>
+      withheld({ decision_id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, reason_codes: ["weak_fit"], job: { ...decisionView().job, id: 600 + i, title: `Demo posting (invented): Weak ${i}` } }),
+    );
+    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok(rows), "GET /v1/decisions/counts": countsOf([["weak_fit", "withheld", 10]], 10, 0) }));
+    const list = await screen.findByRole("region", { name: "Weak fit" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
+    expect(list).toHaveTextContent("1–8 of 10 roles");
+    expect(within(list).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+    expect(within(list).getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await user.click(within(list).getByRole("button", { name: "Next page" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list).toHaveTextContent("9–10 of 10 roles");
+    expect(within(list).getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("counts the loaded rows when the counts cannot be read, instead of hiding the list", async () => {
+    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([decisionView(), withheld()]), "GET /v1/decisions/counts": fail(500, "internal_error") }));
+    expect(await screen.findByRole("button", { name: /A required item is not met/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show all 2" })).toBeInTheDocument();
   });
 
   it("says a constraint the person has since removed or replaced is gone, instead of guessing it", async () => {
@@ -279,10 +418,11 @@ describe("Today: why not", () => {
   });
 
   it("says so when nothing was held back, and when no run has finished", async () => {
-    const first = renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([]) }));
+    const none = { "GET /v1/decisions": ok([]), "GET /v1/decisions/counts": countsOf([], 0, 0) };
+    const first = renderWithApi(<TodayView />, routes(none));
     expect(await screen.findByText("Nothing was held back on this day.")).toBeInTheDocument();
     first.unmount();
-    renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ok([]), "GET /v1/matches": ok(todayMatches({ matches: [], run: null })) }));
+    renderWithApi(<TodayView />, routes({ ...none, "GET /v1/matches": ok(todayMatches({ matches: [], run: null })) }));
     expect(await screen.findByText("No match run has finished for this day yet.")).toBeInTheDocument();
   });
 
@@ -299,7 +439,7 @@ describe("Today: why not", () => {
 
   it("asks only for the withheld and filtered decisions of the day shown", async () => {
     const { calls } = renderWithApi(<TodayView />, routes());
-    await screen.findByRole("region", { name: /Filtered by your constraints/ });
+    await screen.findByRole("region", { name: "Filtered by your constraints" });
     const request = calls.find((call) => new URL(call.url).pathname === "/v1/decisions")!;
     const query = new URL(request.url).searchParams;
     expect(query.get("outcome")).toBe("withheld,filtered");
@@ -319,11 +459,14 @@ describe("Today: why not", () => {
   it("reads every page of what was held back, so a day with several runs is not undercounted", async () => {
     const held = (id: number) =>
       decisionView({ decision_id: `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`, job: { ...decisionView().job, id, title: `Demo posting (invented): Held ${id}` } });
-    const { calls } = renderWithApi(<TodayView />, routes({ "GET /v1/decisions": ledgerOf([1, 2, 3, 4, 5].map(held), 2) }));
+    const { calls } = renderWithApi(
+      <TodayView />,
+      routes({ "GET /v1/decisions": ledgerOf([1, 2, 3, 4, 5].map(held), 2), "GET /v1/decisions/counts": countsOf([["hard_constraint", "filtered", 5]], 0, 5) }),
+    );
 
-    const group = await screen.findByRole("region", { name: "Filtered by your constraints (5)" });
-    expect(within(group).getAllByRole("listitem")).toHaveLength(5);
-    expect(within(group).queryByText(/best-ranked of/)).not.toBeInTheDocument(); // nothing is left out, so there is nothing to say about it
+    const group = await screen.findByRole("region", { name: "Filtered by your constraints" });
+    expect(await within(group).findAllByRole("listitem")).toHaveLength(5);
+    expect(within(group).queryByText(/best-ranked/)).not.toBeInTheDocument(); // nothing is left out, so there is nothing to say about it
 
     const asked = ledgerCalls(calls).map((call) => new URL(call.url).searchParams);
     expect(asked.map((query) => query.get("cursor"))).toEqual([null, "c2", "c4"]);
@@ -332,7 +475,7 @@ describe("Today: why not", () => {
 
   it("stops after a bounded number of pages, so a ledger that never ends cannot make the page ask for ever", async () => {
     const { calls } = renderWithApi(<TodayView />, routes({ "GET /v1/decisions": () => ok([decisionView()], 200, { next_cursor: "again" }) }));
-    await screen.findByRole("region", { name: /Filtered by your constraints/ });
+    await screen.findByRole("region", { name: "Filtered by your constraints" });
     expect(ledgerCalls(calls)).toHaveLength(WHY_NOT_MAX_PAGES);
   });
 
@@ -348,14 +491,14 @@ describe("Today: the tabs are URL state", () => {
   it("writes the chosen tab to the address, so it survives a reload and the back button", async () => {
     const user = userEvent.setup();
     renderWithApi(<TodayView />, routes());
-    await user.click(await screen.findByRole("tab", { name: "Why not" }));
+    await user.click(await screen.findByRole("tab", { name: /^Why not/ }));
     expect(nav.push).toHaveBeenCalledWith("/app/today?view=why-not", { scroll: false });
   });
 
   it.each(["", "nonsense", "DECISIONS", "matches;"])("falls back to the first useful tab for ?view=%j", async (value) => {
     nav.search = `view=${value}`;
     renderWithApi(<TodayView />, routes());
-    expect(await screen.findByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -377,7 +520,7 @@ describe("Today: introductions (Phase 6)", () => {
     );
     expect(await screen.findByRole("article", { name: "Halden Demo asks about Backend engineer" })).toBeInTheDocument();
     expect(await screen.findByText("2 decisions need you.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Decisions (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(2\)$/ })).toBeInTheDocument();
     const lines = screen.getByRole("region", { name: "Introductions in this brief" });
     expect(within(lines).getByText(/Old role/)).toBeInTheDocument();
     expect(within(lines).queryByText(/Backend engineer/)).not.toBeInTheDocument();
@@ -401,13 +544,13 @@ describe("Today: introductions (Phase 6)", () => {
       }),
     );
     const card = await screen.findByRole("article", { name: "Halden Demo asks about Backend engineer" });
-    expect(screen.getByRole("tab", { name: "Decisions (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(1\)$/ })).toHaveAttribute("aria-selected", "true");
     await user.click(within(card).getByRole("button", { name: "Review and accept" }));
     await user.click(await screen.findByRole("button", { name: "Accept and share" }));
 
     const accepted = await screen.findByRole("region", { name: "Introductions you accepted" });
     expect(accepted).toHaveTextContent("Halden Demo: Backend engineer");
-    expect(screen.getByRole("tab", { name: "Decisions (0)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Decisions\s*\(0\)$/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("?decision=<introduction id> opens the consent sheet, not a match", async () => {

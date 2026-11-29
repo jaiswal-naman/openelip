@@ -56,12 +56,15 @@ def scratch(make_database, tag):
         engine.dispose()
 
 
-def test_the_revision_sits_on_the_twin_revision_and_is_the_only_head():
+def test_the_revision_sits_on_the_twin_revision_and_on_the_one_line_to_the_head():
     config = Config()
     config.set_main_option("script_location", str(os.path.join(os.path.dirname(__file__), "..", "..", "..", "db")))
     script = ScriptDirectory.from_config(config)
 
-    assert script.get_heads() == [REVISION]
+    # Later revisions (the redesign's r1 and r2) build on this one: one head still, and this is on its line.
+    heads = script.get_heads()
+    assert len(heads) == 1
+    assert REVISION in {revision.revision for revision in script.iterate_revisions(heads[0], "base")}
     assert script.get_revision(REVISION).down_revision == PREVIOUS
 
 

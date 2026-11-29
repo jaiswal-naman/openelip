@@ -1,4 +1,4 @@
-"""Read API over the job index: /v1/stats, /v1/jobs and /v1/jobs/{job_id} (API.md 2.4).
+"""Read API over the job index: /v1/stats, /v1/jobs, /v1/jobs/{job_id} and the company logos (API.md 2.4).
 
 The models are the contract: the web types are generated from them. Posting text is third-party text, so the fields
 that carry it are marked x-untrusted-text in the schema (API.md 1.10), and the web app renders them as plain text.
@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Path, Query, Request
+from fastapi import APIRouter, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 from pydantic.json_schema import JsonDict
 from sqlalchemy import text
@@ -18,7 +18,8 @@ from app.platform.api import Envelope, envelope
 from app.platform.errors import ApiError
 from app.platform.sessions import current_user
 
-from .search import MODES, STATED_REMOTE, InvalidCursor, get_job, search
+from . import logos
+from .search import MODES, SOURCES, STATED_REMOTE, InvalidCursor, get_job, search
 
 router = APIRouter()
 
@@ -42,6 +43,8 @@ class Job(BaseModel):
     id: int
     title: str
     company_name: str
+    # the company's own logo, served from this origin (GET /v1/logos/{sha256}); null when none is known
+    company_logo_url: str | None
     location_raw: str | None
     country: str | None  # ISO 3166-1 alpha-2; null when the posting's place is not recognised
     city: str | None
@@ -125,6 +128,9 @@ def search_jobs(
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = Query(None, max_length=512),
     mode: str = Query("hybrid", json_schema_extra={"enum": list(MODES)}),
+    source: str | None = Query(
+        None, max_length=60, description="Boards to keep, a comma list of: greenhouse, lever, ashby, direct."
+    ),
     apply_constraints: bool = Query(
         False, description="Signed in only: leave out jobs that break your hard constraints."
     ),
@@ -132,11 +138,16 @@ def search_jobs(
     """Search open, de-duplicated, listed jobs by keywords and by meaning. Results carry no fit claims.
 
     meta.mode says what ran: hybrid falls back to keyword when no job has a vector yet or the model is unavailable.
-    With apply_constraints the caller's own hard constraints are applied (CHT-02) and meta.constraints_applied is true;
-    it needs a session (401 otherwise) and the person is always the session's, never a parameter.
+    meta.sources counts the open jobs of each board ([{ats, count}], largest first) among those the other filters
+    allow, before the query text and the source filter. With apply_constraints the caller's own hard constraints are
+    applied (CHT-02) and meta.constraints_applied is true; it needs a session (401 otherwise) and the person is always
+    the session's, never a parameter.
     """
     if mode not in MODES:
         raise ApiError(400, "invalid_request", "mode must be hybrid or keyword.")
+    sources = [value.strip() for value in (source or "").split(",") if value.strip()]
+    if any(value not in SOURCES for value in sources):
+        raise ApiError(400, "invalid_request", f"source holds a value that is not one of: {', '.join(SOURCES)}.")
     person = current_user(request).user_id if apply_constraints else None
     viewer = person or (_signed_in(request) if q.strip() and mode == "hybrid" else None)
     try:
@@ -152,12 +163,19 @@ def search_jobs(
                 mode=mode,
                 constrained_for=person,
                 viewer=viewer,
+                sources=sources,
             )
     except InvalidCursor:
         raise ApiError(400, "invalid_request", "That cursor does not belong to this search. Start the search again.")
     applied = {"constraints_applied": True} if person else {}  # absent otherwise: the answer is as it always was
     return envelope(
-        page.rows, count=len(page.rows), limit=limit, mode=page.mode, next_cursor=page.next_cursor, **applied
+        page.rows,
+        count=len(page.rows),
+        limit=limit,
+        mode=page.mode,
+        next_cursor=page.next_cursor,
+        sources=page.sources,
+        **applied,
     )
 
 
@@ -169,3 +187,27 @@ def read_job(job_id: int = Path(ge=1, le=MAX_JOB_ID)) -> dict[str, Any]:
     if job is None:
         raise ApiError(404, "not_found", "No such resource.")
     return envelope(job)
+
+
+LOGO_HEADERS = {
+    # the name is the image's own hash, so the same URL never shows another image
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+
+
+@router.get(
+    "/v1/logos/{sha256}",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def company_logo(sha256: str = Path(pattern="^[0-9a-f]{64}$")) -> Response:
+    """A company's logo as this server stored it: a PNG it decoded and re-encoded itself from the company's own site,
+    at most 128 pixels a side. Public, like the job index; the URL is company_logo_url. 404 when there is none."""
+    with db.transaction() as conn:
+        image = logos.image_of(conn, sha256)
+    if image is None:
+        raise ApiError(404, "not_found", "No such resource.")
+    return Response(image, media_type="image/png", headers=LOGO_HEADERS)

@@ -18,10 +18,13 @@ export type BriefDecision = Schemas["BriefDecision"];
 export type FeedbackBody = Schemas["FeedbackBody"];
 export type FeedbackRecorded = Schemas["FeedbackRecorded"];
 export type DismissReason = NonNullable<FeedbackBody["reason"]>;
+export type DecisionCounts = Schemas["DecisionCounts"];
+export type ReasonCode = DecisionView["reason_codes"][number];
 
 export const matchKeys = {
   today: (date: string | null) => ["matches", "today", date] as const,
   whyNot: (date: string) => ["matches", "why-not", date] as const,
+  counts: (date: string) => ["matches", "counts", date] as const,
   latestBrief: ["matches", "latest-brief"] as const,
   document: (id: string) => ["matches", "document", id] as const,
 };
@@ -61,6 +64,18 @@ export function whyNotQuery(api: Api, date: string) {
       }
       return rows;
     },
+  });
+}
+
+/**
+ * The ledger of one local date counted by outcome and by reason (GET /v1/decisions/counts). A count equals the length of the
+ * list with the same filters, so the Why not donut and its groups agree with the rows they open. A decision can carry more
+ * than one reason, so the reasons can add up to more than the decisions.
+ */
+export function decisionCountsQuery(api: Api, date: string) {
+  return queryOptions({
+    queryKey: matchKeys.counts(date),
+    queryFn: ({ signal }) => unwrap(api.GET("/v1/decisions/counts", { params: { query: { date } }, signal })),
   });
 }
 

@@ -18,20 +18,37 @@ function renderList(props: Partial<ComponentProps<typeof RequirementList>> = {})
 }
 
 describe("RequirementList", () => {
-  it("groups the items under Required and Preferred headings with their counts", () => {
-    renderList();
-    const required = screen.getByRole("list", { name: "Required (1)" });
-    const preferred = screen.getByRole("list", { name: "Preferred (2)" });
-    expect(within(required).getByRole("button", { name: /5 years of Python/ })).toBeInTheDocument();
-    expect(within(preferred).getByRole("button", { name: /Experience with Kubernetes/ })).toBeInTheDocument();
-    expect(within(preferred).getByRole("button", { name: /Knowing Go/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Required (1)", "Preferred (2)"]);
+  it("numbers the items required first, then preferred, each as a card", () => {
+    renderList({ requirements: [kubernetes, python, go] });
+    const cards = screen.getAllByRole("button");
+    expect(cards.map((card) => card.textContent)).toEqual([
+      "01Required5 years of Python",
+      "02PreferredExperience with Kubernetes",
+      "03PreferredKnowing Go",
+    ]);
   });
 
-  it("leaves out a group that has no items instead of showing a zero", () => {
-    renderList({ requirements: [python] });
-    expect(screen.getByRole("heading", { name: "Required (1)" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Preferred/ })).not.toBeInTheDocument();
+  it("shows seven cards and keeps the rest behind +N more, which says where they are and shows them all", async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 10 }, (_, index) => ({ ...python, id: 200 + index, ordinal: index + 1, text: `Item ${index + 1}` }));
+    renderList({
+      requirements: many,
+      resolved: new Set(many.map((item) => item.ordinal)),
+      moreNote: (hidden) => `listed under Your Expertise (${hidden.length})`,
+    });
+    expect(screen.getAllByRole("button", { name: /^RequiredItem/ })).toHaveLength(7);
+    const more = screen.getByRole("button", { name: /\+3 more required items/ });
+    expect(more).toHaveTextContent("+3 more required items, listed under Your Expertise (3)");
+
+    await user.click(more);
+    expect(screen.getAllByRole("button", { name: /^RequiredItem/ })).toHaveLength(10);
+    expect(screen.queryByRole("button", { name: /more required/ })).not.toBeInTheDocument();
+  });
+
+  it("shows all of them at once when one more would only replace the +1 button", () => {
+    const eight = Array.from({ length: 8 }, (_, index) => ({ ...python, id: 300 + index, ordinal: index + 1, text: `Item ${index + 1}` }));
+    renderList({ requirements: eight, resolved: new Set(eight.map((item) => item.ordinal)) });
+    expect(screen.getAllByRole("button")).toHaveLength(8);
   });
 
   it("shows each item's text with its importance as a word, not only a colour", () => {

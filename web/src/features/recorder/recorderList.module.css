@@ -1,0 +1,264 @@
+/* The flight recorder's run list (design 18-flight-recorder-list): the start-time dot chart and the day-grouped runs. Tokens only. */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lead {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-lede);
+  line-height: 1.5;
+}
+
+.hr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* The dot chart: on a narrow screen it keeps a readable size and scrolls sideways inside its panel */
+.chartScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 40rem) {
+  .chartScroll .lane {
+    min-width: 640px;
+  }
+
+  /* the legend and link drop under the title */
+  .chartPanel > :first-child {
+    flex-wrap: wrap;
+  }
+
+  .hr {
+    justify-content: flex-start;
+  }
+}
+
+.lane {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lane text {
+  font-family: var(--font-sans);
+}
+
+.vg line {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+.hg line {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.yl text {
+  fill: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ax text {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+
+.dots circle {
+  stroke: var(--surface-solid);
+  stroke-width: 1.5;
+}
+
+/* The runs */
+.thead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scrollbox {
+  max-height: 352px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.dayh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0 8px;
+  background: var(--surface-solid);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dayh::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.runs {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.runs li + li .rr {
+  border-top: 1px solid var(--line-soft);
+}
+
+.rr {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 128px 150px 96px 84px 18px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -10px;
+  padding: 10px;
+  border-radius: 14px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+a.rr:hover {
+  background: var(--nav-hover);
+}
+
+a.rr:hover .go {
+  color: var(--accent-strong);
+  transform: translateX(2px);
+}
+
+.t {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.st {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.num {
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.go {
+  color: var(--faint);
+  transition:
+    transform 160ms ease,
+    color 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.rr:hover .go {
+    transform: none;
+  }
+}
+
+.none {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 56rem) {
+  .rr {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .rr > :nth-child(3),
+  .rr > .num,
+  .rr > .go,
+  .rr > span:last-child:empty {
+    display: none;
+  }
+}
+
+/* Loading */
+.skel {
+  min-height: 260px;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+}
+
+.skelTall {
+  min-height: 380px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: skel 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skel {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}

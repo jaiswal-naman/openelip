@@ -275,7 +275,7 @@ These are the shared values agreed in the design review. They appear in requests
 | Decision `reason_codes` | `top_ranked`, `material_change`, `selected_for_role`, `weak_fit`, `required_not_met`, `below_daily_cap`, `citation_unresolved`, `already_shown`, `job_closed`, `liveness_unverified`, `not_scored`, `not_retrieved`, `hard_constraint`, `injection_suspected` |
 | Unverified flag | `location_not_stated`, `arrangement_not_stated`, `arrangement_ambiguous`, `salary_not_stated`, `salary_currency_differs`, `employment_type_not_stated`, `seniority_not_stated` |
 | Evidence `verdict` | `met`, `partly_met`, `not_met`, `no_evidence` |
-| Feedback `kind` / dismiss `reason` | `save`, `unsave`, `dismiss` / `not_interested_role`, `not_interested_company`, `seniority_mismatch`, `compensation`, `location`, `skills_mismatch`, `already_applied`, `explanation_wrong`, `duplicate`, `job_closed`, `other` |
+| Feedback `kind` / dismiss `reason` | `save`, `unsave`, `dismiss`, `undismiss` / `not_interested_role`, `not_interested_company`, `seniority_mismatch`, `compensation`, `location`, `skills_mismatch`, `already_applied`, `explanation_wrong`, `duplicate`, `job_closed`, `other` |
 | Brief `frequency` | `daily`, `weekly`, `paused` |
 | Brief item `kind` | `match`, `approval`, `activity`, `introduction` |
 | Chat session `kind` | `onboarding`, `open` |
@@ -314,7 +314,7 @@ These are the shared values agreed in the design review. They appear in requests
 
 ## 2. Endpoint reference
 
-Columns: **Caller** uses the codes in 1.2. **Req** lists the requirement ids served. **Phase** is the roadmap phase in which the endpoint is first needed, using the suggested build order (1 platform and index, 2 Career Record and trust basics, 3 matching, 4 brief and chat, 5 tailoring and applications, 6 hiring desk, 7 campaigns and Guardian, 8 Twin and agent network, E evals throughout). ROADMAP.md is the authority on phases; this column only shows dependency order.
+Columns: **Caller** uses the codes in 1.2. **Req** lists the requirement ids served. **Phase** is the roadmap phase in which the endpoint is first needed, using the suggested build order (1 platform and index, 2 Career Record and trust basics, 3 matching, 4 brief and chat, 5 tailoring and applications, 6 hiring desk, 7 campaigns and Guardian, 8 Twin and agent network, E evals throughout, L local mode, R the interface redesign of 2026-11-29). ROADMAP.md is the authority on phases; this column only shows dependency order.
 
 ### 2.1 Outside `/v1`
 
@@ -365,9 +365,14 @@ Consents with purpose `introduction` and `agent_access` are not set through `PAT
 
 | Method | Path | Purpose | Caller | Req | Phase |
 |---|---|---|---|---|---|
-| GET | `/v1/jobs` | Search open, de-duplicated, listed jobs. Existing parameters `q`, `country`, `remote`, `limit` keep their meaning; added `cursor`, `mode` (`hybrid` default, `keyword`), `city`, and for a signed-in caller `apply_constraints=true` to apply their hard constraints. Results carry no fit claims | P (C for `apply_constraints`) | IDX-04, IDX-05, IDX-06, CHT-02 | 1 |
+| GET | `/v1/jobs` | Search open, de-duplicated, listed jobs. Existing parameters `q`, `country`, `remote`, `limit` keep their meaning; added `cursor`, `mode` (`hybrid` default, `keyword`), `city`, `source` (a comma list of boards: `greenhouse`, `lever`, `ashby`, `direct`), and for a signed-in caller `apply_constraints=true` to apply their hard constraints. `meta.sources` counts the jobs of each board. Results carry no fit claims | P (C for `apply_constraints`) | IDX-04, IDX-05, IDX-06, CHT-02 | 1 |
 | GET | `/v1/jobs/{job_id}` | One job: typed fields, plain-text description, source board, last verified time, extracted requirements with spans. A closed job returns `200` with `status: "closed"` and `closed_at`. An open role on the hiring desk is an unlisted job, readable by any signed-in person who knows its id | P (U for unlisted) | IDX-02, IDX-05, IDX-08, MAT-04 | 1 |
 | GET | `/v1/stats` | Index counts (existing; unchanged). Each count is read from the index at request time | P | IDX-01 | 1 |
+| GET | `/v1/logos/{sha256}` | A company's logo as this server stored it: a PNG it re-encoded from the company's own site (ARCHITECTURE 7.6), at most 128 pixels a side, `Cache-Control: public, max-age=31536000, immutable`. The URL is a response's `company_logo_url`; `404 not_found` when there is none | P | none (redesign decision 3) | R |
+
+`source` keeps only jobs read from those boards; a value outside the list is `400 invalid_request`, and a cursor is good only for the boards it was made with. `meta.sources` is `[{"ats": "greenhouse", "count": 812}, ...]`, the largest first and only boards with a job: the open jobs of each board among those the other filters (`country`, `city`, `remote`, `apply_constraints`) allow, **before the query text and the `source` filter**, so the Source filter can list every board with its count, and picking one does not shrink the list to that one. It is one grouped count over the filtered jobs, made on every search.
+
+**Company logos.** Every response that names a job's company next to it carries `company_logo_url`: the job objects of `/v1/jobs` and `/v1/jobs/{id}`, the `job` of a match (`/v1/matches`, `/v1/matches/{id}`) and of a ledger row (`/v1/decisions`, `/v1/decisions/{id}`), the campaign cards of `GET /v1/campaigns` and the `job` of `GET /v1/campaigns/{id}`, and each approval of `/v1/approvals` (which also gains `company_name`, the campaign's company, `null` for an approval with no campaign). The value is a path on this origin, `/v1/logos/<sha256 of the PNG>`, usable as an `<img src>`, or `null` when no logo is known. `null` is normal (no domain known for the company, or nothing usable on its site), never an error; the web shows the company's initial instead. The image is fetched, checked and re-encoded by the server (ARCHITECTURE 7.6); the browser never calls another service for it.
 
 `hybrid` falls back to `keyword` and says so in `meta.mode` when no embeddings exist yet, so search works with no model key; the public `/jobs` page reads `meta.mode`. Job objects carry `work_arrangements` (the stored array) and, for existing clients, `is_remote`: `true` when the array contains `remote`, `null` when it is empty, otherwise `false`. The `remote` filter applies the same rule.
 
@@ -377,7 +382,7 @@ Consents with purpose `introduction` and `agent_access` are not set through `PAT
 |---|---|---|---|---|---|
 | GET | `/v1/matches` | Matches shown for `?date=` (default the candidate's today): zero to five, ranked, each with the requirement evidence table, `unverified` flags and a change note when a job is shown again | C | MAT-02, MAT-03, MAT-07, IDX-05 | 3 |
 | GET | `/v1/matches/{decision_id}` | One shown match with its full evidence table, spans for highlighting and current feedback | C | MAT-03, MAT-04 | 3 |
-| POST | `/v1/matches/{decision_id}/feedback` | Save, unsave or dismiss with a reason. A dismissal reason may create a record-change proposal, which changes nothing until confirmed | C | MAT-08 | 3 |
+| POST | `/v1/matches/{decision_id}/feedback` | Save, unsave or dismiss with a reason, or undismiss (take a dismissal back). A dismissal reason may create a record-change proposal, which changes nothing until confirmed | C | MAT-08 | 3 |
 
 Approving a match is starting a campaign: `POST /v1/campaigns` (2.11).
 
@@ -386,6 +391,7 @@ Approving a match is starting a campaign: `POST /v1/campaigns` (2.11).
 | Method | Path | Purpose | Caller | Req | Phase |
 |---|---|---|---|---|---|
 | GET | `/v1/decisions` | The decision ledger. Filters: `outcome` (comma list), `reason`, `from`, `to`. `?job_id=` returns the stored decision for one job, or checks that job against the caller's hard constraints on the spot (no model call) and returns `filtered` or `not_evaluated` | C | MAT-06, CHT-01, TRU-03 | 3 |
+| GET | `/v1/decisions/counts` | How many decisions of one run (`?run_id=`) or of a local date (`?date=`, default the candidate's today) read as each outcome and carry each reason: the Today donut and the Why not filter chips, without paging the ledger | C | MAT-06 | R |
 | GET | `/v1/decisions/{decision_id}` | One decision with its evidence, or the constraint that filtered it, or the gaps that withheld it | C | MAT-06, CHT-01 | 3 |
 
 ### 2.7 `/v1/briefs`
@@ -557,6 +563,7 @@ Each person sees only their own work. There are no instance-wide views in v1 (ow
 | GET | `/v1/control/costs` | The caller's model cost grouped by `month` or `task`, optionally only one UTC month (`?month=2026-11`, `YYYY-MM` with month 01 to 12, else `422 validation_failed`), read from the cost ledger; each row also lists the models its calls used (`provider/model_name`) and their average latency in milliseconds | C | GRD-05, PLT-04 | 1 |
 | GET | `/v1/control/costs/campaigns` | The caller's model cost per campaign against its budget, for one UTC month (`?month=2026-11`) or the campaign's whole life, plus what was spent outside campaigns (3.17) | C | GRD-05 | 8 |
 | GET | `/v1/control/evals` | The scoreboard: the latest recorded run per suite, and per wind-tunnel scenario; every value carries its `run_id`, date, commit, model and `mode` (`replay` runs are wiring checks, not a quality measure); where nothing was recorded the value is `null`. Reads stored runs only, never computes a rate, returns no eval item rows (3.17a) | U | EVL-04, EVL-05 | 8 |
+| GET | `/v1/control/evals/suites/{suite}/history` | One suite's results over time: every run that finished `passed` or `failed`, newest first, each in the shape of the scoreboard's `result`; `cursor` and `limit` (1 to 200, default 50). A suite the scoreboard does not show (the wind tunnel, `harness_smoke`, an unknown name) is `404 not_found` | U | EVL-04 | R |
 | GET | `/v1/control/evals/runs/{eval_run_id}` | One eval run: suite, status, mode, git commit, the allow-listed `config` (`mode`, `provider`, `model`, `routes`, `prompt_version`, `prompt_versions`, `scenario_versions`, `attempts`, `labels`, `recorded`), stored `metrics`, and for a wind-tunnel run every attempt with its results (`attempts`, else null). A `harness_smoke` run or an unknown id is `404 not_found` | U | EVL-01, EVL-02, EVL-03, EVL-04 | 8 |
 
 Eval runs are started by CI and the command line, not by the API.
@@ -568,9 +575,11 @@ Eval runs are started by CI and the command line, not by the API.
 | POST | `/v1/privacy/exports` | Request a machine-readable export of all the caller's data; `202` | C | TRU-01 | 2 |
 | GET | `/v1/privacy/requests/{request_id}` | Status of an export or deletion | C | TRU-01, TRU-02 | 2 |
 | GET | `/v1/privacy/requests/{request_id}/download` | The export archive (`application/zip`), available for 7 days | C | TRU-01 | 2 |
-| POST | `/v1/privacy/deletion` | Delete the account and everything about the person in every store the project controls; confirmed with a fresh emailed `code`; `202` | C | TRU-02 | 2 |
+| POST | `/v1/privacy/deletion` | Delete the account and everything about the person in every store the project controls; confirmed with a fresh emailed `code` in server mode, or with `confirm: "DELETE"` typed by the owner in local mode; `202` | C | TRU-02 | 2 |
 | GET | `/v1/privacy/audit-log` | Every automated decision and every agent or outside-agent action about the caller, including refused agent-token calls; filter `?agent_token_id=`, `?campaign_id=` | C | TRU-03, NET-03, GRD-02 | 2 |
-| GET | `/v1/privacy/subprocessors` | Model providers and sub-processors configured on this installation, with what each receives (read by the public `/trust` page) | P | TRU-04, TRU-05 | 1 |
+| GET | `/v1/privacy/subprocessors` | Model providers and sub-processors configured on this installation, with what each receives, the classes of data, the provider's `retention_note` and its terms as fields (`terms`, below; read by the public `/trust` page) | P | TRU-04, TRU-05 | 1 |
+
+Each item of `GET /v1/privacy/subprocessors` is `{name, kind, purpose, receives, tasks, data_classes, retention_note, terms}`. It needs no session: it lists configuration only, nothing about any person. `data_classes` are the AI_SYSTEM 2.6 classes the provider's tasks send, sorted; `retention_note` is the provider's note from `config/models.toml`, the wording the AI-processing consent shows. `terms` restates that note as fields for the Trust page, from the provider's `[providers.<name>.terms]` table in the same file: `{"read_on": "2026-11-28", "trains_on_data": false, "log_retention_days": 30, "zero_data_retention": "on_approval"}`. `read_on` is the day the maintainer read the provider's terms, `trains_on_data` whether API data is used for training without the account agreeing, `log_retention_days` how long real-time calls are kept by default (`0` not kept, `null` when the terms give no single number), and `zero_data_retention` one of `default`, `on_approval`, `not_stated`. Nothing checks them against the provider; they are what the file says, as of `read_on`. `terms` is `null` for the email host and for a provider with no terms table (a model server you run, the recorded responses). Only the providers a task would be sent to right now are listed (2.20 above), so with no key the list holds the email host alone.
 
 `GET /v1/privacy/audit-log` reads, on the caller's own API connection, the automated decisions and events about the caller, newest first, from sources each module registers at start-up (so `trust` imports nothing above it). Query: `agent_token_id` and `campaign_id` (UUIDs), `cursor` (an opaque string from the last page) and `limit` (1 to 100, default 50). The answer is `data: {entries, next_cursor}`; `meta` repeats `next_cursor` and `limit`. A cursor that is not ours is `400 invalid_request`. An entry is `{id, occurred_at, source, kind, actor_type, summary, outcome, reason_codes, agent_token_id, campaign_id, organization, link}`:
 
@@ -901,6 +910,8 @@ A match is checked against the candidate's hard constraints every time it is rea
 
 `not_interested_company` proposes adding the company to the excluded companies, `not_interested_role` a `target_title` preference at weight -2, and `seniority_mismatch` and `location` a preference at -2 only when the posting states the seniority or the place; every other reason proposes nothing.
 
+`{"kind": "undismiss"}` takes a dismissal back (the Undo after Dismiss): `201` with `{"is_saved": false, "is_dismissed": false, "proposal_event_id": null}`, and the match reads as not dismissed again everywhere. It is refused with `409 conflict`, `details.state: "not_dismissed"`, when the match is not dismissed, and it takes no `reason`. A save that the dismissal replaced is not brought back. A proposal the dismissal made is not withdrawn: it still changes nothing until the person confirms it, and `POST /v1/me/events/{id}/decline` turns it down.
+
 ### 3.4 The decision ledger and "why not"
 
 `GET /v1/decisions?outcome=withheld,filtered&from=2026-11-22&limit=2`
@@ -980,6 +991,30 @@ A match is checked against the candidate's hard constraints every time it is rea
 An on-request check runs only the hard-constraint filter, so it costs nothing and stores nothing. A job that passes every constraint and has never been scored returns `outcome: "not_evaluated"`.
 
 Rows are newest first (local date, then the time the decision was recorded). `outcome` and `reason` filter the list (`outcome` takes a comma list), `from` and `to` are local dates and include both ends, and a value outside a vocabulary is `400 invalid_request`. A filtered row's `constraint` is the active constraint of the first kind the job broke, if it already existed when the decision was made; its `id` and `statement` are `null` when the candidate has removed that constraint since, or replaced it with another of the same kind after the decision (the ledger does not say that a rule filtered a job it may not have). A check made on request (`?job_id=`) is made now, so it always names the active constraint. A withheld row that was scored carries `gaps`: its required requirements that were not met or had no evidence. `?job_id=` returns one row, the newest stored decision for that job if it has any, else the on-request check; a job that is not in the index is `404 not_found`. `GET /v1/decisions/{decision_id}` adds `violated_kinds`, `unverified`, `rank_position`, `summary`, `change_note` and the `evidence` table in the shape of 3.3. Every read of the ledger reports a shown match whose job the candidate's constraints now exclude as `filtered` (`hard_constraint`, the constraint that does it, no summary, rank or evidence): the list, `?job_id=` and this page. The `outcome` and `reason` filters ask about what a decision reads as now, so such a match is in `outcome=filtered` (and so in the Why not view) and not in `outcome=shown`. The stored row is never edited; every other decision is as it was recorded.
+
+`GET /v1/decisions/counts?date=2026-11-23` (or `?run_id=` for one run, such as `run.id` of `GET /v1/matches`; a run that is not the caller's is `404 not_found`, and with `run_id` the run's own date is used)
+
+```json
+{
+  "success": true,
+  "data": {
+    "local_date": "2026-11-23",
+    "run_id": null,
+    "total": 15,
+    "outcomes": {"shown": 5, "introduced": 0, "withheld": 8, "filtered": 2},
+    "reasons": [
+      {"outcome": "withheld", "reason": "required_not_met", "count": 5},
+      {"outcome": "shown", "reason": "top_ranked", "count": 5},
+      {"outcome": "withheld", "reason": "weak_fit", "count": 3},
+      {"outcome": "filtered", "reason": "hard_constraint", "count": 2}
+    ]
+  },
+  "error": null,
+  "meta": {"request_id": "req_01JG2C6R1A6C"}
+}
+```
+
+The counts read the ledger exactly as the list does, now: a shown match the candidate's constraints now exclude counts as `filtered` for `hard_constraint`, never as shown. So `outcomes.withheld + outcomes.filtered` is the length of `GET /v1/decisions?outcome=withheld,filtered&from=D&to=D`, and each reason's count is the length of the list with `&reason=` added. `reasons` lists every outcome and reason pair that occurs, the most frequent first, never a fixed set; a decision with two reasons counts under both. Only stored decisions are counted: a run stores a sample of the jobs its constraints removed, so `run.filtered` on `GET /v1/matches` (every job removed) can be larger than `outcomes.filtered` here.
 
 ### 3.5 The morning brief with its decision items
 
@@ -1293,6 +1328,21 @@ For a campaign started by an accepted introduction, `introduction_id` is returne
 ```
 
 The Lumen Grid card stays in `applied` and shows a "needs you" badge because `pending_approvals` is above zero; `needs_you` is a column only before applying.
+
+`GET /v1/campaigns/{campaign_id}` carries `prep`, the Coach's interview preparation (CMP-05), typed as `InterviewPrep` in the OpenAPI document, or `null` until the Coach has stored its questions (a step that is pending, waiting or failed has none):
+
+```json
+"prep": {
+  "questions": [
+    {"text": "How did you keep a pipeline running through an outage?", "requirement_id": 41, "fact_ids": ["6f1c2b9e-0d4a-4c1e-9b7a-2a3b4c5d6e7f"], "gap": false, "framing": "Tell the 2025 on-call story: what failed, what you decided, what changed."},
+    {"text": "Have you run Kubernetes in production?", "requirement_id": 42, "fact_ids": [], "gap": true, "framing": "Say you have not yet, and describe the container work you have done."}
+  ],
+  "ask_them": [{"text": "How is the platform team split between product and infrastructure work?", "claim_indexes": [0]}],
+  "removed_by_reason": {"framing_not_entailed": 1}
+}
+```
+
+`requirement_id` is an id of the job's `requirements` (`GET /v1/jobs/{id}`), `fact_ids` are confirmed facts of the record, and `claim_indexes` are positions in `dossier.claims`, from 0. `gap` is set by code from the stored verdict: a gap question may cite no fact. Only what passed the checks in code is here; `removed_by_reason` counts the rest. The texts are model-written and marked `x-untrusted-text`. Packs are read defensively: a field an older pack lacks, or holds in another type, reads as its default (`requirement_id: null`, empty lists, `gap: false`, `framing: ""`).
 
 ### 3.9 Reading and changing autonomy settings
 
@@ -1790,9 +1840,9 @@ Each entry is one `agent_actions` row; `id` is its identity key and `seq` its or
   "success": true,
   "data": {
     "runs": [
-      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1d0", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "chaser", "status": "running", "blocked": 0, "cost_usd": "0.004900", "trigger": null, "started_at": "2026-11-22T05:40:00Z", "finished_at": null, "duration_ms": null},
-      {"id": "5c1e7a90-2b34-4d56-8e78-9fab0c1d2e3f", "source": "matching", "campaign": null, "agent_role": "scout", "status": "succeeded", "blocked": 0, "cost_usd": null, "trigger": "nightly", "started_at": "2026-11-22T01:00:00Z", "finished_at": "2026-11-22T01:02:10Z", "duration_ms": 130000},
-      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1b2", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "operator", "status": "failed", "blocked": 2, "cost_usd": "0.000000", "trigger": null, "started_at": "2026-11-21T09:04:00Z", "finished_at": "2026-11-21T09:04:09Z", "duration_ms": 9000}
+      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1d0", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "chaser", "status": "running", "blocked": 0, "waiting_for_approval": false, "cost_usd": "0.004900", "trigger": null, "started_at": "2026-11-22T05:40:00Z", "finished_at": null, "duration_ms": null},
+      {"id": "5c1e7a90-2b34-4d56-8e78-9fab0c1d2e3f", "source": "matching", "campaign": null, "agent_role": "scout", "status": "succeeded", "blocked": 0, "waiting_for_approval": false, "cost_usd": null, "trigger": "nightly", "started_at": "2026-11-22T01:00:00Z", "finished_at": "2026-11-22T01:02:10Z", "duration_ms": 130000},
+      {"id": "9a3b5c7d-8e0f-4a2b-8c6d-e7f8a9b0c1b2", "source": "campaign", "campaign": {"id": "3a7b9c1d-2e4f-4a6b-8c0d-e1f2a3b4c560", "title": "Data engineer", "company_name": "Lumen Demo"}, "agent_role": "operator", "status": "failed", "blocked": 2, "waiting_for_approval": false, "cost_usd": "0.000000", "trigger": null, "started_at": "2026-11-21T09:04:00Z", "finished_at": "2026-11-21T09:04:09Z", "duration_ms": 9000}
     ],
     "server_time": "2026-11-22T05:41:00Z",
     "next_cursor": "WyIyMDI2LTExLTIxVDA5OjA0OjAwKzAwOjAwIiwgIjlhM2I1YzdkLThlMGYtNGEyYi04YzZkLWU3ZjhhOWIwYzFiMiIsICJjYW1wYWlnbiJd"
@@ -1802,7 +1852,7 @@ Each entry is one `agent_actions` row; `id` is its identity key and `seq` its or
 }
 ```
 
-Rows are ordered by start time, newest first, with the run id breaking ties, so following `next_cursor` never repeats or skips a run. `cost_usd` is a six-place decimal string, the sum of the run's own ledger rows; a matching run's is `null`. The cursor is opaque and only positions the caller's own list.
+Rows are ordered by start time, newest first, with the run id breaking ties, so following `next_cursor` never repeats or skips a run. `cost_usd` is a six-place decimal string, the sum of the run's own ledger rows; a matching run's is `null`. The cursor is opaque and only positions the caller's own list. `waiting_for_approval` is `true` while an outside action the run proposed has a pending approval that has not expired (the packet the Operator proposed and is waiting on, a follow-up the Chaser drafted): the "Waiting for you" count of the runs page, with no join to `GET /v1/approvals`. It is not a `status`, so a waiting run is still `running`; it is always `false` for a matching run.
 
 ### 3.17 Cost per campaign
 
@@ -1875,7 +1925,9 @@ Rows are ordered by start time, newest first, with the run id breaking ties, so 
 }
 ```
 
-A suite with no finished run has `"result": null`: nothing is shown, and nothing is shown as zero. `suites` has one entry per evaluation suite except the wind tunnel and the harness check; the result is the latest run that finished `passed` or `failed`. A scenario passes only at five of five attempts. `mode` says whether the run replayed recorded answers (`replay`, a wiring check) or called a model (`live`). `GET /v1/control/evals/runs/{eval_run_id}` returns `{run_id, suite, status, mode, git_sha, started_at, finished_at, config, metrics, attempts}`; each value on the scoreboard links to its run by `run_id`. Any signed-in account may read both routes; they hold no personal data. Eval item rows are not returned.
+A suite with no finished run has `"result": null`: nothing is shown, and nothing is shown as zero. `suites` has one entry per evaluation suite except the wind tunnel and the harness check; the result is the latest run that finished `passed` or `failed`. A scenario passes only at five of five attempts. `mode` says whether the run replayed recorded answers (`replay`, a wiring check) or called a model (`live`). `GET /v1/control/evals/runs/{eval_run_id}` returns `{run_id, suite, status, mode, git_sha, started_at, finished_at, config, metrics, attempts}`; each value on the scoreboard links to its run by `run_id`. Any signed-in account may read these routes; they hold no personal data. Eval item rows are not returned.
+
+`GET /v1/control/evals/suites/guardian/history?limit=2` returns `{suite, results, next_cursor}` (`meta.next_cursor` and `meta.limit` repeat the paging): `results` are the suite's finished runs, newest first, each `{run_id, status, mode, n, passed, score, git_sha, finished_at, model, labels}` exactly as the scoreboard shows the latest one, so the first entry is the scoreboard's `result`. A chart over time reads them in reverse. Nothing is computed or filled in: a run that recorded no score has `score: null`, and every point carries its `mode`, so replay runs (wiring checks) are never plotted as quality. A suite with no finished run has `results: []`. A cursor this API did not issue is `400 invalid_request`.
 
 ### 3.18 Export and deletion
 
@@ -1936,7 +1988,9 @@ Response `202`:
 }
 ```
 
-The code is checked against `login_codes` and consumed; a wrong code returns `401 code_invalid`. After this response the session cookie gets `401`. An organization owner who is the only owner and has no admin to take over must close the organization first (`409 conflict`, `details.state: "sole_owner"`). Legal retention rules for a hosted service are owner decision G3.
+The code is checked against `login_codes` and consumed; a wrong code returns `401 code_invalid`. After this response the session cookie gets `401`.
+
+**Local mode** (1.2, owner decision of 2026-11-29) has no sign-in code and no mailbox (the owner's address is the reserved `owner@example.test`), so the owner confirms by typing the word: `{"confirm": "DELETE"}`, exactly that, in capitals. Each mode takes only its own field: in local mode a body without `confirm`, or with a `code`, is `422 validation_failed` naming the field (`issue` `required in this mode` or `not used in this mode`), and in server mode `confirm` is refused the same way, so typing DELETE never replaces the emailed code there. A local-mode request also answers only at `localhost`, `127.0.0.1` or `[::1]` (`403 forbidden` otherwise), as the other local-mode routes do. Everything after the confirmation is the same in both modes: the account closes at once, every session is revoked, pending mail is cancelled, the erase job runs, the erasure ledger gets its line and the completeness tests cover it. The next `POST /v1/auth/local` after the erasure makes a new, empty owner. An organization owner who is the only owner and has no admin to take over must close the organization first (`409 conflict`, `details.state: "sole_owner"`). Legal retention rules for a hosted service are owner decision G3.
 
 ---
 

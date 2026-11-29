@@ -8,24 +8,29 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  /* A focused element must never sit behind the sticky top bar (WCAG 2.4.11); at 64rem the sidebar moves to the side */
+  /* A focused element must never sit behind the phone header or tab bar (WCAG 2.4.11); at 64rem the sidebar moves to the side */
   scroll-padding-top: calc(var(--header-h) + var(--sp-16));
+  scroll-padding-bottom: calc(var(--tabbar-h) + var(--sp-16));
 }
 
 @media (min-width: 64rem) {
   html {
     scroll-padding-top: var(--sp-16);
+    scroll-padding-bottom: var(--sp-16);
   }
 }
 
+/* The page: the soft gradient (dark: black with silver glows). The drifting glows and the grain are <Backdrop />. */
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--page-glow), var(--page-gradient);
+  background-color: var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
-  line-height: 1.55;
+  line-height: 1.4;
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -67,6 +72,7 @@ a {
 }
 
 a:hover {
+  color: var(--accent-hover);
   text-decoration-thickness: 2px;
 }
 
@@ -101,21 +107,21 @@ hr {
   outline-offset: 2px;
 }
 
-/* Type roles. Geist throughout: headings at weight 600 with tight tracking, labels ("eyebrows") small, spaced capitals in
-   muted grey, Geist Mono only for small numerals and data the machine produced (times, amounts, ids, "01"). */
+/* Type roles. Instrument Sans throughout: titles at weight 500 with tight tracking, eyebrows in small spaced capitals in muted
+   grey, a system monospace only for data the machine produced (ids, keys). */
 .t-display {
   font-size: var(--fs-display);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 500;
   text-wrap: balance;
 }
 
 .t-page {
   font-size: var(--fs-page);
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.03em;
-  font-weight: 600;
+  font-weight: 500;
   text-wrap: balance;
 }
 
@@ -149,7 +155,7 @@ hr {
   font-family: var(--font-sans);
   font-size: var(--fs-label);
   line-height: 1.2;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   font-weight: 500;
 }
@@ -158,19 +164,12 @@ hr {
   color: var(--muted);
 }
 
-/* A section eyebrow: a label with a 16px hairline dash before it */
+/* The page eyebrow: 12.5px capitals, spaced .06em, muted (the design's .eyebrow) */
 .t-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-8);
-}
-
-.t-eyebrow::before {
-  content: "";
-  flex: none;
-  width: 1rem;
-  height: 1px;
-  background: currentColor;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .t-data {
@@ -198,7 +197,11 @@ hr {
   border: 0;
 }
 
-/* The app: the sidebar on the left, the page on the right; on a narrow screen the sidebar is a bar above the page */
+/*
+ * The app (design .win / .side / .main). On a wide screen one frosted, grainy window floats 16px inside the page and holds the
+ * sidebar and the main panel; the sidebar stays in view while the page scrolls. Under 64rem there is no window: a header on
+ * top, one frosted sheet for the page, and a tab bar at the bottom (design 30-phone-today).
+ */
 .shell {
   position: relative;
   min-height: 100dvh;
@@ -209,19 +212,78 @@ hr {
     display: grid;
     grid-template-columns: var(--register-w) minmax(0, 1fr);
     align-items: start;
+    gap: 12px;
+    min-height: calc(100dvh - 32px);
+    margin: 16px;
+    padding: 12px;
+    border: 1px solid var(--window-line);
+    border-radius: var(--r-window);
+    background: var(--window-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--window-shadow);
+  }
+
+  .shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: var(--grain);
+    background-size: 128px 128px;
+    opacity: var(--grain-window-opacity);
+    mix-blend-mode: var(--grain-window-blend);
   }
 }
 
+/* The main panel; on a phone, the one frosted sheet */
 .sheet {
+  position: relative;
   display: flex;
   flex-direction: column;
+  gap: 18px;
   min-width: 0;
-  min-height: calc(100dvh - var(--header-h));
+  margin: 0 10px calc(var(--tabbar-h) + 12px);
+  padding: 20px 14px 18px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 24px;
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 128px 128px;
+  opacity: calc(var(--grain-main-opacity) * 0.86);
+  mix-blend-mode: var(--grain-main-blend);
+}
+
+.sheet > * {
+  position: relative;
 }
 
 @media (min-width: 64rem) {
   .sheet {
-    min-height: 100dvh;
+    align-self: stretch;
+    min-height: calc(100dvh - 58px);
+    margin: 0;
+    padding: 28px 32px 22px;
+    border-color: var(--main-line);
+    border-radius: var(--r-panel);
+    background: var(--main-bg);
+    -webkit-backdrop-filter: var(--main-blur);
+    backdrop-filter: var(--main-blur);
+  }
+
+  .sheet::before {
+    opacity: var(--grain-main-opacity);
   }
 }
 
@@ -235,31 +297,73 @@ main:focus {
   outline: none;
 }
 
-/* The page's content column: full width on a phone, capped on a wide screen, set against the sidebar on the left */
+/* The page's content column, centred in the main panel: 1040px (the design's .page), 820px on Home and onboarding */
 .container {
-  width: min(100% - 2 * var(--sp-16), var(--content-max));
+  width: 100%;
+  max-width: var(--content-max);
   margin-inline: auto;
 }
 
-@media (min-width: 40rem) {
-  .container {
-    width: min(100% - 2 * var(--sp-32), var(--content-max));
-  }
+.container.narrow {
+  max-width: var(--home-max);
 }
 
-@media (min-width: 64rem) {
-  .container {
-    width: min(100% - 2 * var(--sp-44), var(--content-max));
-    margin-inline: var(--sp-44) auto;
-  }
-}
-
-/* A page: a column of regions, more room between regions than inside them */
+/* A page: a column of regions */
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-32);
-  padding-block: var(--sp-32) var(--sp-64);
+  gap: 20px;
+  padding-block: 0 var(--sp-16);
+}
+
+/* Content rises in once: 620ms, 10px, the strong ease-out; give siblings a 50ms stagger with --rise-delay. Off under reduced motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise var(--dur-rise) var(--ease-out) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
+/* The live dot: green, with a soft pulse that stops under reduced motion */
+@keyframes live-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.live {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--live);
+  animation: live-pulse 1.8s ease-out infinite;
 }
 
 /* Reduced motion: transforms and fades drop to nothing, scrolling is instant (FRONTEND_UI 5.5) */
@@ -271,6 +375,11 @@ main:focus {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .live::after {
+    animation: none !important;
+    opacity: 0;
   }
 }
 

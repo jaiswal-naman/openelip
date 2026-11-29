@@ -8,6 +8,7 @@ export const controlKeys = {
   costs: (groupBy: GroupBy) => ["control", "costs", groupBy] as const,
   runs: ["control", "runs"] as const,
   evals: ["control", "evals"] as const,
+  suiteHistory: (suite: string) => ["control", "evals", "history", suite] as const,
 };
 
 /** The most runs the API returns in one page. The ledger shows the latest of them and says so when there are more. */
@@ -35,5 +36,17 @@ export function evalsQuery(api: Api) {
   return queryOptions({
     queryKey: controlKeys.evals,
     queryFn: ({ signal }) => unwrap(api.GET("/v1/control/evals", { signal })),
+  });
+}
+
+/** The newest results the history chart draws: one page of the suite's history. */
+export const HISTORY_LIMIT = 12;
+
+/** One suite's finished runs, newest first, each as the scoreboard shows its latest one: a score over time. */
+export function suiteHistoryQuery(api: Api, suite: string) {
+  return queryOptions({
+    queryKey: controlKeys.suiteHistory(suite),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/v1/control/evals/suites/{suite}/history", { params: { path: { suite }, query: { limit: HISTORY_LIMIT } }, signal })),
   });
 }

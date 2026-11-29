@@ -102,10 +102,15 @@ async function focusRing(target: Locator) {
 
 // Each page redirects on the server when the API says there is no session, and puts the page itself in `next`, so signing in
 // brings the person back (the pages' own code: web/src/app/onboarding, app/record and app/settings).
-const SIGNED_IN_PAGES = ["/onboarding", "/app/record", "/app/settings?section=privacy"];
+// Settings names its sections by their current ids, so the older ?section=privacy comes back as ?section=ai, the same card.
+const SIGNED_IN_PAGES: [string, string][] = [
+  ["/onboarding", "/onboarding"],
+  ["/app/record", "/app/record"],
+  ["/app/settings?section=privacy", "/app/settings?section=ai"],
+];
 
 test.describe("the candidate pages, signed out", () => {
-  for (const path of SIGNED_IN_PAGES) {
+  for (const [path, next] of SIGNED_IN_PAGES) {
     test(`${path} sends a visitor with no session to sign in and says where to come back to`, async ({ browser }) => {
       const context = await browser.newContext({ baseURL: BASE_URL }); // no cookie
       const page = await context.newPage();
@@ -113,7 +118,7 @@ test.describe("the candidate pages, signed out", () => {
       await page.goto(path);
 
       // exact: a string would be read as a glob, where ? matches any character
-      await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.get("next") === path);
+      await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.get("next") === next);
       await expect(page.getByRole("button", { name: "Send code" })).toBeVisible();
       await context.close();
     });
@@ -138,8 +143,10 @@ const CASES: Case[] = [
   { path: "/onboarding?step=constraints", state: "agreed", ready: (page) => page.getByRole("heading", { level: 3, name: "Location" }) },
   { path: "/onboarding?step=preferences", state: "agreed", ready: (page) => page.getByRole("button", { name: "Add", exact: true }) },
   { path: "/onboarding?step=matches", state: "agreed", ready: (page) => page.getByText(/Your brief arrives by 07:00 in/) },
-  { path: "/app/record", state: "agreed", ready: (page) => page.getByRole("heading", { level: 2, name: "Change log" }) },
-  { path: "/app/settings?section=privacy", state: "agreed", ready: (page) => page.getByRole("button", { name: "Delete account" }) },
+  { path: "/app/record", state: "agreed", ready: (page) => page.getByRole("tab", { name: /^Facts/ }) },
+  { path: "/app/record?tab=constraints", state: "agreed", ready: (page) => page.getByRole("heading", { level: 3, name: "Location" }) },
+  { path: "/app/record?tab=log", state: "agreed", ready: (page) => page.getByRole("heading", { level: 2, name: "Change log" }) },
+  { path: "/app/settings?section=privacy", state: "agreed", ready: (page) => page.getByRole("button", { name: "Withdraw" }) },
 ];
 
 test.describe("the candidate pages", () => {
@@ -182,14 +189,17 @@ test.describe("the candidate pages", () => {
     await expect(page.getByRole("button", { name: /Choose a PDF or DOCX/ })).toHaveCount(0);
 
     // The record works with no AI and no consent: a fact typed by hand is kept and logged.
-    await page.goto("/app/record");
+    await page.goto("/app/record?tab=documents");
     await expect(page.getByRole("heading", { level: 1, name: "Your record" })).toBeVisible();
     await expect(page.getByText(/Turn on AI processing to use this|AI features are off on this installation/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Upload new" })).toHaveCount(0);
+    await page.getByRole("tab", { name: /^Facts/ }).click();
+    await page.getByRole("button", { name: "Add a fact" }).click();
     await page.getByLabel("Kind", { exact: true }).selectOption("skill");
     await page.getByRole("textbox", { name: "The fact, in your words" }).fill("PostgreSQL");
     await page.getByRole("button", { name: "Add fact" }).click();
-    await expect(page.getByRole("button", { name: "Edit: PostgreSQL" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Remove Record \d+: PostgreSQL$/ })).toBeVisible();
+    await page.getByRole("tab", { name: /^Change log/ }).click();
     await expect(page.getByRole("table", { name: "Change log, newest first" }).getByRole("row").filter({ hasText: "Added fact" })).toBeVisible();
     await context.close();
   });
@@ -250,16 +260,20 @@ test.describe("the phase demo", () => {
     const leadRow = rows.filter({ hasText: "Led a team of four engineers through a migration." });
 
     await test.step("every fact shows the resume's own words and where they are", async () => {
-      await expect(rows).toHaveCount(10);
-      await expect(facts.locator("blockquote")).toHaveCount(10);
-      for (const row of await rows.all()) await expect(row.locator("blockquote")).toHaveText(/\S/);
+      // The rail counts every fact read; the list shows one kind at a time (Experience first).
+      await expect(page.getByRole("img", { name: "10 facts: 0 confirmed, 0 rejected, 10 to review" })).toBeVisible();
+      await expect(rows).not.toHaveCount(0);
       await expect(roleRow).toContainText("From your resume · L7");
+      for (const row of await rows.all()) {
+        await row.getByRole("button", { name: /^From your resume/ }).click();
+        await expect(row.locator("blockquote")).toHaveText(/\S/);
+      }
       await expect(page.getByText("10 to review. They are ignored until you confirm them.")).toBeVisible();
     });
 
     await test.step("the fact buttons are reachable from the keyboard, each with a visible focus ring", async () => {
       await page.getByRole("heading", { level: 1, name: "Check what we read" }).focus();
-      for (const name of [/^Confirm: Senior Backend Engineer/, /^Fix: Senior Backend Engineer/, /^Reject: Senior Backend Engineer/]) {
+      for (const name of [/^Confirm Role from L7/, /^Fix Role from L7/, /^Reject Role from L7/]) {
         const button = roleRow.getByRole("button", { name });
         await tabTo(page, button);
         const ring = await focusRing(button);
@@ -276,14 +290,14 @@ test.describe("the phase demo", () => {
     });
 
     await test.step("confirm one fact, reject one, and confirm the rest", async () => {
-      await roleRow.getByRole("button", { name: /^Confirm:/ }).click();
+      await roleRow.getByRole("button", { name: /^Confirm / }).click();
       await expect(page.getByText("9 to review. They are ignored until you confirm them.")).toBeVisible();
       await expect(roleRow.getByText("Confirmed", { exact: true })).toBeVisible();
-      await leadRow.getByRole("button", { name: /^Reject:/ }).click();
+      await leadRow.getByRole("button", { name: /^Reject / }).click();
       await expect(page.getByText("8 to review. They are ignored until you confirm them.")).toBeVisible();
-      await expect(leadRow).toHaveCount(0); // a rejected fact is not shown as active
+      await expect(leadRow.getByText("Rejected", { exact: true })).toBeVisible(); // kept in the list, struck through, and never used
       await page.getByRole("button", { name: "Confirm all remaining" }).click();
-      await expect(page.getByText("Nothing left to review.")).toBeVisible();
+      await expect(page.getByText("Every fact has been reviewed.")).toBeVisible();
       await page.getByRole("button", { name: "Continue", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Your hard constraints" })).toBeVisible();
     });
@@ -334,15 +348,18 @@ test.describe("the phase demo", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Time zone and first matches" })).toBeVisible();
     });
 
-    await test.step("the record shows it all on one page, and the account menu leads there", async () => {
+    await test.step("the record shows it all in five tabs, and the account menu leads there", async () => {
       await account.click();
       await page.getByRole("menuitem", { name: "Your record" }).click();
       await expect(page).toHaveURL(/\/app\/record$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your record" })).toBeVisible();
-      await expect(page.getByText("You will never see jobs that pay less than INR 30,00,000 a year.").first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Edit Record \d+: Senior Backend Engineer, Globex Example Ltd/ })).toBeVisible();
+      await page.getByRole("tab", { name: /^Preferences/ }).click();
       await expect(page.getByRole("list", { name: "Your preferences" })).toContainText("No heavy travel");
+      await page.getByRole("tab", { name: /^Documents/ }).click();
       await expect(page.getByRole("list", { name: "Uploaded documents" })).toContainText("invented-resume.pdf");
-      await expect(page.getByRole("button", { name: /^Edit: Senior Backend Engineer, Globex Example Ltd/ })).toBeVisible();
+      await page.getByRole("tab", { name: /^Constraints/ }).click();
+      await expect(page.getByText("You will never see jobs that pay less than INR 30,00,000 a year.").first()).toBeVisible();
       for (const scheme of SCHEMES) {
         await page.emulateMedia({ colorScheme: scheme });
         await expectNoViolations(page);
@@ -355,6 +372,7 @@ test.describe("the phase demo", () => {
       await page.getByRole("textbox", { name: "Amount" }).fill("3500000");
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
       await expect(page.getByText("You will never see jobs that pay less than INR 35,00,000 a year.").first()).toBeVisible();
+      await page.getByRole("tab", { name: /^Change log/ }).click();
       const row = page.getByRole("table", { name: "Change log, newest first" }).getByRole("row").filter({ hasText: "Changed salary floor" });
       await expect(row).toContainText("INR 30,00,000");
       await expect(row).toContainText("INR 35,00,000");
@@ -366,7 +384,7 @@ test.describe("the phase demo", () => {
       await account.click();
       await page.getByRole("menuitem", { name: "Settings" }).click();
       await expect(page).toHaveURL(/\/app\/settings\?section=privacy$/);
-      const ai = page.getByRole("region", { name: "AI processing", exact: true });
+      const ai = page.getByRole("tabpanel", { name: "AI processing", exact: true });
       await expect(ai).toContainText("You agreed on");
       await expect(ai.getByRole("button", { name: "Withdraw" })).toBeVisible();
       for (const scheme of SCHEMES) {
@@ -374,6 +392,8 @@ test.describe("the phase demo", () => {
         await expectNoViolations(page);
       }
 
+      await page.getByRole("tab", { name: /Export your data/ }).click();
+      await expect(page).toHaveURL(/\/app\/settings\?section=export$/);
       await page.getByRole("button", { name: "Export all data" }).click();
       const link = page.getByRole("link", { name: "Download your data (ZIP)" });
       await expect(link).toBeVisible({ timeout: 90_000 });
@@ -389,14 +409,16 @@ test.describe("the phase demo", () => {
     });
 
     await test.step("delete the account with a fresh emailed code, and land signed out", async () => {
+      await page.getByRole("tab", { name: /Delete your account/ }).click();
       await page.getByRole("button", { name: "Delete account" }).click();
-      const dialog = page.getByRole("dialog", { name: "Delete your account?" });
-      await expect(dialog).toContainText("Your hard constraints");
-      await expect(dialog).toContainText("cannot be reached by deletion");
-      await expect(dialog.getByRole("button", { name: "Delete my account" })).toHaveCount(0); // not before a code is sent
-      await dialog.getByRole("button", { name: "Send code" }).click();
-      await dialog.getByRole("textbox", { name: "Code from the email" }).fill(await freshCode(request, email, usedCodes));
-      await dialog.getByRole("button", { name: "Delete my account" }).click();
+      const confirm = page.getByRole("group", { name: "Delete your account and everything in it?" });
+      await confirm.getByText("What is removed, now").click();
+      await expect(confirm).toContainText("Your hard constraints");
+      await expect(confirm).toContainText("cannot be reached by deletion");
+      await expect(confirm.getByRole("button", { name: "Delete my account" })).toHaveCount(0); // not before a code is sent
+      await confirm.getByRole("button", { name: "Send code" }).click();
+      await confirm.getByRole("textbox", { name: "Code from the email" }).fill(await freshCode(request, email, usedCodes));
+      await confirm.getByRole("button", { name: "Delete my account" }).click();
 
       await expect(page).toHaveURL(/\/app\/settings\/deleted$/, { timeout: 30_000 });
       await expect(page.getByRole("heading", { level: 1, name: "Your account is deleted" })).toBeVisible();

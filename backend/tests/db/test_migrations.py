@@ -18,8 +18,8 @@ REPO = Path(__file__).resolve().parents[3]
 # (outbox is 3.7's and Phase 1's), 3.8 and 3.12 for the tailor, apply and chat tables of plan 05-01 (plus the Phase 5
 # column chat_messages.finish_reason), 3.9 for the hiring tables of plan 06-01 and 3.10 for the campaign and Guardian
 # tables of plan 07-01, 3.13 for the wind-tunnel tables and view of plan 08-01, local mode's model key (revision
-# l1_local_mode) and 3.11 for the Twin and agent-token tables of plan 09-01, so a change to either side that the other
-# does not follow fails here.
+# l1_local_mode), 3.11 for the Twin and agent-token tables of plan 09-01, and the company logos of the redesign
+# (revision r2_company_logos), so a change to either side that the other does not follow fails here.
 # Not autogenerate.
 EXPECTED = {
     "users": """
@@ -61,7 +61,11 @@ EXPECTED = {
         is_passed bool; score float4?""",
     "job_sources": """
         id int8; ats ats_type; token text; company_name text; organization_id uuid?; is_active bool
-        last_fetched_at timestamptz?; last_status fetch_status?; consecutive_failures int4; created_at timestamptz""",
+        last_fetched_at timestamptz?; last_status fetch_status?; consecutive_failures int4; created_at timestamptz
+        company_domain text?""",
+    "company_logos": """
+        domain text; status text; image bytea?; sha256 text?; width int2?; height int2?; source_url text?
+        error_code text?; fetched_at timestamptz; next_fetch_at timestamptz""",
     "jobs": """
         id int8; source_id int8; external_id text; title text; company_name text; location_raw text?; country bpchar?
         city text?; work_arrangements _work_arrangement; employment_type employment_type; employment_type_raw text?
@@ -384,7 +388,9 @@ def test_the_phase_5_revision_sits_on_the_phase_4_one_and_the_merge_with_phase_6
     config.set_main_option("script_location", str(REPO / "db"))
     script = ScriptDirectory.from_config(config)
     assert script.get_revision(REVISION).down_revision == PREVIOUS
-    assert script.get_heads() == ["e1_embedding_models"]  # the embedding models sit on 09-01, which sits on local mode
+    assert script.get_heads() == ["r2_company_logos"]  # the redesign's two revisions sit on the embedding models
+    assert script.get_revision("r2_company_logos").down_revision == "r1_feedback_undismiss"
+    assert script.get_revision("r1_feedback_undismiss").down_revision == "e1_embedding_models"
     assert script.get_revision("e1_embedding_models").down_revision == "p9_0901_twin_agentnet"
     assert script.get_revision("p9_0901_twin_agentnet").down_revision == "l1_local_mode"
     assert script.get_revision("l1_local_mode").down_revision == "p8_0801_wind_tunnel"

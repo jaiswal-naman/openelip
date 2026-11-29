@@ -1,4 +1,4 @@
-import type { BriefData, BriefDecision, DecisionData, DecisionView, EvidenceItem, MatchData, MatchView, TodayMatches } from "./queries";
+import type { BriefData, BriefDecision, DecisionCounts, DecisionData, DecisionView, EvidenceItem, MatchData, MatchView, TodayMatches } from "./queries";
 
 /**
  * Invented matches, briefs and decisions for tests, in the shape the API returns. "Initech Demo", the candidate and every
@@ -56,6 +56,7 @@ const job = {
   id: 501,
   title: "Demo posting (invented): Quillscript Platform Engineer",
   company_name: "Initech Demo",
+  company_logo_url: null,
   pay: null,
   status: "open" as const,
   last_verified_at: "2026-11-23T03:30:00Z",
@@ -150,7 +151,7 @@ export function decisionView(over: Partial<DecisionView> = {}): DecisionView {
     reason_codes: ["hard_constraint"],
     constraint: { id: "c-1", kind: "location", statement: "Only jobs in the United States." },
     gaps: [],
-    job: { id: 502, title: "Demo posting (invented): Onsite Support Engineer", company_name: "Initech Demo", pay: null, status: "open", last_verified_at: "2026-11-23T03:30:00Z" },
+    job: { id: 502, title: "Demo posting (invented): Onsite Support Engineer", company_name: "Initech Demo", company_logo_url: null, pay: null, status: "open", last_verified_at: "2026-11-23T03:30:00Z" },
     ...over,
   };
 }
@@ -191,6 +192,21 @@ export function resumeDocument(over: Record<string, unknown> = {}) {
     parsed_at: "2026-11-23T01:00:05Z",
     text: RESUME,
     lines,
+    ...over,
+  };
+}
+
+/** GET /v1/decisions/counts for the day above: the one filtered decision of decisionView(). */
+export function decisionCounts(over: Partial<DecisionCounts> = {}): DecisionCounts {
+  return {
+    local_date: "2026-11-23",
+    run_id: null,
+    total: 2,
+    outcomes: { shown: 1, introduced: 0, withheld: 0, filtered: 1 },
+    reasons: [
+      { outcome: "shown", reason: "top_ranked", count: 1 },
+      { outcome: "filtered", reason: "hard_constraint", count: 1 },
+    ],
     ...over,
   };
 }

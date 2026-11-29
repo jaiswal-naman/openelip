@@ -9,6 +9,7 @@ export function job(overrides: Partial<Job> = {}): Job {
     id: 7,
     title: "Platform Engineer",
     company_name: "Example Co",
+    company_logo_url: null,
     location_raw: "Pune, India",
     country: "IN",
     city: "Pune",

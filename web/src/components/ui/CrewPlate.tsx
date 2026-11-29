@@ -26,11 +26,16 @@ export const CREW_DUTIES: Record<string, string> = {
   coach: "Prepares interview questions from your evidence and the dossier.",
 };
 
+/** The two letters of a role's mark ("WR"), for a screen that draws the mark in its own frame. */
+export function crewInitials(role: string): string {
+  return MARKS[role] ?? role.slice(0, 2).toUpperCase();
+}
+
 /** The two-letter mark alone, for a dense row; the role's name must be in the row's text beside it. */
 export function CrewMark({ role }: { role: string }) {
   return (
     <span className={styles.mark} aria-hidden="true">
-      {MARKS[role] ?? role.slice(0, 2).toUpperCase()}
+      {crewInitials(role)}
     </span>
   );
 }
