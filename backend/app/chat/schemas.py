@@ -27,7 +27,7 @@ ALIAS = re.compile(r"[dfjc][0-9]{1,4}")
 
 
 # An alias at the start of a value, not followed by another digit (so "d12" is never read as "d1").
-_LEADING_ALIAS = re.compile(r"\s*([dfjc][0-9]{1,4})(?![0-9])")
+_LEADING_ALIAS = re.compile(r"\s*([dfjc][0-9]{1,4})(?![0-9A-Za-z-])")
 
 
 def _alias(value: str) -> str:
