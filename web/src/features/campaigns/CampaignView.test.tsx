@@ -317,7 +317,7 @@ describe("Campaign header: the one decision", () => {
     expect(header).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("tab", { name: /You answer these/ }));
     expect(screen.getByText("You answer this")).toBeInTheDocument();
-    expect(screen.getByText("You fill these in on the employer's form; OpenElip never answers pay, notice, start date or work authorisation for you.")).toBeInTheDocument();
+    expect(screen.getByText("You fill these in on the employer's form; Scoutwell never answers pay, notice, start date or work authorisation for you.")).toBeInTheDocument();
   });
 
   it("moves focus to the approve controls when Review and approve is pressed", async () => {

@@ -4,9 +4,9 @@
   separate Compose project, checks it, and removes everything it made. One PASS or FAIL line per step, exit code 1 if any failed.
 
 .DESCRIPTION
-  The running stack and its database are never touched. The copy gets its own Compose project (openelip_fresh), its own
+  The running stack and its database are never touched. The copy gets its own Compose project (scoutwell_fresh), its own
   volumes and images, and other ports: database 5434, site 8081, Mailpit 8026, streaming check 8083. `docker compose
-  down -v` runs only after the project name has been read back from Compose and compared with openelip_fresh.
+  down -v` runs only after the project name has been read back from Compose and compared with scoutwell_fresh.
 
   Only committed files are cloned, so commit before you run it.
 
@@ -19,7 +19,7 @@
 #>
 param(
     [switch]$WithBrowserTests,
-    [string]$Project = 'openelip_fresh',
+    [string]$Project = 'scoutwell_fresh',
     [int]$HttpPort = 8081,
     [int]$MailPort = 8026,
     [int]$DbPort = 5434,
@@ -29,7 +29,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $repo = Split-Path -Parent $PSScriptRoot
 $start = Get-Location
-$work = Join-Path ([IO.Path]::GetTempPath()) ("openelip-fresh-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path ([IO.Path]::GetTempPath()) ("scoutwell-fresh-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $clone = Join-Path $work 'repo'
 $streamNet = "${Project}_stream"
 $streamApi = "${Project}_stream_api"
@@ -54,7 +54,7 @@ function Step([string]$name, [scriptblock]$body) {
 function Run([string]$exe, [string[]]$arguments) {
     $output = & $exe @arguments 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
-        $full = Join-Path ([IO.Path]::GetTempPath()) 'openelip-fresh-last-failure.log'
+        $full = Join-Path ([IO.Path]::GetTempPath()) 'scoutwell-fresh-last-failure.log'
         $output | Set-Content -Path $full -Encoding utf8
         ($output -split "`r?`n" | Select-Object -Last 30) -join "`n" | Write-Host
         Write-Host "full output: $full"
@@ -70,7 +70,7 @@ function Get-Status([string]$url) {
 # Refuses to go on unless Compose itself says this folder is the throwaway project.
 function Assert-FreshProject {
     $name = (Run docker @('compose', 'config', '--format', 'json') | ConvertFrom-Json).name
-    if ($name -ne $Project -or $name -eq 'openelip') { throw "refusing to remove volumes: the project here is '$name', not '$Project'" }
+    if ($name -ne $Project -or $name -eq 'scoutwell') { throw "refusing to remove volumes: the project here is '$name', not '$Project'" }
 }
 
 try {

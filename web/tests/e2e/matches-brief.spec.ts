@@ -17,7 +17,7 @@ import { BASE_URL, freshAddress, MAILPIT_URL, signInThroughApi } from "./helpers
  * It needs a stack that holds no other postings, the fake model provider, and a database whose name ends in _test, because the
  * seed refuses anything else. That is the second stack docker-compose.demo.yml describes, so it runs only with DEMO_STACK=1:
  *
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
  *   cd web && DEMO_STACK=1 BASE_URL=http://localhost:8090 MAILPIT_URL=http://localhost:8026 \
  *     pnpm exec playwright test tests/e2e/matches-brief.spec.ts --project=chromium
  *
@@ -26,7 +26,7 @@ import { BASE_URL, freshAddress, MAILPIT_URL, signInThroughApi } from "./helpers
  */
 
 const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../../..");
-const DEMO_COMPOSE = ["compose", "-p", "openelip-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
+const DEMO_COMPOSE = ["compose", "-p", "scoutwell-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
 const SCHEMES = ["light", "dark"] as const;
 
 const EXCLUDED = "Demo posting (invented): Onsite Support Engineer"; // on site in Germany: the demo constraints exclude it

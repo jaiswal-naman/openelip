@@ -8,10 +8,10 @@ import type { ChatEvent } from "./chat-module/events";
 import type { HostReply } from "./chat-module/ChatScreen";
 
 /**
- * The bridge between OpenElip's chat API and the vendored chat module. The module reads `text/event-stream` events of its
- * own (thinking, message_chunk, tool_call, tool_result, card, complete, error, stream_cancelled); OpenElip streams others
+ * The bridge between Scoutwell's chat API and the vendored chat module. The module reads `text/event-stream` events of its
+ * own (thinking, message_chunk, tool_call, tool_result, card, complete, error, stream_cancelled); Scoutwell streams others
  * (message.start, tool.start, tool.result, text.delta, citation, proposal, ...). `Translator` turns one into the other,
- * `createAgentReply` is the module's `fetchReply`: it makes the OpenElip session on a chat's first message, sends the
+ * `createAgentReply` is the module's `fetchReply`: it makes the Scoutwell session on a chat's first message, sends the
  * message, follows the reply's stream and hands the module a `Response` whose body is the translated events.
  */
 
@@ -52,7 +52,7 @@ export function aliasOf(citation: Citation | Data): [string, Alias] | null {
 const ADDRESS = /((?:https?:\/\/|www\.)[^\s<>]*[^\s<>.,;:!?)"']|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/gi;
 
 /**
- * Text the model wrote, made safe for a Markdown renderer. OpenElip shows a reply as plain text (nothing a model writes may
+ * Text the model wrote, made safe for a Markdown renderer. Scoutwell shows a reply as plain text (nothing a model writes may
  * become a link or an image: a job posting can carry instructions), so the characters that start a link, an image, an
  * autolink or a reference are escaped, and an address is set as code, which is not linked. Emphasis, lists and code still
  * render.
@@ -88,7 +88,7 @@ export function toMarkdown(text: string, aliases: AliasTable): { text: string; u
 
 // ---- One reply's events ---------------------------------------------------------------------------------------------------
 
-/** The plain-words label of each tool, shown as its row. OpenElip streams no reasoning, so these are the only "thoughts". */
+/** The plain-words label of each tool, shown as its row. Scoutwell streams no reasoning, so these are the only "thoughts". */
 const TOOL_LABELS: Record<string, string> = {
   get_record: "Reading your record",
   list_matches: "Looking at your matches",
@@ -129,7 +129,7 @@ function errorText(code: string): string {
 const lastSpace = (text: string) => text.search(/\s\S*$/);
 
 /**
- * OpenElip's events of one reply in, the module's events out. Text is released up to its last space, so a marker or a URL
+ * Scoutwell's events of one reply in, the module's events out. Text is released up to its last space, so a marker or a URL
  * split across two deltas is whole when it is converted; what is left is released when the reply ends.
  */
 export class Translator {
@@ -157,7 +157,7 @@ export class Translator {
             tool_name: tool,
             status: "starting",
             execution_id: str(data.call_id),
-            metadata: { thought: TOOL_LABELS[tool] ?? tool, app_name: "OpenElip" },
+            metadata: { thought: TOOL_LABELS[tool] ?? tool, app_name: "Scoutwell" },
           },
         ];
       }
@@ -370,7 +370,7 @@ export type AgentReplyOptions = {
 };
 
 /**
- * The module's `fetchReply` for OpenElip, with what it remembers: which OpenElip session each chat is, and the aliases of
+ * The module's `fetchReply` for Scoutwell, with what it remembers: which Scoutwell session each chat is, and the aliases of
  * each session (they are numbered per session, so a later answer may cite one an earlier answer's tool returned).
  */
 export function createAgentReply({ api, openStream = openWithFetch, reconnectDelayMs = 1000 }: AgentReplyOptions) {
@@ -386,7 +386,7 @@ export function createAgentReply({ api, openStream = openWithFetch, reconnectDel
     return found;
   };
 
-  /** A chat that already is an OpenElip session (one loaded from the list), so its next message goes there. */
+  /** A chat that already is an Scoutwell session (one loaded from the list), so its next message goes there. */
   function bind(chatId: string, sessionId: string) {
     sessionOf.set(chatId, sessionId);
   }

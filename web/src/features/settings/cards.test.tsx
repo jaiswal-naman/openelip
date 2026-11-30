@@ -218,7 +218,7 @@ describe("05 Export your data", () => {
     requested_at: "2026-11-23T05:00:00Z",
     completed_at: null,
     download: null,
-    format: "openelip-export-1",
+    format: "scoutwell-export-1",
     ...over,
   });
   const READY = exportRequest({

@@ -12,14 +12,14 @@ import fixture from "./jobs-index.json";
  * requirement rows by hand. COMPOSE_PROJECT_NAME in the environment picks the stack, as it does anywhere, and the seed
  * refuses to run unless it names a stack other than the default one, which holds the real index (see seedRefusal).
  *
- *   COMPOSE_PROJECT_NAME  the throwaway stack's Compose project; required, and never `openelip`
+ *   COMPOSE_PROJECT_NAME  the throwaway stack's Compose project; required, and never `scoutwell`
  *   E2E_DB_NAME           the database to seed, default `app`; a name ending in _test is a scratch one, no project needed
  *   E2E_COMPOSE_DIR       where `docker compose` runs, default the repository root
  *   E2E_SEED_JOBS         `always` to seed an index that holds real jobs too; the default refuses (see below)
  */
 const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../../../..");
 const DB_NAME = process.env.E2E_DB_NAME ?? "app";
-const DEFAULT_PROJECT = "openelip"; // the project of the stack that holds the real index, when Compose is run in the repository
+const DEFAULT_PROJECT = "scoutwell"; // the project of the stack that holds the real index, when Compose is run in the repository
 
 const FIXTURE_BOARD_PREFIX = "e2e-fixture-"; // every invented board token starts with this
 const REAL_INDEX_THRESHOLD = 1000; // an index with this many jobs from other boards is a real one, not a throwaway stack
@@ -158,7 +158,7 @@ export type SeededJobs = Record<string, number>;
 
 /**
  * Why the seed must not run against this stack, or null when it may. It writes as the database's superuser into the
- * stack `docker compose` picks from COMPOSE_PROJECT_NAME, which defaults to `openelip`, the stack that holds the real
+ * stack `docker compose` picks from COMPOSE_PROJECT_NAME, which defaults to `scoutwell`, the stack that holds the real
  * index. So it runs only when the project is named and is a different one, or when the target database is a scratch
  * one (its name ends in _test).
  */

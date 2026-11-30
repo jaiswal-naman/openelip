@@ -28,9 +28,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      # The job specs add invented jobs to the stack and refuse one whose Compose project is called openelip, the name the
+      # The job specs add invented jobs to the stack and refuse one whose Compose project is called scoutwell, the name the
       # repository folder gives by default. Every step uses this name: docker compose for the stack, Playwright to find it.
-      COMPOSE_PROJECT_NAME: openelip_e2e
+      COMPOSE_PROJECT_NAME: scoutwell_e2e
       # A throwaway stack: seed the invented jobs even after its worker has imported real boards, or the job specs skip.
       E2E_SEED_JOBS: always
       # These specs sign in with an emailed code and read the fake provider's answers: the shell wins over .env in Compose.
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPOSE_PROJECT_NAME: openelip_local_e2e
+      COMPOSE_PROJECT_NAME: scoutwell_local_e2e
       LOCAL_STACK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,7 +124,7 @@ jobs:
       - name: Start the demo stack
         run: |
           cp .env.example .env
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web/package.json
@@ -146,8 +146,8 @@ jobs:
       # starts. The spec seeds its own account (demo seed-matches, then demo seed-tailor, in the worker container).
       - name: Replace the demo stack with a fresh one
         run: |
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
       - name: Run the chat, tailoring and applications demo browser test
         working-directory: web
         run: pnpm exec playwright test tests/e2e/chat-tailor-apply.spec.ts --project=chromium
@@ -155,19 +155,19 @@ jobs:
       # volumes, a fresh one comes up, and only this spec runs on it.
       - name: Replace the demo stack with a fresh one for the hiring desk
         run: |
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
       - name: Run the hiring desk demo browser test
         working-directory: web
         run: pnpm exec playwright test tests/e2e/hiring-desk.spec.ts --project=chromium
       # The campaign demo (plan 07-07) on a fresh stack as well: its Writer and verifier answers are handed out in order.
       - name: Replace the demo stack with a fresh one for campaigns
         run: |
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
-          docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+          docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
       - name: Run the campaign demo browser test
         working-directory: web
         run: pnpm exec playwright test tests/e2e/campaigns.spec.ts --project=chromium
       - name: Container logs after a failure
         if: failure()
-        run: docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml logs --no-color --tail=200
+        run: docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml logs --no-color --tail=200

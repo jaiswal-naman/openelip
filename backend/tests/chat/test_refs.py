@@ -240,6 +240,7 @@ def test_a_step_is_a_reply_or_tool_calls():
         {"tool_calls": [{"tool": "get_job", "job": "D1"}]},
         {"tool_calls": [{"tool": "get_job", "job": "j12345"}]},
         {"tool_calls": [{"tool": "get_job", "job": str(uuid4())}]},
+        {"tool_calls": [{"tool": "get_job", "job": "f0f432c0-b8c0-4700-8000-000000000000"}]},  # starts like an alias
         {"tool_calls": [{"tool": "get_job", "job": 7}]},
         {"tool_calls": [{"tool": "get_decision", "decision": "d1", "job": "not an alias"}]},
         {"tool_calls": [{"tool": "search_jobs"}]},

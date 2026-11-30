@@ -16,7 +16,7 @@ const known = (): AliasTable =>
     ["f5", { kind: "fact", id: "f-uuid" }],
   ]);
 
-/** Run OpenElip's events through a translator and collect what the module would receive. */
+/** Run Scoutwell's events through a translator and collect what the module would receive. */
 function translate(events: [string, Record<string, unknown>][], aliases = known()): ChatEvent[] {
   const translator = new Translator(aliases);
   return events.flatMap(([name, data]) => translator.handle(name, data));
@@ -66,7 +66,7 @@ describe("Translator", () => {
       tool_name: "list_matches",
       status: "starting",
       execution_id: "call_1",
-      metadata: { thought: "Looking at your matches", app_name: "OpenElip" },
+      metadata: { thought: "Looking at your matches", app_name: "Scoutwell" },
     });
     expect(out[2]).toEqual({ type: "tool_result", tool_name: "list_matches", execution_id: "call_1", status: "complete", result: "5 matches, 5 jobs" });
     expect(out[3]).toMatchObject({ execution_id: "call_2", metadata: { thought: "no_such_tool" } }); // an unknown tool is named as it is

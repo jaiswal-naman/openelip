@@ -1,5 +1,5 @@
 [project]
-name = "openelip-backend"
+name = "scoutwell-backend"
 version = "0.1.0"
 description = "Verified job index, constraint-safe matching and cited explanations, as one modular monolith."
 requires-python = ">=3.11"

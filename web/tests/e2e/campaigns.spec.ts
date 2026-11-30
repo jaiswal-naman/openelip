@@ -19,8 +19,8 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  * its own), a database whose name ends in _test (the seed refuses anything else) and RESEARCH_PAGES_DIR on the worker, all of
  * which docker-compose.demo.yml sets up:
  *
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
  *   cd web && DEMO_STACK=1 BASE_URL=http://localhost:8090 MAILPIT_URL=http://localhost:8026 \
  *     pnpm exec playwright test tests/e2e/campaigns.spec.ts --project=chromium
  *
@@ -28,7 +28,7 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  */
 
 const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../../..");
-const DEMO_COMPOSE = ["compose", "-p", "openelip-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
+const DEMO_COMPOSE = ["compose", "-p", "scoutwell-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
 const SCHEMES = ["light", "dark"] as const;
 
 const FIRST_MATCH = "Demo posting (invented): Quillscript Platform Engineer";

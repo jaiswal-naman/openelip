@@ -1,6 +1,6 @@
 # Testing
 
-How OpenElip is tested, what each layer can and cannot show, which tests cover which feature, and what one run with a real model found.
+How Scoutwell is tested, what each layer can and cannot show, which tests cover which feature, and what one run with a real model found.
 
 **Read this first.** Almost every automated check here runs on invented data and recorded model answers. That proves the code does what it was written to do. It says nothing about how accurate any model is. No live gold-set run exists, so **no accuracy number for any model is claimed anywhere in this repository**. The one run with a real model ([below](#real-model-scenario-run)) checked that the whole flow works end to end and what it cost; it did not measure accuracy.
 
@@ -61,7 +61,7 @@ The specs create accounts and write cost rows, so point them at a **throwaway** 
 |---|---|---|
 | Standard stack in server mode with the fake provider | `cp .env.example .env`, then `APP_MODE=server LLM_PROVIDER=fake docker compose up -d --build --wait` | `a11y.spec.ts`, `phase1.spec.ts`, `jobs-search.spec.ts`, `jobs-detail.spec.ts`, the signed-out and axe groups of `career-record.spec.ts` |
 | Local-mode stack, exactly as `.env.example` has it | `cp .env.example .env`, `docker compose up -d --build --wait`, then run the spec with `LOCAL_STACK=1` | `local-mode.spec.ts` |
-| Demo stack, one demo per fresh stack | `docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait` (a database named `app_demo_test`, the fake provider, invented company pages, ports 8090 and 8026), then `DEMO_STACK=1` | `matches-brief.spec.ts`, `chat-tailor-apply.spec.ts`, `hiring-desk.spec.ts`, `campaigns.spec.ts` |
+| Demo stack, one demo per fresh stack | `docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait` (a database named `app_demo_test`, the fake provider, invented company pages, ports 8090 and 8026), then `DEMO_STACK=1` | `matches-brief.spec.ts`, `chat-tailor-apply.spec.ts`, `hiring-desk.spec.ts`, `campaigns.spec.ts` |
 
 The fake provider hands each recorded answer out once per process, so each demo spec needs a fresh demo stack (`down -v`, then `up`); `e2e.yml` does exactly that between specs. The full journey inside `career-record.spec.ts` (agree, upload, check facts, edit, export, delete) also needs `DEMO_STACK=1` on a throwaway stack and **is not part of the demo job in `e2e.yml`**; run it by hand.
 
@@ -122,7 +122,7 @@ Counted from the code on branch `redesign/integration` (commit `cb89bb1`) for th
 
 The redesign added, among others: `src/styles/tokens.test.ts` (the two dark token blocks are identical, every light colour has a dark value, no blue or indigo in dark, the design's key light values), `components/ui/kit.test.tsx` (the shared kit), `components/charts/charts.test.tsx` (each chart's accessible name states its numbers), `components/shell/shell.test.tsx` (sidebar, phone tab bar, theme switch), `features/command/CommandBar.test.tsx`, and a test beside each rebuilt screen. Backend tests for the redesign's additions: `ingest/test_logos.py` (with `ingest/logo_factory.py`), `match/test_routes_decisions.py` (decision counts), `match/test_feedback.py` (undismiss), `ingest/test_routes_jobs.py` (the `source` filter and `meta.sources`), `campaigns/test_views.py` (typed prep), `campaigns/test_control_runs.py` and `guardian/test_routes_approvals.py` (`waiting_for_approval`, approval company names), `evals/test_scoreboard_routes.py` (suite history), `trust/test_subprocessors.py` (provider terms, each task's own description), `trust/test_deletion_flow.py` (local-mode deletion), `platform/llm/test_embed_openai.py`, and `db/test_migrations.py` (the two new revisions).
 
-No screenshot baselines are committed. The implementation brief asks for each screen to be compared with `design/openelip-handoff/screenshots/` in both themes; those comparisons are not recorded in the repository, and no visual-regression test runs.
+No screenshot baselines are committed. The implementation brief asks for each screen to be compared with `design/scoutwell-handoff/screenshots/` in both themes; those comparisons are not recorded in the repository, and no visual-regression test runs.
 
 ## Feature coverage
 

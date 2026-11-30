@@ -1,12 +1,12 @@
 {
-  "_comment": "INVENTED DATA for the OpenElip browser tests. Every company, posting and address here is made up; nothing is a real job. The boards are never fetched (the seed marks them inactive) and the apply links use example.test, which never resolves.",
+  "_comment": "INVENTED DATA for the Scoutwell browser tests. Every company, posting and address here is made up; nothing is a real job. The boards are never fetched (the seed marks them inactive) and the apply links use example.test, which never resolves.",
   "boards": {
     "greenhouse": { "board": "e2e-fixture-quillfeather", "company": "Quillfeather Labs" },
     "lever": { "board": "e2e-fixture-brindlewood", "company": "Brindlewood Systems" },
     "ashby": { "board": "e2e-fixture-tessellate", "company": "Tessellate Works" }
   },
   "last_verified_at": "2026-11-22T12:21:54Z",
-  "bulk_description": "INVENTED POSTING for the OpenElip browser tests: {company} is a fictional company and this text describes no real job. As a software engineer you will design, build and run services.",
+  "bulk_description": "INVENTED POSTING for the Scoutwell browser tests: {company} is a fictional company and this text describes no real job. As a software engineer you will design, build and run services.",
   "bulk": [
     { "ats": "greenhouse", "title": "Software Engineer, Payments", "location_raw": "Pune, India", "country": "IN", "city": "Pune", "work_arrangements": ["hybrid"], "employment_type": "full_time" },
     { "ats": "greenhouse", "title": "Senior Software Engineer, Search", "location_raw": "Bengaluru, India", "country": "IN", "city": "Bengaluru", "work_arrangements": ["hybrid"], "employment_type": "full_time" },
@@ -48,7 +48,7 @@
       "city": null,
       "work_arrangements": [],
       "employment_type": "unknown",
-      "description": "INVENTED POSTING for the OpenElip browser tests: Brindlewood Systems is a fictional company. This posting gives no place, no pay and no employment type, and no software engineer was ever hired for it."
+      "description": "INVENTED POSTING for the Scoutwell browser tests: Brindlewood Systems is a fictional company. This posting gives no place, no pay and no employment type, and no software engineer was ever hired for it."
     },
     {
       "external_id": "inv-quokka-requirements",
@@ -60,7 +60,7 @@
       "work_arrangements": ["hybrid"],
       "employment_type": "full_time",
       "pay": { "min": 120000, "max": 150000, "currency": "USD" },
-      "description": "INVENTED POSTING for the OpenElip browser tests: Quillfeather Labs is a fictional company.\n\nAbout the role\nYou will build and run backend services for a pretend product.\n\nWhat you need\n5 years of Python experience.\nExperience with PostgreSQL in production.\n\nNice to have\nFamiliarity with Kubernetes.\nKnowing Go is a plus.\n",
+      "description": "INVENTED POSTING for the Scoutwell browser tests: Quillfeather Labs is a fictional company.\n\nAbout the role\nYou will build and run backend services for a pretend product.\n\nWhat you need\n5 years of Python experience.\nExperience with PostgreSQL in production.\n\nNice to have\nFamiliarity with Kubernetes.\nKnowing Go is a plus.\n",
       "requirements": [
         { "ordinal": 1, "importance": "required", "kind": "experience", "text": "5 years of Python experience" },
         { "ordinal": 2, "importance": "required", "kind": "experience", "text": "Experience with PostgreSQL in production" },
@@ -77,7 +77,7 @@
       "city": "Lisbon",
       "work_arrangements": ["remote"],
       "employment_type": "full_time",
-      "description": "🚀🎉 INVENTED POSTING for the OpenElip browser tests: Tessellate Works is a fictional company.\nYou need 3 years of Python.\nExperience with Kubernetes is a plus.\n",
+      "description": "🚀🎉 INVENTED POSTING for the Scoutwell browser tests: Tessellate Works is a fictional company.\nYou need 3 years of Python.\nExperience with Kubernetes is a plus.\n",
       "requirements": [
         { "ordinal": 1, "importance": "required", "kind": "experience", "text": "3 years of Python" },
         { "ordinal": 2, "importance": "preferred", "kind": "skill", "text": "Experience with Kubernetes" }
@@ -95,7 +95,7 @@
       "status": "closed",
       "closed_at": "2026-11-21T06:12:00Z",
       "last_verified_at": "2026-11-20T18:00:00Z",
-      "description": "INVENTED POSTING for the OpenElip browser tests: Quillfeather Labs is a fictional company. This role closed and is kept only so the page can show a closed job."
+      "description": "INVENTED POSTING for the Scoutwell browser tests: Quillfeather Labs is a fictional company. This role closed and is kept only so the page can show a closed job."
     },
     {
       "external_id": "inv-quokka-unlisted",
@@ -107,7 +107,7 @@
       "work_arrangements": ["hybrid"],
       "employment_type": "full_time",
       "is_listed": false,
-      "description": "INVENTED POSTING for the OpenElip browser tests: Brindlewood Systems is a fictional company. This job is not listed, so the public pages must answer as if it did not exist."
+      "description": "INVENTED POSTING for the Scoutwell browser tests: Brindlewood Systems is a fictional company. This job is not listed, so the public pages must answer as if it did not exist."
     }
   ]
 }

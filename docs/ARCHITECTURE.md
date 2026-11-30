@@ -1,6 +1,6 @@
 # System Architecture
 
-**Project:** OpenElip
+**Project:** Scoutwell
 **Date:** 2026-11-22; status brought up to date 2026-11-29
 **Status:** Built and running, except where marked. This shape is what ships: the API and worker processes, the separate ingest workers (`WORKER_QUEUES=ingest`), PostgreSQL 17 with pgvector as store, search index, queue and outbox, hybrid keyword and meaning search merged with RRF, the LLM evidence check of the top 40, the LangGraph campaign crew with the Guardian, the flight recorder, the model gateway, local mode and server mode, and the published images on ghcr.io. Not built yet: the Twin and the MCP server at `/mcp` (designed here, tables only), and an on-demand match run (matching runs nightly). README.md "What is built and what is measured" and TESTING.md hold the current numbers; this document's design sections stay as written.
 **Sibling documents:** DATA_MODEL.md (DDL, constraints, triggers, row-level security), API.md (endpoints, payloads, errors), AI_SYSTEM.md (prompts, agent internals, models, evaluation), FRONTEND_UI.md (screens). This document owns the runtime shape: processes, modules, flows, background work, security, privacy, operations and testing.
@@ -56,7 +56,7 @@ flowchart LR
   emp["Organization member"]
   oper["Instance operator"]
   ext["External AI agent (MCP client)"]
-  sys["OpenElip instance"]
+  sys["Scoutwell instance"]
   boards["Public job boards: Greenhouse, Lever, Ashby"]
   pages["Public company web pages"]
   llm["Model provider or local model server"]

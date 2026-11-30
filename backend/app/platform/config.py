@@ -22,9 +22,9 @@ AppMode = Literal["local", "server"]
 EmbeddingProvider = Literal["auto", "local", "openai"]
 
 # Public, development-only. A Fernet key is 32 bytes, url-safe base64 encoded.
-DEV_DATA_KEY = base64.urlsafe_b64encode(b"openelip-development-only-key-00").decode()
-DEV_LOOKUP_KEY = "openelip-development-lookup-key"
-DEV_LINK_KEY = "openelip-development-link-key"
+DEV_DATA_KEY = base64.urlsafe_b64encode(b"scoutwell-development-only-key-0").decode()
+DEV_LOOKUP_KEY = "scoutwell-development-lookup-key"
+DEV_LINK_KEY = "scoutwell-development-link-key"
 DEV_DB_PASSWORDS = ("app_local_only", "app_api_local_only", "app_worker_local_only", "app_match_local_only")
 DEFAULT_DATABASE_URLS: dict[Role, str] = {
     "migrate": "postgresql://app:app_local_only@127.0.0.1:5433/app",

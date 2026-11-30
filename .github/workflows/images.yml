@@ -1,5 +1,5 @@
 # Publishes the two images the one-line installers pull (install.sh, install.ps1):
-#   ghcr.io/jaiswal-naman/openelip-backend and ghcr.io/jaiswal-naman/openelip-web
+#   ghcr.io/jaiswal-naman/scoutwell-backend and ghcr.io/jaiswal-naman/scoutwell-web
 # for Intel/AMD and Arm (Apple Silicon) machines, each platform built on its own native GitHub runner and merged into one
 # multi-platform tag by Docker's own reusable workflow. main publishes :latest and :main; a v1.2.3 tag publishes :1.2.3 and
 # :1.2. A pull request builds both images without pushing, so a broken Dockerfile shows before it merges.

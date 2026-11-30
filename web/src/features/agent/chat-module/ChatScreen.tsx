@@ -179,7 +179,7 @@ function EmptySlot({ render, send }: { render: (send: (text: string) => void) =>
 
 function ThinkingRow({ content, streaming, durationMs }: { content: string; streaming: boolean; durationMs: number | null }) {
   const [open, setOpen] = useState(streaming)
-  // OpenElip's lint forbids setState in an effect: the open state follows `streaming` while rendering instead.
+  // Scoutwell's lint forbids setState in an effect: the open state follows `streaming` while rendering instead.
   const [wasStreaming, setWasStreaming] = useState(streaming)
   if (wasStreaming !== streaming) {
     setWasStreaming(streaming)

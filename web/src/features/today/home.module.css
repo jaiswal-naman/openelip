@@ -248,6 +248,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Removed by the person's rules before any model looked: not in the ring, so a hollow dot and a hairline above */
+.byRules {
+  margin-top: 4px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.byRules .reason i {
+  border: 1.5px solid var(--muted);
+  background: transparent;
+}
+
 @media (max-width: 63.99rem) {
   .donut {
     flex-wrap: nowrap;

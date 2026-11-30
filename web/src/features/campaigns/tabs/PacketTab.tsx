@@ -76,7 +76,7 @@ function packetItems(data: PacketView): Item[] {
 const removedLine = (count: number) =>
   count === 1 ? "1 drafted sentence was removed because your record does not support it." : `${count} drafted sentences were removed because your record does not support them.`;
 
-const YOU_ANSWER_NOTE = "You fill these in on the employer's form; OpenElip never answers pay, notice, start date or work authorisation for you.";
+const YOU_ANSWER_NOTE = "You fill these in on the employer's form; Scoutwell never answers pay, notice, start date or work authorisation for you.";
 
 const PenGlyph = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

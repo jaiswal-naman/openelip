@@ -1,4 +1,4 @@
-# Requirements: OpenElip
+# Requirements: Scoutwell
 
 **Defined:** 2026-11-22
 **Core Value:** Every match and every agent action is backed by evidence the user can check, and nothing leaves the system without the user's yes.
@@ -149,7 +149,7 @@ How the interface redesign of 2026-11-29 meets these as built ([FRONTEND_UI.md](
 
 ### Documentation
 
-- [ ] **DOC-01**: The README explains setup, architecture and eval results, and states that the project is independent and not affiliated with Elip
+- [ ] **DOC-01**: The README explains setup, architecture and eval results, and states that the project is independent
 - [ ] **DOC-02**: A seeded demo can be run end to end in under ten minutes on a fresh machine
 
 ## v2 Requirements
@@ -210,8 +210,8 @@ Not v1 requirements before; recorded here so they are not lost. Owner decisions 
 | Feature | Reason |
 |---------|--------|
 | Unattended mass auto-apply | Few job seekers want it, major job sites forbid automation, and it feeds the application flood |
-| Use of Elip's code, assets, copy, branding or internal names | This is an independent implementation from public descriptions |
-| Scraping Elip, sites behind sign-in, or people's profiles | Terms of use and ethics |
+| Use of any other company's code, assets, copy, branding or internal names | This is an independent implementation from public descriptions |
+| Scraping other platforms, sites behind sign-in, or people's profiles | Terms of use and ethics |
 | Candidate scores from third-party data | Legal exposure; conflicts with evidence the candidate controls |
 | Outcome predictions shown to employers | No data to calibrate; legal exposure |
 | WhatsApp agent | Per-message cost and platform policy risk |

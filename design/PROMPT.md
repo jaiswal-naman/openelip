@@ -1,17 +1,17 @@
-# Prompt for the coding agent: implement the OpenElip redesign end to end
+# Prompt for the coding agent: implement the Scoutwell redesign end to end
 
-Copy everything below the line into your coding agent, together with the `openelip-handoff` folder (put it in the repo, e.g. at `design/openelip-handoff/`, or attach it).
+Copy everything below the line into your coding agent, together with the `scoutwell-handoff` folder (put it in the repo, e.g. at `design/scoutwell-handoff/`, or attach it).
 
 ---
 
-You are implementing a full UI redesign of **OpenElip**, our open-source job-search agent app. The design is final and approved. Your job is to rebuild the real app's UI to match it, screen by screen, wired to the app's existing data and actions. Do not invent product behaviour; where the design shows something the backend does not support yet, build the UI and leave a clear `TODO(backend)` note.
+You are implementing a full UI redesign of **Scoutwell**, our open-source job-search agent app. The design is final and approved. Your job is to rebuild the real app's UI to match it, screen by screen, wired to the app's existing data and actions. Do not invent product behaviour; where the design shows something the backend does not support yet, build the UI and leave a clear `TODO(backend)` note.
 
 ## 0. Before you write code
 1. Explore this repository: framework, router, styling approach (CSS modules / Tailwind / CSS-in-JS), component library if any, data-fetching layer, existing pages and their routes. Write a short plan mapping every design screen to an existing route/component (or a new one), and list the backend data each screen needs. Show me the plan before large changes.
-2. Read the handoff in `design/openelip-handoff/`:
+2. Read the handoff in `design/scoutwell-handoff/`:
    - `screenshots/light/*.jpg` and `screenshots/dark/*.jpg` — the target look of all 40 screens, rendered at 1440 wide (phone screens 390×844). **These are the source of truth for appearance.**
    - `screens/*.html` — the design source for each screen (markup, exact copy, states, interactions in a small `class Component` per screen). Read these for structure, copy, spacing and behaviour. They use a design-tool template syntax (`{{ value }}`, `<sc-if>`, `<sc-for>`, `onClick="{{ fn }}"`); translate it to our framework, don't copy it literally.
-   - `styles/openelip.css` — the shared design system (tokens, components, dark theme). Port it into our styling system; keep values exact.
+   - `styles/scoutwell.css` — the shared design system (tokens, components, dark theme). Port it into our styling system; keep values exact.
    - `canvas.json` — the list of screens, their titles and grouping.
 3. Do not copy the hand-drawn company marks as official logos; use our existing logo source or a lettermark fallback (see §3).
 
@@ -26,7 +26,7 @@ You are implementing a full UI redesign of **OpenElip**, our open-source job-sea
 ## 2. Dark mode (required, user-switchable)
 - A **mode switch on every screen**: "Dark mode / Light mode" toggle at the bottom of the sidebar (moon/sun icon + small switch); on phone screens a moon/sun icon button in the header. Persist the choice (localStorage + respect `prefers-color-scheme` on first visit) and apply it app-wide, not per page. Implement with a `data-theme` attribute on `<html>` and CSS variables, not the checkbox trick used in the design files.
 - **Dark is black and silver, no blue.** Background pure black with soft silver-grey radial gradients (`rgba(196,198,206,.17)` bottom-left, `rgba(150,152,160,.11)` top-right) over `#0b0b0c → #000 → #101012`, grain in `screen` blend. Window `rgba(22,22,24,.55)`, main `rgba(12,12,13,.72)`, panels `rgba(255,255,255,.045)` with `rgba(255,255,255,.08)` borders. Text `#ececee`, muted `#9d9da5`. Primary buttons are silver/white (`#f2f2f4`) with black text. Chart fills are silver gradients (`#f4f4f6 → #9a9aa2`); "not scored"/inactive is graphite `#55555c`. Only status colours stay, muted: red `#fca5a5` on `rgba(248,113,113,.14)`, green `#6ee7b7` on `rgba(52,211,153,.12)`. **No blue or indigo anywhere in dark mode.** Text contrast ≥ 4.5:1.
-- The full set of dark overrides is the `DARK` block in `styles/openelip.css` plus per-screen dark rules in each `screens/*.html` helmet `<style>`. Compare against `screenshots/dark/`.
+- The full set of dark overrides is the `DARK` block in `styles/scoutwell.css` plus per-screen dark rules in each `screens/*.html` helmet `<style>`. Compare against `screenshots/dark/`.
 
 ## 3. Layout rules
 - **No long scrolling pages.** Every desktop screen fits in roughly 900–1050px at 1440×900. Long content is split with tabs or a section switcher (one section visible at a time), side-by-side columns, card grids, horizontal card rows, pagination, tables that scroll inside their panel with a sticky header, and "show more" expanders. Keep every piece of content reachable.

@@ -1,6 +1,6 @@
-/* OpenElip: the module drawn in the redesign (design/openelip-handoff/screens/29-ask-the-agent.dc.html). One narrow column:
+/* Scoutwell: the module drawn in the redesign (design/scoutwell-handoff/screens/29-ask-the-agent.dc.html). One narrow column:
    the host's head, a row of chat controls, the conversation (it scrolls inside), and a dock with the suggested questions,
-   the prompt box and a note. Every colour is an OpenElip token (tokens.css), so light and dark need nothing here. All rules
+   the prompt box and a note. Every colour is an Scoutwell token (tokens.css), so light and dark need nothing here. All rules
    sit under .chat-module. */
 .chat-module {
   display: flex;

@@ -14,7 +14,7 @@
   Anything that downloads (uv sync, pnpm install) works only where the network works; run this from PowerShell.
 #>
 param(
-    [string]$DbContainer = 'openelip-db-1',
+    [string]$DbContainer = 'scoutwell-db-1',
     [string]$DbUser = 'app',
     [string]$DbPassword = 'app_local_only',
     [string]$DbHost = '127.0.0.1',
@@ -155,7 +155,7 @@ Gate 'web install (pnpm install --frozen-lockfile)' {
 
 Gate 'web API types are current' {
     if (-not $webReady) { Skip 'the web app is not in the tree yet (plan 01-05)' }
-    $check = Join-Path ([System.IO.Path]::GetTempPath()) 'openelip_openapi_check.py'
+    $check = Join-Path ([System.IO.Path]::GetTempPath()) 'scoutwell_openapi_check.py'
     @'
 import json, pathlib, sys
 from app.main import app

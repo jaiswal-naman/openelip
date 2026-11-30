@@ -11,7 +11,7 @@ x-backend: &backend
   build:
     context: .
     dockerfile: backend/Dockerfile
-  image: ${OPENELIP_BACKEND_IMAGE:-${COMPOSE_PROJECT_NAME:-openelip}-backend:dev}
+  image: ${SCOUTWELL_BACKEND_IMAGE:-${COMPOSE_PROJECT_NAME:-scoutwell}-backend:dev}
 
 # Settings the API and the worker share. They must agree on the three keys, because the API seals sign-in codes and the
 # worker opens them. An empty value means "use the application's default" (backend/app/platform/config.py); for APP_MODE
@@ -137,7 +137,7 @@ services:
   web:
     build:
       context: web
-    image: ${OPENELIP_WEB_IMAGE:-${COMPOSE_PROJECT_NAME:-openelip}-web:dev}
+    image: ${SCOUTWELL_WEB_IMAGE:-${COMPOSE_PROJECT_NAME:-scoutwell}-web:dev}
     environment:
       API_INTERNAL_URL: http://api:8000
       # The same setting the API reads: in local mode (APP_MODE=local) the web app never shows the sign-in page.

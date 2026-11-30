@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="OpenElip. An AI agent that finds jobs for you." width="100%" />
+  <img src="docs/assets/banner.svg" alt="Scoutwell. An AI agent that finds jobs for you." width="100%" />
 </p>
 
 <p align="center">
@@ -17,22 +17,22 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT licence" /></a>
-  <a href="https://github.com/jaiswal-naman/openelip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jaiswal-naman/openelip/ci.yml?branch=main&style=flat-square&label=tests&color=111111" alt="Tests" /></a>
-  <a href="https://github.com/jaiswal-naman/openelip/pkgs/container/openelip-backend"><img src="https://img.shields.io/badge/docker-ghcr.io-111111?style=flat-square" alt="Docker images" /></a>
+  <a href="https://github.com/jaiswal-naman/scoutwell/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jaiswal-naman/scoutwell/ci.yml?branch=main&style=flat-square&label=tests&color=111111" alt="Tests" /></a>
+  <a href="https://github.com/jaiswal-naman/scoutwell/pkgs/container/scoutwell-backend"><img src="https://img.shields.io/badge/docker-ghcr.io-111111?style=flat-square" alt="Docker images" /></a>
   <img src="https://img.shields.io/badge/self--hosted-yes-111111?style=flat-square" alt="Self-hosted" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/screens/home-light.jpg" alt="OpenElip's Today screen: how well today's five matches fit, the jobs screened out and why, the decisions waiting for you, and a box to ask your agent" width="100%" />
+  <img src="docs/assets/screens/home-light.jpg" alt="Scoutwell's Today screen: how well today's five matches fit, the jobs screened out and why, the decisions waiting for you, and a box to ask your agent" width="100%" />
 </p>
 
 <p align="center"><sub>Today: your five matches and how well each fits, everything screened out and why, the decisions waiting for you, and your agent one question away.</sub></p>
 
-## What is OpenElip?
+## What is Scoutwell?
 
 Looking for a job is mostly reading. You scroll the same job boards every day, open long postings to find the one line that rules you out, look up each company, and write the same answers again and again.
 
-**OpenElip gives you an AI agent that does that reading for you.** Every night it goes through new postings from real company job boards, throws out everything that breaks your rules, and checks what is left against your experience, one requirement at a time. In the morning you get **at most five jobs**, each with the exact sentence from the posting and the exact line from your resume that prove it fits.
+**Scoutwell gives you an AI agent that does that reading for you.** Every night it goes through new postings from real company job boards, throws out everything that breaks your rules, and checks what is left against your experience, one requirement at a time. In the morning you get **at most five jobs**, each with the exact sentence from the posting and the exact line from your resume that prove it fits.
 
 When you pick a job, a small crew of AI helpers gets to work. They research the company from its own website, draft your application, write polite follow-ups and prepare you for the interview. **Nothing leaves without your approval, and you always submit the application yourself.**
 
@@ -157,7 +157,7 @@ Coming next: the **Twin**, which answers an employer's screening questions from 
 
 - **Proof instead of scores.** Every match shows the sentence in the posting and the line in your resume that support it. When there is no evidence, it says "No evidence" instead of guessing.
 - **Your dealbreakers are hard rules.** A job that breaks one is removed by the database itself, before any AI sees it, and a second, separate check runs before anything is shown.
-- **You approve everything that goes out.** Agents research and draft. Sending waits for you, and OpenElip never submits an application on your behalf.
+- **You approve everything that goes out.** Agents research and draft. Sending waits for you, and Scoutwell never submits an application on your behalf.
 - **You can replay every step.** The flight recorder keeps each agent step, including the ones it blocked, with inputs, sources and cost.
 - **Your data stays yours.** Everything lives in your own database. The Trust page lists exactly what leaves your machine and to whom, and you can export or delete everything.
 - **Honest numbers.** Every figure on this page comes from a recorded run, and what has not been measured is said plainly [below](#what-is-built-and-what-is-measured).
@@ -180,10 +180,10 @@ Both run the same code, from the same Docker images.
 
 ```bash
 # macOS and Linux
-curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/scoutwell/main/install.sh | sh
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/jaiswal-naman/scoutwell/main/install.ps1 | iex
 ```
 
 The app opens at **http://localhost:8080**. Then:
@@ -205,27 +205,27 @@ Job search itself works with no key. Anything that needs a model says so until y
 Images are published to GitHub Container Registry for `linux/amd64` and `linux/arm64` by [`.github/workflows/images.yml`](.github/workflows/images.yml): `latest` and `main` on every push to `main`, and `1.2.3` and `1.2` for a `v1.2.3` tag.
 
 ```bash
-docker pull ghcr.io/jaiswal-naman/openelip-backend:latest
-docker pull ghcr.io/jaiswal-naman/openelip-web:latest
+docker pull ghcr.io/jaiswal-naman/scoutwell-backend:latest
+docker pull ghcr.io/jaiswal-naman/scoutwell-web:latest
 ```
 
 Then start the stack on those images instead of building them:
 
 ```bash
-git clone https://github.com/jaiswal-naman/openelip.git
-cd openelip
+git clone https://github.com/jaiswal-naman/scoutwell.git
+cd scoutwell
 cp .env.example .env
 # add these two lines to .env
-#   OPENELIP_BACKEND_IMAGE=ghcr.io/jaiswal-naman/openelip-backend:latest
-#   OPENELIP_WEB_IMAGE=ghcr.io/jaiswal-naman/openelip-web:latest
+#   SCOUTWELL_BACKEND_IMAGE=ghcr.io/jaiswal-naman/scoutwell-backend:latest
+#   SCOUTWELL_WEB_IMAGE=ghcr.io/jaiswal-naman/scoutwell-web:latest
 docker compose up -d --no-build
 ```
 
 **Clone and build from source.**
 
 ```bash
-git clone https://github.com/jaiswal-naman/openelip.git
-cd openelip
+git clone https://github.com/jaiswal-naman/scoutwell.git
+cd scoutwell
 cp .env.example .env
 docker compose up -d
 ```
@@ -262,13 +262,13 @@ docker compose exec worker python -m app.cli queue list     # wait until ingest.
 docker compose exec worker python -m app.cli ingest run
 ```
 
-Only public, documented job-board endpoints are read, at a low request rate. OpenElip does not scrape sites behind a sign-in and does not collect people's profiles.
+Only public, documented job-board endpoints are read, at a low request rate. Scoutwell does not scrape sites behind a sign-in and does not collect people's profiles.
 
 </details>
 
 ### Model providers
 
-OpenElip talks to models only through its own gateway: schema-checked answers, one priced row per call, and `503 ai_disabled` when no provider is configured. **Which task uses which model, and at what price, is in [`backend/config/models.toml`](backend/config/models.toml)**; the gateway re-reads it on every call. The cost is whatever your own key is billed.
+Scoutwell talks to models only through its own gateway: schema-checked answers, one priced row per call, and `503 ai_disabled` when no provider is configured. **Which task uses which model, and at what price, is in [`backend/config/models.toml`](backend/config/models.toml)**; the gateway re-reads it on every call. The cost is whatever your own key is billed.
 
 | Provider | How to set it |
 | --- | --- |
@@ -345,7 +345,7 @@ In plain words:
 | **Matches and "Why not"** | At most five matches a day, each a requirement-by-requirement table with citations on both sides. Everything held back is listed with its reason. Save or dismiss with a reason. |
 | **Today and morning brief** | Today shows the decisions waiting for you, then what was done since last time. The brief arrives daily or weekly (or is paused), in your time zone, with a one-click unsubscribe. In local mode you read it in the app; email needs server mode. |
 | **Tailored resumes** | The model proposes edits; each must cite your confirmed facts and pass a code check and an entailment check. Edits that fail are removed and counted, so a tailored resume cannot add experience your record does not have. Export as DOCX or PDF. |
-| **Application packets and tracker** | Drafted answers to common questions plus a short note, built only from your confirmed facts and the job's requirements. Pay, notice period, start date and work authorisation are never drafted. You submit; OpenElip records where each application stands. |
+| **Application packets and tracker** | Drafted answers to common questions plus a short note, built only from your confirmed facts and the job's requirements. Pay, notice period, start date and work authorisation are never drafted. You submit; Scoutwell records where each application stands. |
 
 #### For hiring
 
@@ -413,7 +413,7 @@ One install has one owner, who can use both sides.
 
 | Read this | To learn |
 | --- | --- |
-| [docs/OVERVIEW.md](docs/OVERVIEW.md) | What OpenElip is, its modules, its rules and what is built |
+| [docs/OVERVIEW.md](docs/OVERVIEW.md) | What Scoutwell is, its modules, its rules and what is built |
 | [PRODUCT.md](PRODUCT.md) | The product: who it is for and what each side gets |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the system is put together, step by step, and when it would be split |
 | [docs/AI_SYSTEM.md](docs/AI_SYSTEM.md) | The model gateway, search, matching, the agent crew, the Guardian and evaluation |
@@ -428,7 +428,7 @@ One install has one owner, who can use both sides.
 ## Project structure
 
 ```
-openelip/
+scoutwell/
 ├── backend/            # Python package `app`: the FastAPI api and the worker
 │   ├── app/            #   platform, trust, ingest, profile, match, brief, chat, tailor, apply,
 │   │                   #   hiring, campaigns, guardian, twin, agentnet, evals
@@ -491,15 +491,15 @@ pnpm typecheck && pnpm lint && pnpm test --run      # tsc, eslint, vitest
 
 | Problem | Solution |
 | --- | --- |
-| A port is already in use | Set `APP_HTTP_PORT`, `APP_DB_PORT` or `APP_MAIL_PORT` in `.env` and run `docker compose up -d` again. For the installer, set `OPENELIP_PORT` before the first install |
-| The installer says a Docker project called `openelip` already runs from another folder | It will not take over another copy. Set `OPENELIP_PROJECT=openelip2` and run it again |
+| A port is already in use | Set `APP_HTTP_PORT`, `APP_DB_PORT` or `APP_MAIL_PORT` in `.env` and run `docker compose up -d` again. For the installer, set `SCOUTWELL_PORT` before the first install |
+| The installer says a Docker project called `scoutwell` already runs from another folder | It will not take over another copy. Set `SCOUTWELL_PROJECT=scoutwell2` and run it again |
 | "Docker is installed but not running" | Start Docker Desktop and run the command again |
 | Containers restart, or the first minutes are very slow | The worker loads a local embedding model and embeds new jobs in batches on the CPU while the index first fills, which takes noticeable memory and processor time. Give Docker more memory (Docker Desktop, Settings, Resources) and run `docker compose up -d`. No minimum has been measured |
 | A feature says AI is off (`503 ai_disabled`) | No usable model key is set. Paste one at `/setup`, or set it in `.env`. Job search and the rest of the app work without one |
 | An uploaded resume is refused as `ai_disabled` | Reading a resume needs a model. Add a key, then upload again |
 | `/jobs` is empty | The worker is still fetching boards. Check `docker compose logs worker`, or run the [commands above](#quick-start) to fetch by hand |
 | Search says it fell back to keywords | No job has a vector yet, or the embedding model could not load. Keyword search keeps working; vectors arrive in batches |
-| Something else | `docker compose logs --tail 50`, then open an [issue](https://github.com/jaiswal-naman/openelip/issues) |
+| Something else | `docker compose logs --tail 50`, then open an [issue](https://github.com/jaiswal-naman/scoutwell/issues) |
 
 ## Contributing
 
@@ -509,4 +509,4 @@ Issues and pull requests are welcome. Before you open a pull request: run the ch
 
 [MIT](LICENSE): free to use, change and share. Third-party data and software notices are in [NOTICE](NOTICE).
 
-<p align="center"><sub>Independent open-source project, built to study the agent-led hiring marketplace. Not affiliated with Elip.</sub></p>
+<p align="center"><sub>Independent open-source project.</sub></p>

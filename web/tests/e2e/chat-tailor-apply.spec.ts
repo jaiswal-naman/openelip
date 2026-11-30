@@ -20,8 +20,8 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  * its volumes and bring it up again before running it a second time. The stack also holds no other postings and its database name
  * ends in _test, because the seeds refuse anything else (docker-compose.demo.yml). Locally:
  *
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
  *   cd web && DEMO_STACK=1 BASE_URL=http://localhost:8090 MAILPIT_URL=http://localhost:8026 \
  *     pnpm exec playwright test tests/e2e/chat-tailor-apply.spec.ts --project=chromium
  *
@@ -30,7 +30,7 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  */
 
 const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../../..");
-const DEMO_COMPOSE = ["compose", "-p", "openelip-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
+const DEMO_COMPOSE = ["compose", "-p", "scoutwell-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
 const SCHEMES = ["light", "dark"] as const;
 
 // The two messages the default recordings answer: the same file the backend demo test uses.

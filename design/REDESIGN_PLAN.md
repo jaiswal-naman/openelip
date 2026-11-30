@@ -1,29 +1,29 @@
-# OpenElip redesign: handoff and implementation plan
+# Scoutwell redesign: handoff and implementation plan
 
 | | |
 |---|---|
 | Status | Plan only. No app code is changed by this step. |
 | Date | 2026-11-29 |
 | Branch | `feat/redesign` (from `origin/feat/mac-demo-work` at `c62483d`) |
-| Design source | The owner's Claude Design artifact "OpenElip Redesign" (40 screens), copied into `design/openelip-handoff/` |
+| Design source | The owner's Claude Design artifact "Scoutwell Redesign" (40 screens), copied into `design/scoutwell-handoff/` |
 
 ## 0. What is in the handoff folder
 
 | Path | What it is |
 |---|---|
-| `openelip-handoff/screens/*.dc.html` | All 40 design screens, names kept. They use the design tool's template syntax (`{{ }}`, `<sc-if>`, `<sc-for>`, one `class Component` per screen). Read the markup for structure and copy; read the `renderVals()` data for the example values. |
-| `openelip-handoff/canvas.json` | The canvas: 8 pages (groups) and each board's title and size. The groups below follow it. |
-| `openelip-handoff/styles/openelip.css` | The current shared design system (artifact asset `/_blob/c3156c0b…`). Every screen links it. |
-| `openelip-handoff/styles/openelip.v1.css` | The older version (`/_blob/a1512d9c…`). It is the same minus the mode switch, the dark theme block and the shared onboarding step list. Kept for reference only. |
-| `openelip-handoff/assets/grain-256.png` | The grain texture (256x256 noise). `openelip.css` uses it three times: `.rs-bg .grain` (multiply, 0.55), `.win::before` (overlay, 0.9) and `.main::before` (multiply, 0.35), each tiled at 128px. |
-| `openelip-handoff/assets/noise-240-unreferenced.png` | A second 240x240 noise tile. Neither CSS file nor any screen references it. It is an earlier upload, kept only so nothing is lost. |
-| `openelip-handoff/screenshots/{light,dark}/*.png` | Every screen rendered with the design tool's own runtime in Playwright, light and dark. Desktop is 1440 wide (full page, so tall screens are taller than 900), and phones are 390x844 at 2x. |
+| `scoutwell-handoff/screens/*.dc.html` | All 40 design screens, names kept. They use the design tool's template syntax (`{{ }}`, `<sc-if>`, `<sc-for>`, one `class Component` per screen). Read the markup for structure and copy; read the `renderVals()` data for the example values. |
+| `scoutwell-handoff/canvas.json` | The canvas: 8 pages (groups) and each board's title and size. The groups below follow it. |
+| `scoutwell-handoff/styles/scoutwell.css` | The current shared design system (artifact asset `/_blob/c3156c0b…`). Every screen links it. |
+| `scoutwell-handoff/styles/scoutwell.v1.css` | The older version (`/_blob/a1512d9c…`). It is the same minus the mode switch, the dark theme block and the shared onboarding step list. Kept for reference only. |
+| `scoutwell-handoff/assets/grain-256.png` | The grain texture (256x256 noise). `scoutwell.css` uses it three times: `.rs-bg .grain` (multiply, 0.55), `.win::before` (overlay, 0.9) and `.main::before` (multiply, 0.35), each tiled at 128px. |
+| `scoutwell-handoff/assets/noise-240-unreferenced.png` | A second 240x240 noise tile. Neither CSS file nor any screen references it. It is an earlier upload, kept only so nothing is lost. |
+| `scoutwell-handoff/screenshots/{light,dark}/*.png` | Every screen rendered with the design tool's own runtime in Playwright, light and dark. Desktop is 1440 wide (full page, so tall screens are taller than 900), and phones are 390x844 at 2x. |
 
 In the CSS and the screens the asset links are still `/_blob/<id>` URLs. In the app, grain becomes `web/public/grain.png` (or an inline data URI in `tokens.css`; it is 257 KB, so the file is better).
 
 **Font.** Screens and CSS use **Instrument Sans** from Google Fonts (`family=Instrument+Sans:wght@400;500;600;700`). The name "ISans" does not appear anywhere in the design files; it is short for Instrument Sans. Instrument Sans is by Instrument (Rodrigo Fuenzalida and Jordan Egstad) under the **SIL Open Font License 1.1**. It can ship in an MIT project: the font keeps its OFL licence and the code keeps MIT. Add a line to `NOTICE`. Load it the way Geist is loaded today, with `next/font/google` (`Instrument_Sans`, a variable font), so it is downloaded at build time and no font request leaves the app at run time (the `/trust` page depends on that). Mono text in the design is the system `ui-monospace` stack. Keep Geist Mono as `--font-mono` for figures and ids, or follow the design and drop it. That is a small choice for the owner (section 7).
 
-**Screenshots.** The screenshots rendered faithfully. The artifact type's `dc-runtime.js` is served as the screens' `support.js`, the blobs are served from the saved assets, and the Instrument Sans web font loads from Google. Dark is the screen's own `.themesw` checkbox (or the `.dark` class) turned on. Entrance animations were stopped before capture. The script is `design/openelip-handoff/render.cjs`. It routes `/support.js` and `/_blob/*` to local files, so the artifact type's `dc-runtime.js` must be saved locally first; it is not committed because it belongs to the artifact type. Read it with the Artifact tool, path `artifact-type/dc-runtime.js`. The command is `node render.cjs <screens> <dc-runtime.js> <dir with the blob files named by id> <out>`.
+**Screenshots.** The screenshots rendered faithfully. The artifact type's `dc-runtime.js` is served as the screens' `support.js`, the blobs are served from the saved assets, and the Instrument Sans web font loads from Google. Dark is the screen's own `.themesw` checkbox (or the `.dark` class) turned on. Entrance animations were stopped before capture. The script is `design/scoutwell-handoff/render.cjs`. It routes `/support.js` and `/_blob/*` to local files, so the artifact type's `dc-runtime.js` must be saved locally first; it is not committed because it belongs to the artifact type. Read it with the Artifact tool, path `artifact-type/dc-runtime.js`. The command is `node render.cjs <screens> <dc-runtime.js> <dir with the blob files named by id> <out>`.
 
 ---
 
@@ -33,7 +33,7 @@ In the CSS and the screens the asset links are still `/_blob/<id>` URLs. In the 
 
 The look is a frosted-glass window on a soft gradient. Behind everything is a blue-violet light gradient (dark: black with a silver glow) with slow drifting blobs and grain. On top sit one rounded "window" (`.win`, radius 28, blur 42, translucent white) holding a sidebar (`.side`) and a main panel (`.main`, radius 20, translucent white, blur 18). Inside the main panel the content is cards (`.pn`, radius 20, white at 72%, hairline border). The type is Instrument Sans at weight 500 for headings, tight tracking, and large light numerals. There is one accent, indigo `#3d3df2`. The primary button is a black pill (dark: a white pill).
 
-### 1.2 Tokens (read from `openelip.css`; the CSS has no custom properties, so these are the values to lift)
+### 1.2 Tokens (read from `scoutwell.css`; the CSS has no custom properties, so these are the values to lift)
 
 | Token (proposed name) | Light | Dark ("black and silver") |
 |---|---|---|
@@ -62,7 +62,7 @@ All 44 CSS Modules in `web/src` already read only `var(--…)` tokens (no hex va
   - The design drops the "Agent" (chat) nav entry and the "Ask the agent" button. Asking lives in the composer on Today and on `/app/agent`.
   - The design adds Search.
   - The theme becomes a switch instead of the System/Light/Dark menu.
-- Main panel: content column `.page` at max 1040px (`.narrow` 820px for onboarding). The page head is an eyebrow (uppercase 12.5px muted), then `h1`, then `lead`. A footer line reads "Independent open-source project. Not affiliated with Elip."
+- Main panel: content column `.page` at max 1040px (`.narrow` 820px for onboarding). The page head is an eyebrow (uppercase 12.5px muted), then `h1`, then `lead`. A footer line reads "Independent open-source project."
 - Phone (390): no sidebar. A top bar shows the brand and a mode icon. The content sits in one frosted sheet (`.phm`), and a **bottom bar holds four items: Today, Applications, Jobs, Record**.
 
 ### 1.4 Components seen in the screens → app components
@@ -229,7 +229,7 @@ Also noted, not backend: global **Search ⌘K** has no search endpoint across re
 
 ## 4. Order of work
 
-Each step is one pull-sized piece. It ends with `pnpm typecheck`, `pnpm lint`, the touched unit tests, and a Playwright screenshot of the touched routes in light and dark set next to the matching PNG in `design/openelip-handoff/screenshots/`.
+Each step is one pull-sized piece. It ends with `pnpm typecheck`, `pnpm lint`, the touched unit tests, and a Playwright screenshot of the touched routes in light and dark set next to the matching PNG in `design/scoutwell-handoff/screenshots/`.
 
 1. **Foundation** (lands first; everything else depends on it)
    1. `tokens.css` rewritten (light plus both dark blocks), with the dark-block sync test.
@@ -281,7 +281,7 @@ Each step is one pull-sized piece. It ends with `pnpm typecheck`, `pnpm lint`, t
 | 9 | **Evals "Gold sets" chart** placeholder. | FRONTEND_UI principle "numbers come from records"; README: no model accuracy is measured. | Fine as long as it stays "Not measured yet" until real runs exist. Never draw example bars. |
 
 Checked and **not** a contradiction:
-- The packet screens say "OpenElip never answers pay, notice, start date or work authorisation" and leave those to the candidate (`answers[].status = candidate_must_answer`).
+- The packet screens say "Scoutwell never answers pay, notice, start date or work authorisation" and leave those to the candidate (`answers[].status = candidate_must_answer`).
 - Settings says "The system never submits an application", "Follow-ups … never sent without your approval", and "No agent shares your profile". These match PRODUCT.md, AI_SYSTEM.md N9 and GRD-01.
 - Costs say "Measured operational data from the cost ledger", which matches FRONTEND_UI:759.
 - The dossier keeps only word-for-word quotes from the company's own pages and lists "Not found" topics.
