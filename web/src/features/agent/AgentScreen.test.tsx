@@ -176,7 +176,7 @@ describe("AgentScreen", () => {
     await ask(user, "Find remote backend jobs in India");
     await screen.findByText(/You know Rust\./);
     expect(screen.getByText("Reading your record")).toBeInTheDocument();
-    await waitFor(() => expect(window.localStorage.getItem("openelip.agent.activity")).toContain("Reading your record"));
+    await waitFor(() => expect(window.localStorage.getItem("scoutwell.agent.activity")).toContain("Reading your record"));
     first.unmount();
 
     // the next visit: the chat comes back from the API as text only

@@ -1,5 +1,5 @@
 /* The command bar: a frosted panel near the top of the page, hairline borders, pill tags for its groups.
-   Values follow design/openelip-handoff/styles/openelip.css; dark is black and silver, with no blue. */
+   Values follow design/scoutwell-handoff/styles/scoutwell.css; dark is black and silver, with no blue. */
 
 .overlay {
   --cb-scrim: rgb(11 16 32 / 0.16);

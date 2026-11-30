@@ -1,4 +1,4 @@
-Halden Demo is hiring a backend engineer (an invented role for the OpenElip demo).
+Halden Demo is hiring a backend engineer (an invented role for the Scoutwell demo).
 What you'll need
 Python and SQL services in production.
 3+ years as a backend engineer.

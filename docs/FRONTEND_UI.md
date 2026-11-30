@@ -8,7 +8,7 @@
 | Not in scope | Endpoint contracts (`API.md`), tables (`DATA_MODEL.md`), agent internals (`AI_SYSTEM.md`), backend flows (`ARCHITECTURE.md`) |
 | Binding inputs | `OVERVIEW.md` (routes, entities, API groups, invariants), `REQUIREMENTS.md` (v1 ids), the design review (final vocabulary, routes and resolutions; it wins where this document once differed) |
 
-OpenElip is a working name. The interface reads the product name from one constant so the public name can change in one place. The project is independent and not affiliated with Elip.
+The interface reads the product name, Scoutwell, from one constant, so it can change in one place. The project is independent.
 
 **About example content.** Every name in the wireframes below (Acme Co., Globex, Initech, Candidate A, Candidate B) is invented example content. Numbers in wireframes are placeholders that show layout, not measurements.
 
@@ -139,9 +139,9 @@ The Today count and the live dot come from `GET /v1/approvals?status=pending` an
 ```
 Desktop                                              Phone (below 64rem)
 +--------------------------------------------------+ +----------------------+
-| page gradient, drifting glows, grain             | | [mark] OpenElip  (o)=|
+| page gradient, drifting glows, grain             | | [mark] Scoutwell  (o)=|
 |  +---------------------------------------------+ | |----------------------|
-|  | OpenElip     |                              | | | +------------------+ |
+|  | Scoutwell     |                              | | | +------------------+ |
 |  | [Search  ⌘K] |   main panel (radius 20)     | | | | one frosted sheet| |
 |  | JOB SEARCH   |   centred column, 1040 px    | | | |                  | |
 |  |  Today    (2)|   (820 px on Home and        | | | |                  | |
@@ -156,7 +156,7 @@ Desktop                                              Phone (below 64rem)
 +--------------------------------------------------+
 ```
 
-The footer line "Independent open-source project. Not affiliated with Elip." sits under every page; Today writes its own line, which also says where its answers come from.
+The footer line "Independent open-source project." sits under every page; Today writes its own line, which also says where its answers come from.
 
 The design's surface switcher, the floating Ask button and the five-item phone bar of the first draft of this section were not built: the sidebar groups replace the switcher, asking lives on Today's compose box, on `/app/agent` and in the command bar, and the phone bar follows the design's four items.
 
@@ -824,7 +824,7 @@ A citation chip is a mono label in info blue ("resume L12", "job: requirement 3"
 
 ## 5. Design system
 
-The design system as built in the interface redesign of 2026-11-29. Sources of truth: the owner's approved design in `design/openelip-handoff/` (screens, screenshots and `styles/openelip.css`, whose values were kept exact), `design/IMPLEMENTATION_BRIEF.md`, and `design/DECISIONS.md`, which overrides the design where they differ. The code: `web/src/styles/tokens.css` (every token), `web/src/styles/global.css` (base, type roles, the window and sheet, motion), `web/src/components/shell/`, `web/src/components/ui/` and `web/src/components/charts/`. Every CSS Module reads `var(--…)` tokens only.
+The design system as built in the interface redesign of 2026-11-29. Sources of truth: the owner's approved design in `design/scoutwell-handoff/` (screens, screenshots and `styles/scoutwell.css`, whose values were kept exact), `design/IMPLEMENTATION_BRIEF.md`, and `design/DECISIONS.md`, which overrides the design where they differ. The code: `web/src/styles/tokens.css` (every token), `web/src/styles/global.css` (base, type roles, the window and sheet, motion), `web/src/components/shell/`, `web/src/components/ui/` and `web/src/components/charts/`. Every CSS Module reads `var(--…)` tokens only.
 
 ### 5.1 Character
 
@@ -940,7 +940,7 @@ The redesign's own line icons, `web/src/components/icons/design.tsx`, drawn on a
 
 ### 5.7 Component inventory
 
-**Shared components** (`web/src/components/ui/`). Most map to a class of the design's `openelip.css`; their styles are in `kit.module.css`, `button.module.css` and `pill.module.css`, tested in `kit.test.tsx`.
+**Shared components** (`web/src/components/ui/`). Most map to a class of the design's `scoutwell.css`; their styles are in `kit.module.css`, `button.module.css` and `pill.module.css`, tested in `kit.test.tsx`.
 
 | Component | Design class | Props | Notes |
 |---|---|---|---|
@@ -1096,7 +1096,7 @@ Target: WCAG 2.2 level AA on every screen (UI-02). Success-criterion numbers bel
 
 | Pattern | Requirement | Criteria |
 |---|---|---|
-| All pages | One `h1` per page; landmarks `header`, `nav`, `main`; a skip link to `main`; page titles name the screen and the item ("Acme Co. match, OpenElip") | 1.3.1, 2.4.1, 2.4.2 |
+| All pages | One `h1` per page; landmarks `header`, `nav`, `main`; a skip link to `main`; page titles name the screen and the item ("Acme Co. match, Scoutwell") | 1.3.1, 2.4.1, 2.4.2 |
 | Sticky header and phone bottom bar | `scroll-padding-top` and `scroll-padding-bottom` equal to their heights so a focused element is never hidden behind them | 2.4.11 Focus Not Obscured (Minimum) |
 | Focus ring | 2 px solid `--accent-strong` (light) or `--accent` (dark) with 2 px offset, on every focusable element, via `:focus-visible` | 2.4.7, 1.4.11 |
 | Targets | At least 24 by 24 px with spacing; 40 px on phone layouts | 2.5.8 Target Size (Minimum) |
@@ -1149,7 +1149,7 @@ As built (`rem` at a 16 px root). The phone layout is the reference of the two p
 ```
 Today (phone)                 Match (phone)
 +------------------------+    +------------------------+
-| [mark] OpenElip (o)(=) |    | [mark] OpenElip (o)(=) |
+| [mark] Scoutwell (o)(=) |    | [mark] Scoutwell (o)(=) |
 |------------------------|    |------------------------|
 | SATURDAY, NOV 28       |    | Today / Matches / Acme |
 | Good evening.          |    | Senior Backend Eng.    |

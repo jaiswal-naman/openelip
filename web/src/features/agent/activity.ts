@@ -6,7 +6,7 @@ import type { ThinkingSegment, ToolLog, Turn } from "./chat-module/events";
  * alone. Each row is a label and a few words ("5 matches, 5 jobs"), never what the tool read. Best effort: with no
  * storage the rows simply are not shown on reload.
  */
-const KEY = "openelip.agent.activity";
+const KEY = "scoutwell.agent.activity";
 const KEEP = 200; // the newest answers
 
 type Saved = { thinking: ThinkingSegment[]; tools: ToolLog[]; ms: number | null };

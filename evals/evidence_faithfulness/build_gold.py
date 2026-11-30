@@ -72,9 +72,9 @@ def resume_facts(resume: dict[str, Any]) -> list[dict[str, Any]]:
     for line in resume["lines"]:
         starts.append(at)
         at += len(line) + 1
-    document = str(uuid5(NAMESPACE_URL, f"openelip/evidence-gold/{resume['key']}"))
+    document = str(uuid5(NAMESPACE_URL, f"scoutwell/evidence-gold/{resume['key']}"))
     ids = [
-        str(uuid5(NAMESPACE_URL, f"openelip/evidence-gold/{resume['key']}/{n}"))
+        str(uuid5(NAMESPACE_URL, f"scoutwell/evidence-gold/{resume['key']}/{n}"))
         for n in range(len(resume["expected"]["facts"]))
     ]
     rows = []

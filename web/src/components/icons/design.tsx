@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * The redesign's own line icons, drawn on a 24px grid at a 1.7px stroke (design/openelip-handoff, `.ic`). They carry no
+ * The redesign's own line icons, drawn on a 24px grid at a 1.7px stroke (design/scoutwell-handoff, `.ic`). They carry no
  * meaning alone: every use sits beside text or inside a control with an accessible name.
  */
 type Props = { size?: number; className?: string };

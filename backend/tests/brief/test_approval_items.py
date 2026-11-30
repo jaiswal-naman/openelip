@@ -292,7 +292,7 @@ def test_render_puts_the_two_sections_before_the_done_lines_and_one_link_per_ite
         "done_since_last_brief": [{"text": "Checked the index"}],
     }
 
-    _, body = mail.render("OpenElip", view, LINKS)
+    _, body = mail.render("Scoutwell", view, LINKS)
 
     assert body.index("Waiting for your approval") < body.index("What your agents did") < body.index("Done since")
     assert f"{BASE}/app/campaigns/x" in body and f"{BASE}/app/campaigns/y" in body

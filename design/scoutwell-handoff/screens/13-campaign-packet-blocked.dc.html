@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scoutwell · Packet blocked</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/c3156c0b6c8dbafde6de39f4ebdeed1c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.chead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chead .h1{margin-top:-4px}
+.co{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14.5px;font-weight:500;color:#1c2233}
+.acts2{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cstats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.cstats .stat b{font-size:15px;font-weight:600;letter-spacing:-.005em;line-height:1.25}
+.who{display:flex;align-items:center;gap:8px}
+.mono2{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid rgba(11,16,32,.1);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:600;color:#1c2233}
+.segs.ck{max-width:none;margin-top:2px}
+.segs.ck i.on{background:#12a05c}
+.segs.ck i.no{background:#e5383b}
+.bud{height:6px;border-radius:99px;background:rgba(11,16,32,.08);overflow:hidden;margin-top:2px}
+.bud i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6d6df7,#3d3df2)}
+.tabs{align-self:stretch;display:flex;flex-wrap:wrap}
+.blk{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:20px 22px;border-radius:20px;background:rgba(255,255,255,.82);border:1px solid rgba(229,56,59,.2);box-shadow:inset 3px 0 0 #e5383b;animation:rs-rise 620ms cubic-bezier(.23,1,.32,1) both}
+.blk .tic{width:38px;height:38px;border-radius:50%}
+.blk .tic .ic{width:18px;height:18px}
+.blk-b{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.blk-b h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;color:#0b1020}
+.blk-b p{margin:0;font-size:14px;line-height:1.5;color:#5b6275}
+.blk-r{display:flex;flex-direction:column;gap:8px;min-width:200px}
+.blk-r small{font-size:12.5px;color:#5b6275}
+.qa{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid rgba(11,16,32,.06)}
+.qa:first-child{border-top:0;padding-top:2px}
+.qa h3{margin:0;font-size:13.5px;font-weight:600;color:#0b1020}
+.qa p{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.85);border:1px solid rgba(11,16,32,.06);font-size:14px;line-height:1.55;color:#1c2233}
+.yq{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(11,16,32,.06);font-size:14px;color:#0b1020}
+.yq:first-child{border-top:0}
+.removed{display:flex;align-items:center;gap:8px;font-size:13px;color:#5b6275}
+.removed .ic{color:#c7282b}
+.appr{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.appr p{flex:1 1 300px;margin:0;font-size:14px;color:#1c2233}
+.pillbtn[disabled]{background:rgba(11,16,32,.08);color:#7a82a0;cursor:not-allowed}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#1c2233}
+a.pillbtn{text-decoration:none;color:#fff;white-space:nowrap}
+a.pillbtn.ghost{color:#0b1020}
+.pillbtn.agent{flex-direction:row;gap:6px;padding:0 14px 0 11px;border-radius:999px;border:0;box-shadow:none;animation:none}
+.blk{align-items:center;padding:16px 20px}
+.blk-r{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.blk-r .lab2{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5b6275;padding-right:4px}
+.qseg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:rgba(11,16,32,.045);align-self:flex-start}
+.qseg button{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;font-weight:500;color:#5b6275;cursor:pointer;transition:background-color 160ms ease,color 160ms ease}
+.qseg button:hover{color:#0b1020}
+.qseg button.on{background:#fff;color:#0b1020;box-shadow:0 1px 2px rgba(11,16,32,.08),0 0 0 1px rgba(11,16,32,.04)}
+.qseg button:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.qseg button i{font-style:normal;font-size:11px;font-weight:600;color:#7a82a0;font-variant-numeric:tabular-nums}
+.qa{padding:4px 0 0;border-top:0;min-height:150px}
+.pk{display:flex;flex-direction:column;gap:14px}
+.rs:is(.dark:not(:has(> .themesw:checked)), :not(.dark):has(> .themesw:checked)){
+  .co,.confirm,.appr p,.yq{color:#ececee}
+  .mono2{background:#161618;border-color:rgba(255,255,255,.14);color:#d8d8dc}
+  .segs.ck i.on{background:#3f9c70}
+  .segs.ck i.no{background:#c25557}
+  .bud{background:rgba(255,255,255,.1)}
+  .bud i{background:linear-gradient(90deg,#f4f4f6,#9a9aa2)}
+  .tic{background:rgba(255,255,255,.08);color:#d8d8dc}
+  .tic.r{background:rgba(248,113,113,.14);color:#fca5a5}
+  .blk{background:rgba(255,255,255,.045);border-color:rgba(248,113,113,.25);box-shadow:inset 3px 0 0 #c25557}
+  .blk-b h2,.qa h3{color:#ececee}
+  .blk-b p,.blk-r .lab2,.removed{color:#9d9da5}
+  .removed .ic{color:#fca5a5}
+  .qa p{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);color:#dcdce0}
+  .yq{border-color:rgba(255,255,255,.07)}
+  .pillbtn[disabled]{background:rgba(255,255,255,.08);color:#8a8a92}
+  .qseg{background:rgba(255,255,255,.05)}
+  .qseg button{color:#a6a6ad}.qseg button:hover{color:#fff}
+  .qseg button.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+  .qseg button i{color:#a6a6ad}
+  .qseg button:focus-visible{outline-color:#d4d4d8}
+}
+</style>
+</helmet>
+<div class="rs" style="width: 100%; min-height: 900px">
+<input type="checkbox" id="theme-sw" class="themesw" aria-label="Dark mode">
+<div class="rs-bg" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="up u1"></i><i class="up u2"></i><i class="grain"></i></div>
+<div class="win" style="min-height: 868px">
+<aside class="side" aria-label="Menu">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"></rect><circle cx="12" cy="12" r="4.2"></circle></svg><span>Scoutwell</span></div>
+<div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><span>Search</span><span class="kbd">⌘K</span></div>
+<nav class="grp" aria-label="Job search"><b>Job search</b>
+<a class="nv" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today<em>2</em></a>
+<a class="nv on" href="08-applications-board.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Applications</a>
+<a class="nv" href="06-jobs-search.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"></rect><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path></svg>Jobs</a>
+<a class="nv" href="16-your-record.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4M9 12.5h6M9 16h6"></path></svg>Your record</a>
+</nav>
+<nav class="grp" aria-label="Agents"><b>Agents</b>
+<a class="nv" href="17-agent-runs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"></path></svg>Agent runs<i class="live" style="margin-left: auto"></i></a>
+<a class="nv" href="18-flight-recorder-list.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4.5V8h3.5"></path><path d="M12 8v4l2.5 2"></path></svg>Flight recorder</a>
+</nav>
+<nav class="grp" aria-label="Hiring"><b>Hiring</b>
+<a class="nv" href="20-hiring-roles.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="16" rx="2"></rect><path d="M9 5V3.5h6V5M9 11h6M9 15h4"></path></svg>Roles</a>
+<a class="nv" href="21-hiring-answers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"></path></svg>Answers</a>
+<a class="nv" href="22-hiring-team.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"></circle><path d="M3 19.5c0-3.2 2.6-5.3 6-5.3s6 2.1 6 5.3"></path><circle cx="17.2" cy="9.3" r="2.4"></circle><path d="M17 14.3c2.3.3 4 1.9 4 4.7"></path></svg>Team</a>
+</nav>
+<nav class="grp" aria-label="Control"><b>Control</b>
+<a class="nv" href="23-costs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"></rect><path d="M14.5 8.5h-3.2a1.6 1.6 0 0 0 0 3.2h1.4a1.6 1.6 0 0 1 0 3.2H9.5M12 7v10"></path></svg>Costs</a>
+<a class="nv" href="24-evals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5.5-10.5v-5"></path><path d="M7.5 14.5h9"></path></svg>Evals</a>
+<a class="nv" href="25-trust.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Trust</a>
+<a class="nv" href="26-settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="17" r="2"></circle></svg>Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(11,16,32,0.06)">
+<label class="modebtn" for="theme-sw"><svg class="ic i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg><span class="m-d">Dark mode</span><span class="m-l">Light mode</span><i class="sw" aria-hidden="true"></i></label>
+<div class="key"><i class="live"></i><div><small>Model key</small><code>openai ···a1b2</code></div></div>
+</div>
+</aside>
+
+<main class="main">
+<div class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a href="08-applications-board.dc.html">Applications</a><span aria-hidden="true">/</span><span>Airbnb</span></nav>
+<div class="eyebrow">APPLICATION CAMPAIGN</div>
+<div class="chead">
+<div>
+<h1 class="h1">Software Engineer, Analytics Infrastructure</h1>
+<div class="co"><span class="lg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FF5A5F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.4c-1.7-2.1-3.1-4.1-3.1-5.9a3.1 3.1 0 0 1 6.2 0c0 1.8-1.4 3.8-3.1 5.9zm0 0c2.3 2.7 4.2 4.1 6.2 3.3 2.1-.9 2.3-3.4 1.1-5.8L15.6 6.5a4 4 0 0 0-7.2 0L4.7 14.9c-1.2 2.4-1 4.9 1.1 5.8 2 .8 3.9-.6 6.2-3.3z"></path></svg></span>Airbnb</div>
+</div>
+<div class="acts2">
+<button type="button" class="pillbtn ghost" onClick="{{ togglePause }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"></path></svg>{{ pauseLabel }}</button>
+<button type="button" class="pillbtn ghost" onClick="{{ askCancel }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Cancel…</button>
+</div>
+</div>
+<sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}"><div class="confirm"><span>Cancel this campaign?</span><button type="button" class="pillbtn" onClick="{{ keep }}">Keep it</button><a class="pillbtn ghost" href="08-applications-board.dc.html">Cancel campaign</a></div></sc-if>
+
+<div class="stats cstats">
+<div class="stat"><span>Stage</span><b><span class="tag r"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg>Needs you</span></b></div>
+<div class="stat"><span>Drawn by</span><b class="who"><i class="mono2" aria-hidden="true">WR</i>Writer</b></div>
+<div class="stat"><span>Checked by</span><b class="who"><i class="mono2" aria-hidden="true">GD</i>Guardian</b><span class="segs ck" role="img" aria-label="5 of 6 checks passed"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="no"></i></span><small>5 of 6 checks passed</small></div>
+<div class="stat"><span>Cost so far</span><b>USD 0.04</b><span class="bud" role="img" aria-label="USD 0.04 of USD 0.75 budget used"><i style="width: 5.3%"></i></span><small>of USD 0.75 budget</small></div>
+</div>
+
+<nav class="seg tabs" aria-label="Campaign sections">
+<a href="10-campaign-timeline.dc.html">Timeline</a>
+<a class="on" href="13-campaign-packet-blocked.dc.html" aria-current="page">Packet</a>
+<a href="11-campaign-dossier.dc.html">Dossier</a>
+<a href="12-campaign-crew.dc.html">Crew</a>
+<a href="14-campaign-prep.dc.html">Prep</a>
+<a href="15-campaign-follow-ups.dc.html">Follow-ups</a>
+</nav>
+
+<section class="blk" aria-label="Packet blocked">
+<span class="tic r"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M12 8.5v4M12 15.5v.5"></path></svg></span>
+<div class="blk-b">
+<h2>The Guardian did not release this packet.</h2>
+<p>The Timeline says why. 5 of 6 checks passed.</p>
+</div>
+<div class="blk-r">
+<span class="lab2">Your approval<span class="tag r">Blocked</span></span>
+<button type="button" class="pillbtn" disabled aria-disabled="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Approve</button>
+<a class="pillbtn" href="10-campaign-timeline.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>See why on the Timeline</a>
+</div>
+</section>
+
+<div class="row2">
+<section class="pn" style="flex: 1.6 1 440px; animation-delay: 60ms" aria-label="Drafted answers">
+<div class="pn-h"><span class="pn-t">Packet<small>Drafted by the Writer</small></span><span class="tag i">3 drafted</span></div>
+<div class="pk">
+<div class="qseg" role="tablist" aria-label="Drafted answers">
+<sc-for list="{{ qtabs }}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="{{ t.cls }}" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}"><i>{{ t.n }}</i>{{ t.label }}</button></sc-for>
+</div>
+<div class="qa" role="tabpanel"><h3>{{ qTitle }}</h3><p>{{ qText }}</p></div>
+</div>
+<div class="removed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"></path></svg>1 drafted sentence was removed because your record does not support it.</div>
+</section>
+
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<section class="pn" style="animation-delay: 120ms" aria-label="Questions you answer">
+<div class="pn-h"><span class="pn-t">You answer these<small>On the employer's form</small></span></div>
+<div>
+<div class="yq"><span>Are you authorised to work in the country of this job?</span><span class="tag">You answer this</span></div>
+<div class="yq"><span>What pay do you expect?</span><span class="tag">You answer this</span></div>
+<div class="yq"><span>What is your notice period?</span><span class="tag">You answer this</span></div>
+<div class="yq"><span>When could you start?</span><span class="tag">You answer this</span></div>
+</div>
+<p class="note">You fill these in on the employer's form; Scoutwell never answers pay, notice, start date or work authorisation for you.</p>
+</section>
+</div>
+</div>
+
+<p class="foot">Independent open-source project.</p>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":982}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { paused: false, confirming: false, q: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const qs = [
+      { label: 'Short note', title: 'Short note', text: 'I have six years of experience building Python and Go services, PostgreSQL data platforms, and Kubernetes deployments for B2B SaaS products. I’ve also led a team of four engineers and introduced code review and on-call practices.' },
+      { label: 'Why this role', title: 'Why are you interested in this role?', text: 'I’m also drawn to your focus on creating connection and belonging.' },
+      { label: 'Most relevant experience', title: 'What experience of yours is most relevant to this role?', text: 'I built a payments reconciliation service using Python, FastAPI, and PostgreSQL that processes 2 million transactions a day. I moved 30 services from virtual machines to Kubernetes on AWS (EKS) with Terraform. I reduced API p95 latency from 800 ms to 120 ms by adding caching and query indexes.' }
+    ];
+    const cur = qs[s.q];
+    return {
+      qtabs: qs.map((q, i) => ({ n: i + 1, label: q.label, cls: i === s.q ? 'on' : '', sel: i === s.q ? 'true' : 'false', pick: () => this.setState({ q: i }) })),
+      qTitle: cur.title,
+      qText: cur.text,
+      pauseLabel: s.paused ? 'Resume' : 'Pause',
+      togglePause: () => this.setState({ paused: !s.paused }),
+      confirming: s.confirming,
+      askCancel: () => this.setState({ confirming: true }),
+      keep: () => this.setState({ confirming: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

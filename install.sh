@@ -1,25 +1,25 @@
 #!/bin/sh
-# OpenElip installer for macOS and Linux:
-#   curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/openelip/main/install.sh | sh
+# Scoutwell installer for macOS and Linux:
+#   curl -fsSL https://raw.githubusercontent.com/jaiswal-naman/scoutwell/main/install.sh | sh
 #
-# It needs Docker with Compose and nothing else. It puts three files in ~/openelip (docker-compose.yml, Caddyfile, .env),
+# It needs Docker with Compose and nothing else. It puts three files in ~/scoutwell (docker-compose.yml, Caddyfile, .env),
 # pulls the published images, starts them, and opens http://localhost:8080. Running it again updates to the newest
 # images and keeps your data and your .env. Everything stays on this computer: the ports are bound to 127.0.0.1.
 #
 # Settings, all optional:
-#   OPENELIP_HOME     where the files go (default: ~/openelip)
-#   OPENELIP_PORT     the port the app answers on (default: 8080)
-#   OPENELIP_VERSION  the image tag to run (default: latest)
-#   OPENELIP_PROJECT  the Docker Compose project name (default: openelip)
-#   OPENELIP_PULL     0 to use images already on this machine instead of pulling them
+#   SCOUTWELL_HOME     where the files go (default: ~/scoutwell)
+#   SCOUTWELL_PORT     the port the app answers on (default: 8080)
+#   SCOUTWELL_VERSION  the image tag to run (default: latest)
+#   SCOUTWELL_PROJECT  the Docker Compose project name (default: scoutwell)
+#   SCOUTWELL_PULL     0 to use images already on this machine instead of pulling them
 set -eu
 
-REPO="jaiswal-naman/openelip"
-RAW="${OPENELIP_RAW:-https://raw.githubusercontent.com/$REPO/main}"
-HOME_DIR="${OPENELIP_HOME:-$HOME/openelip}"
-PORT="${OPENELIP_PORT:-8080}"
-VERSION="${OPENELIP_VERSION:-latest}"
-PROJECT="${OPENELIP_PROJECT:-openelip}"
+REPO="jaiswal-naman/scoutwell"
+RAW="${SCOUTWELL_RAW:-https://raw.githubusercontent.com/$REPO/main}"
+HOME_DIR="${SCOUTWELL_HOME:-$HOME/scoutwell}"
+PORT="${SCOUTWELL_PORT:-8080}"
+VERSION="${SCOUTWELL_VERSION:-latest}"
+PROJECT="${SCOUTWELL_PROJECT:-scoutwell}"
 URL="http://localhost:$PORT"
 
 if [ -t 1 ]; then B=$(printf '\033[1m'); D=$(printf '\033[2m'); R=$(printf '\033[31m'); N=$(printf '\033[0m'); else B= D= R= N=; fi
@@ -28,7 +28,7 @@ fail() { printf '%sError:%s %s\n' "$R" "$N" "$1" >&2; exit 1; }
 random_hex() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 fernet_key() { head -c 32 /dev/urandom | base64 | tr -d '\n' | tr '+/' '-_'; }
 
-printf '\n%sOpenElip%s %s- your job-search crew, on your own computer%s\n\n' "$B" "$N" "$D" "$N"
+printf '\n%sScoutwell%s %s- your job-search crew, on your own computer%s\n\n' "$B" "$N" "$D" "$N"
 
 step "Checking Docker"
 command -v docker >/dev/null 2>&1 || fail "Docker is not installed. Install Docker Desktop (https://docs.docker.com/get-docker/), start it, and run this again."
@@ -43,7 +43,7 @@ HOME_DIR=$(pwd)
 # Never take over a Compose project that lives somewhere else, such as a source checkout with its own database.
 OTHER=$(docker ps -a --filter "label=com.docker.compose.project=$PROJECT" \
   --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u | grep -vxF "$HOME_DIR" || true)
-[ -z "$OTHER" ] || fail "a Docker project called '$PROJECT' already runs from $OTHER. Choose another name with OPENELIP_PROJECT=openelip2"
+[ -z "$OTHER" ] || fail "a Docker project called '$PROJECT' already runs from $OTHER. Choose another name with SCOUTWELL_PROJECT=scoutwell2"
 
 step "Downloading to $HOME_DIR"
 for f in docker-compose.yml Caddyfile; do
@@ -71,18 +71,18 @@ else
     printf 'COMPOSE_PROJECT_NAME=%s\n' "$PROJECT"
     printf 'APP_HTTP_PORT=%s\n' "$PORT"
     printf 'APP_DB_MATCH_PASSWORD=%s\n' "$(random_hex)"
-    printf 'OPENELIP_BACKEND_IMAGE=ghcr.io/%s-backend:%s\n' "$REPO" "$VERSION"
-    printf 'OPENELIP_WEB_IMAGE=ghcr.io/%s-web:%s\n' "$REPO" "$VERSION"
+    printf 'SCOUTWELL_BACKEND_IMAGE=ghcr.io/%s-backend:%s\n' "$REPO" "$VERSION"
+    printf 'SCOUTWELL_WEB_IMAGE=ghcr.io/%s-web:%s\n' "$REPO" "$VERSION"
   } >> .env
   chmod 600 .env
 fi
 
-if [ "${OPENELIP_PULL:-1}" != 0 ]; then
+if [ "${SCOUTWELL_PULL:-1}" != 0 ]; then
   step "Pulling the images (the first time takes a few minutes)"
   docker compose pull || fail "could not pull the images. Check your internet connection and run this again."
 fi
 
-step "Starting OpenElip"
+step "Starting Scoutwell"
 docker compose up -d --no-build --remove-orphans || fail "could not start. If a port is taken, set APP_HTTP_PORT or APP_DB_PORT in $HOME_DIR/.env and run: docker compose up -d"
 
 step "Waiting for it to answer at $URL"
@@ -93,7 +93,7 @@ until curl -fsS "$URL/healthz" >/dev/null 2>&1; do
   sleep 2
 done
 
-printf '\n%sOpenElip is running at %s%s\n\n' "$B" "$URL" "$N"
+printf '\n%sScoutwell is running at %s%s\n\n' "$B" "$URL" "$N"
 printf '  Open it        %s\n' "$URL"
 printf '  Stop it        %scd %s && docker compose stop%s\n' "$D" "$HOME_DIR" "$N"
 printf '  Update it      %srun this installer again%s\n' "$D" "$N"

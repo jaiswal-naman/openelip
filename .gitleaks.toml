@@ -25,4 +25,4 @@ regexes = ['''lsv2_pt_0123456789abcdef_this_is_a_secret''']
 [[allowlists]]
 description = "The development data key in .env.example is published on purpose; config.py refuses it unless APP_BASE_URL is a localhost address"
 targetRules = ["generic-api-key"]
-regexes = ['''b3BlbmVsaXAtZGV2ZWxvcG1lbnQtb25seS1rZXktMDA=''']
+regexes = ['''c2NvdXR3ZWxsLWRldmVsb3BtZW50LW9ubHkta2V5LTA=''']

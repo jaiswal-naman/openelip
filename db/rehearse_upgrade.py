@@ -31,11 +31,11 @@ from pathlib import Path
 import psycopg
 
 REPO = Path(__file__).resolve().parents[1]
-CONTAINER = "openelip-db-1"
+CONTAINER = "scoutwell-db-1"
 HOST, PORT, USER, PASSWORD = "127.0.0.1", 5433, "app", "app_local_only"  # the Compose database's development login
 LIVE_DATABASE = "app"
 DEFAULT_COPY = "app_rehearsal_test"
-DEFAULT_DUMP = REPO.parent / "openelip-backups" / "app-before-phase2.dump"  # beside the repository, never inside it
+DEFAULT_DUMP = REPO.parent / "scoutwell-backups" / "app-before-phase2.dump"  # beside the repository, never inside it
 
 TABLES = ("job_sources", "jobs", "fetch_runs")
 # DATA_MODEL 8: what an old is_remote value must read as in work_arrangements.

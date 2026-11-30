@@ -1,8 +1,8 @@
-# Roadmap: OpenElip
+# Roadmap: Scoutwell
 
 ## Overview
 
-OpenElip starts from the foundation slice that already works (a live job index over public Greenhouse, Lever and Ashby boards with keyword search) and grows into a two-sided agent hiring marketplace in nine phases. Phases 1 to 6 build the core agent-marketplace loop on both sides, on an evidence-first base: platform, job index, Career Record, matches with a morning brief, chat and tailoring, and the hiring desk. Phases 7 to 9 add the extensions: done-for-you campaigns under the Guardian, mission control with the wind tunnel, and the Twin with the agent network, ending in a seeded demo a stranger can run in under ten minutes. Every phase ends in something a person can run and see, so the project can be shown at any phase boundary.
+Scoutwell starts from the foundation slice that already works (a live job index over public Greenhouse, Lever and Ashby boards with keyword search) and grows into a two-sided agent hiring marketplace in nine phases. Phases 1 to 6 build the core agent-marketplace loop on both sides, on an evidence-first base: platform, job index, Career Record, matches with a morning brief, chat and tailoring, and the hiring desk. Phases 7 to 9 add the extensions: done-for-you campaigns under the Guardian, mission control with the wind tunnel, and the Twin with the agent network, ending in a seeded demo a stranger can run in under ten minutes. Every phase ends in something a person can run and see, so the project can be shown at any phase boundary.
 
 The foundation slice (IDX-01, IDX-02, IDX-03) is complete and is not a phase here. Phase 1 moves that code into `backend/app/` and keeps its tests passing.
 
@@ -163,7 +163,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. The wind tunnel runs whole campaigns against scripted employer personas (silent, lowball, scam, hidden instruction, and a cooperative control) and reports outcomes and every invariant violation
   3. Each scenario runs five times and passes only if all five pass, and the results appear on the `/control/evals` scoreboard, readable by any signed-in user, with their run ids
   4. A check fails CI when a quality or performance number in the app or the README does not trace to a recorded eval run, and figures read from the ledgers are labelled as measured operational data
-  5. The README explains setup, architecture and eval results (pulled from recorded runs) and states that the project is independent and not affiliated with Elip
+  5. The README explains setup, architecture and eval results (pulled from recorded runs) and states that the project is independent
 **Demo**: Start a wind tunnel run, watch the agents' live status in mission control, then open the scoreboard to see each persona's five-of-five result.
 **Plans**: TBD
 **UI hint**: yes
@@ -185,7 +185,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **UI hint**: yes
 
 ### Interface redesign (R, inserted 2026-11-29)
-**Goal**: Every existing screen looks and works as in the owner's approved design (`design/openelip-handoff/`), in light and a black-and-silver dark, on desktop and phone, wired to the existing data and actions, with no invented product behaviour
+**Goal**: Every existing screen looks and works as in the owner's approved design (`design/scoutwell-handoff/`), in light and a black-and-silver dark, on desktop and phone, wired to the existing data and actions, with no invented product behaviour
 **Mode:** inserted
 **Depends on**: the screens of Phases 1 to 8 as they existed
 **Requirements**: no new requirement; it reworks how UI-01, UI-02 and UI-03 are met (REQUIREMENTS.md, Web App)

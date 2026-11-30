@@ -2,7 +2,7 @@
 #
 # The build context is the REPOSITORY ROOT, because the code reads files that sit beside backend/ (seed_candidates.txt in
 # data/, the gold sets in evals/, the migrations in db/):
-#     docker build -f backend/Dockerfile -t openelip-backend:dev .
+#     docker build -f backend/Dockerfile -t scoutwell-backend:dev .
 # Inside the image the folders keep the repository's layout, which is what the code expects:
 #     /srv/backend  /srv/db  /srv/data  /srv/evals
 #

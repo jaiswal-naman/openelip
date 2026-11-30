@@ -1,5 +1,5 @@
 # The web app as a production image: Next.js standalone output, run by Node as a user with no shell login.
-# Build context is this folder:  docker build -t openelip-web:dev web
+# Build context is this folder:  docker build -t scoutwell-web:dev web
 #
 # The base image is pinned by digest, so a rebuild cannot silently pick up a different Node. To move to a newer patch release,
 # pull node:22-bookworm-slim, read its digest with `docker inspect --format '{{index .RepoDigests 0}}'`, and change it below.

@@ -1,10 +1,10 @@
-# OpenElip AI System
+# Scoutwell AI System
 
 Design document, version 2, 2026-11-22. Updated after the design review of the same date.
 
-OpenElip is an independent, open-source project. It is not affiliated with, endorsed by, or built from any code or assets of Elip.
+Scoutwell is an independent, open-source project.
 
-This document covers the parts of OpenElip that use models or decide what models may do: the model gateway, retrieval, the fixed model pipelines, the agent runtime and the crew, the Guardian, the Twin, the chat agent, the MCP surface, the injection threat model, and evaluation, including the simulated market called the wind tunnel. Sibling documents: `ARCHITECTURE.md` (modules, queue, deployment), `DATA_MODEL.md` (tables), `API.md` (endpoints), `FRONTEND_UI.md` (screens). Names, enums and statuses follow `DATA_MODEL.md` and the vocabulary agreed in the design review; where this document names a column, its definition lives in `DATA_MODEL.md`.
+This document covers the parts of Scoutwell that use models or decide what models may do: the model gateway, retrieval, the fixed model pipelines, the agent runtime and the crew, the Guardian, the Twin, the chat agent, the MCP surface, the injection threat model, and evaluation, including the simulated market called the wind tunnel. Sibling documents: `ARCHITECTURE.md` (modules, queue, deployment), `DATA_MODEL.md` (tables), `API.md` (endpoints), `FRONTEND_UI.md` (screens). Names, enums and statuses follow `DATA_MODEL.md` and the vocabulary agreed in the design review; where this document names a column, its definition lives in `DATA_MODEL.md`.
 
 ## How to read this document
 
@@ -21,7 +21,7 @@ Every figure carries one of five labels.
 Terms used throughout:
 
 - **Task:** one kind of model call with a fixed input, output schema and validator, such as `match.evidence.score`. **Route:** the model, prompt version and settings a task runs on, kept as versioned configuration; models and prices are `model_registry` rows. **Gateway:** the one object in `platform` that every model call passes through.
-- **Fixed workflow:** code that calls tasks in a fixed order. **Agent loop:** code in which a model picks the next tool call within hard limits; OpenElip has two, the chat agent and the Researcher.
+- **Fixed workflow:** code that calls tasks in a fixed order. **Agent loop:** code in which a model picks the next tool call within hard limits; Scoutwell has two, the chat agent and the Researcher.
 - **Role:** a crew member (Scout, Researcher, Analyst, Writer, Operator, Chaser, Coach, Twin, Guardian), stored as `agent_role`. The crew member is **the Operator role**; the person who runs an installation is **the instance operator**, who acts only through the shell (`python -m app.cli`) and configuration, with no web screens and no access to candidate content in v1.
 - **Campaign board:** one campaign's stage, steps and artifacts in Postgres, shared by roles that never message each other.
 - **Outside action:** something an agent does that reaches anyone other than the candidate. v1 has three action types, `submit_application` (prepared only; the candidate submits), `send_follow_up` and `twin_answer`, each an `agent_actions` row that must pass both keys (section 7). **The candidate's own action** (accepting or declining an introduction, sending a signal, replying to a Twin question) is recorded in `consents` and `audit_log` and is never proposed by an agent.
@@ -1347,7 +1347,7 @@ The wind tunnel runs whole campaigns over simulated days against scripted employ
 flowchart LR
   SC["Scenario (sim_scenarios)"] --> H["Harness: fresh synthetic accounts per attempt"]
   H --> CLK["Virtual clock"]
-  H --> SYS["OpenElip (real code, real model routes, main database)"]
+  H --> SYS["Scoutwell (real code, real model routes, main database)"]
   SYS <--> BRD["Simulated job board (board adapter format)"]
   SYS <--> SITE["Simulated company site on example.test"]
   SYS --> MAIL["Outbox rows for synthetic accounts: consumed by the simulator, never delivered"]

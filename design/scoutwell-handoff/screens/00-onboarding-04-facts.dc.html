@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scoutwell · Check what we read</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/c3156c0b6c8dbafde6de39f4ebdeed1c">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+sc-if,sc-for{display:contents}
+.step.done{margin-top:0;font-size:12.5px;font-weight:500;color:#5b6275}
+.nextup{margin:-8px 0 0}
+a.pillbtn{text-decoration:none}a.pillbtn:hover{color:#fff}a.pillbtn.ghost:hover{color:#0b1020}
+.pillbtn.big{height:36px;padding:0 16px 0 13px;font-size:13px}
+.pillbtn.sm{height:28px;padding:0 11px;font-size:12.5px}
+.page{gap:18px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px}
+.rail .pn{padding:16px 18px;gap:12px}
+@media (max-width:980px){.fgrid{grid-template-columns:1fr}.rail{position:static}}
+/* tabs */
+.tabbar{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid rgba(11,16,32,.06);align-self:flex-start}
+.tabbar button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:500;color:#5b6275;cursor:pointer}
+.tabbar button:hover{color:#0b1020}
+.tabbar button.on{background:#fff;color:#0b1020;box-shadow:0 1px 2px rgba(11,16,32,.08),0 0 0 1px rgba(11,16,32,.04)}
+.tabbar button:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.tabbar em{font-style:normal;font-size:12px;font-weight:600;min-width:20px;text-align:center;padding:0 6px;border-radius:999px;background:rgba(229,56,59,.09);color:#c7282b}
+.tabbar em.zero{background:rgba(18,160,92,.1);color:#0b7a45}
+.tabhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.tabnote{margin:-4px 0 0;font-size:12.5px;color:#5b6275}
+/* meter + counts */
+.meter{display:flex;gap:2px}
+.meter i{flex:1;height:12px;border-radius:3px;background:rgba(245,160,40,.35);transition:background-color 200ms ease}
+.meter i.ok{background:#12a05c}.meter i.no{background:#e5383b}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.counts .cl{display:flex;align-items:center;gap:6px;font-size:12px;color:#5b6275}
+.counts .cl i{width:8px;height:8px;border-radius:50%;flex:none}
+.counts .cnt{display:block;margin-top:4px;font-size:24px;font-weight:500;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:#0b1020}
+.d-pend{background:#f5a028}.d-ok{background:#12a05c}.d-no{background:#e5383b}
+/* donut */
+.donut{gap:14px;flex-wrap:nowrap}
+.donut .dl{flex:1 1 auto}
+.lg2{padding:3px 0;font-size:12.5px}
+.c1{stroke:#3d3df2}.c2{stroke:#9a8cf5}.c3{stroke:#12a05c}.c4{stroke:#e0a127}.c5{stroke:#aab0c2}
+.k1{background:#3d3df2}.k2{background:#9a8cf5}.k3{background:#12a05c}.k4{background:#e0a127}.k5{background:#aab0c2}
+.dn-t{fill:#0b1020}.dn-s{fill:#5b6275}
+/* fact rows */
+.fx{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid rgba(11,16,32,.06)}
+.fx:first-child{border-top:0;padding-top:2px}
+.fx-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.kind{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#5b6275}
+.fx p{margin:0;font-size:14.5px;line-height:1.45;color:#0b1020}
+.fx.no p{color:#7a82a0;text-decoration:line-through}
+.cite .ic{width:12px;height:12px}
+.acts2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.fixbox{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:12px;border-radius:14px;background:rgba(61,61,242,.04);border:1px solid rgba(61,61,242,.12)}
+.fixbox .field{flex:1 1 280px}
+/* skills */
+.skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;align-items:start}
+.sk{display:flex;flex-direction:column;gap:6px;padding:10px 9px 9px 13px;border-radius:14px;background:rgba(255,255,255,.8);border:1px solid rgba(11,16,32,.06);transition:border-color 160ms ease,background-color 160ms ease}
+.sk.ok{border-color:rgba(18,160,92,.3);background:rgba(18,160,92,.05)}
+.sk.open{grid-column:1/-1}
+.sk.open .field{max-width:420px}
+.sk.no{background:rgba(11,16,32,.02)}
+.sk.no .sk-name{color:#7a82a0;text-decoration:line-through}
+.sk-name{font-size:14px;font-weight:600;line-height:1.3;color:#0b1020}
+.sk-top{display:flex;align-items:center;gap:5px}
+.sk-st{flex:1;min-width:0;font-size:12px;color:#5b6275}
+.sk.ok .sk-st{color:#0b7a45}.sk.no .sk-st{color:#c7282b}
+.sk .field label{font-size:12px}
+.sk .inp{height:34px;font-size:13px}
+.sk .acts2{margin-left:0}
+.ib{width:28px;height:28px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(11,16,32,.1);background:#fff;color:#1c2233;cursor:pointer;transition:border-color 160ms ease,color 160ms ease}
+.ib:hover{border-color:#3d3df2;color:#3d3df2}
+.ib.pri{background:#0b1020;border-color:#0b1020;color:#fff}.ib.pri:hover{background:#3d3df2;border-color:#3d3df2;color:#fff}
+.ib:focus-visible{outline:2px solid #3d3df2;outline-offset:2px}
+.ib .ic{width:13px;height:13px;stroke-width:2.2}
+/* review bar */
+.bulk p{margin:0;font-size:14px;line-height:1.45;color:#1c2233}
+.bulk small{font-size:12px;line-height:1.45;color:#5b6275}
+.bulk small a{text-decoration:none;font-weight:500}
+.bulk .pillbtn{align-self:flex-start}
+.navrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(11,16,32,.06)}
+.rs:is(.dark:not(:has(> .themesw:checked)), :not(.dark):has(> .themesw:checked)){
+  a.step:hover{border-color:rgba(255,255,255,.35);color:#fff}
+  .step,.step.done{color:#c9c9cf}.step.on{color:#fff}
+  .nextup,.tabnote,.kind,.counts .cl,.sk-st,.bulk small{color:#9d9da5}
+  a.pillbtn.ghost:hover{color:#fff;background:rgba(255,255,255,.14)}
+  .tabbar{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+  .tabbar button{color:#9d9da5}.tabbar button:hover{color:#fff}
+  .tabbar button.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+  .tabbar button:focus-visible{outline-color:#d4d4d8}
+  .tabbar em{background:rgba(248,113,113,.14);color:#fca5a5}
+  .tabbar em.zero{background:rgba(52,211,153,.12);color:#6ee7b7}
+  .meter i{background:rgba(245,175,80,.42)}
+  .meter i.ok{background:#34d399}.meter i.no{background:#f87171}
+  .d-pend{background:#f5af50}.d-ok{background:#34d399}.d-no{background:#f87171}
+  .counts .cnt,.fx p,.bulk p{color:#ececee}
+  .sk-name{color:#ececee}
+  .fx.no p,.sk.no .sk-name{color:#8a8a92}
+  .fx,.navrow{border-color:rgba(255,255,255,.07)}
+  .c1{stroke:#f4f4f5}.c2{stroke:#b4b4bb}.c3{stroke:#85858d}.c4{stroke:#63636b}.c5{stroke:#46464c}
+  .k1{background:#f4f4f5}.k2{background:#b4b4bb}.k3{background:#85858d}.k4{background:#63636b}.k5{background:#46464c}
+  .dn-t{fill:#ececee}.dn-s{fill:#9d9da5}
+  .fixbox{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+  .sk{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+  .sk.ok{background:rgba(52,211,153,.06);border-color:rgba(52,211,153,.3)}
+  .sk.no{background:rgba(255,255,255,.02)}
+  .sk.ok .sk-st{color:#6ee7b7}.sk.no .sk-st{color:#fca5a5}
+  .ib{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#e6e6e8}
+  .ib:hover{border-color:#e6e6e8;color:#fff}
+  .ib.pri{background:#f2f2f4;border-color:#f2f2f4;color:#000}.ib.pri:hover{background:#fff;border-color:#fff;color:#000}
+  .ib:focus-visible{outline-color:#d4d4d8}
+}
+</style>
+</helmet>
+<div class="rs" style="width: 100%; min-height: 900px">
+<input type="checkbox" id="theme-sw" class="themesw" aria-label="Dark mode">
+<div class="rs-bg" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="up u1"></i><i class="up u2"></i><i class="grain"></i></div>
+<div class="win" style="min-height: 868px">
+<aside class="side" aria-label="Menu">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"></rect><circle cx="12" cy="12" r="4.2"></circle></svg><span>Scoutwell</span></div>
+<div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><span>Search</span><span class="kbd">⌘K</span></div>
+<nav class="grp" aria-label="Job search"><b>Job search</b>
+<a class="nv" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today</a>
+<a class="nv" href="08-applications-board.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14"></path><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"></path></svg>Applications</a>
+<a class="nv" href="06-jobs-search.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"></rect><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path></svg>Jobs</a>
+<a class="nv" href="16-your-record.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4M9 12.5h6M9 16h6"></path></svg>Your record</a>
+</nav>
+<nav class="grp" aria-label="Agents"><b>Agents</b>
+<a class="nv" href="17-agent-runs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"></path></svg>Agent runs<i class="live" style="margin-left: auto"></i></a>
+<a class="nv" href="18-flight-recorder-list.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4.5V8h3.5"></path><path d="M12 8v4l2.5 2"></path></svg>Flight recorder</a>
+</nav>
+<nav class="grp" aria-label="Hiring"><b>Hiring</b>
+<a class="nv" href="20-hiring-roles.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="16" rx="2"></rect><path d="M9 5V3.5h6V5M9 11h6M9 15h4"></path></svg>Roles</a>
+<a class="nv" href="21-hiring-answers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"></path></svg>Answers</a>
+<a class="nv" href="22-hiring-team.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"></circle><path d="M3 19.5c0-3.2 2.6-5.3 6-5.3s6 2.1 6 5.3"></path><circle cx="17.2" cy="9.3" r="2.4"></circle><path d="M17 14.3c2.3.3 4 1.9 4 4.7"></path></svg>Team</a>
+</nav>
+<nav class="grp" aria-label="Control"><b>Control</b>
+<a class="nv" href="23-costs.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"></rect><path d="M14.5 8.5h-3.2a1.6 1.6 0 0 0 0 3.2h1.4a1.6 1.6 0 0 1 0 3.2H9.5M12 7v10"></path></svg>Costs</a>
+<a class="nv" href="24-evals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5.5-10.5v-5"></path><path d="M7.5 14.5h9"></path></svg>Evals</a>
+<a class="nv" href="25-trust.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Trust</a>
+<a class="nv" href="26-settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="17" r="2"></circle></svg>Settings</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(11,16,32,0.06)">
+<label class="modebtn" for="theme-sw"><svg class="ic i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg><svg class="ic i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg><span class="m-d">Dark mode</span><span class="m-l">Light mode</span><i class="sw" aria-hidden="true"></i></label>
+<div class="key"><i class="live"></i><div><small>Model key</small><code>openai ···a1b2</code></div></div>
+</div>
+</aside>
+
+<main class="main">
+<div class="page">
+<div class="eyebrow">SETTING UP YOUR CAREER RECORD</div>
+<h1 class="h1">Check what we read</h1>
+
+<ol class="steps" aria-label="Setup steps">
+<li><a class="step done" href="00-onboarding-01-today-first-open.dc.html"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></i>Get started</a></li>
+<li><a class="step done" href="00-onboarding-02-consent.dc.html"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></i>AI consent</a></li>
+<li><a class="step done" href="00-onboarding-03-resume-read.dc.html"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></i>Resume</a></li>
+<li><span class="step on" aria-current="step"><i>4</i>Facts</span></li>
+<li><span class="step"><i>5</i>Constraints</span></li>
+<li><span class="step"><i>6</i>Preferences</span></li>
+<li><span class="step"><i>7</i>First matches</span></li>
+</ol>
+<p class="nextup">Next: Your hard constraints</p>
+
+<div class="fgrid">
+<section class="pn" style="animation-delay: 60ms" aria-label="Facts to review">
+<div class="tabhead">
+<span class="pn-t">To review<small>Each fact shows the resume line it came from.</small></span>
+<div class="tabbar" role="tablist" aria-label="Fact kind">
+<button type="button" role="tab" class="{{ tExp.cls }}" aria-selected="{{ tExp.sel }}" onClick="{{ tExp.pick }}">Experience<em class="{{ tExp.emCls }}">{{ tExp.left }}</em></button>
+<button type="button" role="tab" class="{{ tSk.cls }}" aria-selected="{{ tSk.sel }}" onClick="{{ tSk.pick }}">Skills<em class="{{ tSk.emCls }}">{{ tSk.left }}</em></button>
+<button type="button" role="tab" class="{{ tEdu.cls }}" aria-selected="{{ tEdu.sel }}" onClick="{{ tEdu.pick }}">Education<em class="{{ tEdu.emCls }}">{{ tEdu.left }}</em></button>
+<button type="button" role="tab" class="{{ tOth.cls }}" aria-selected="{{ tOth.sel }}" onClick="{{ tOth.pick }}">Other<em class="{{ tOth.emCls }}">{{ tOth.left }}</em></button>
+</div>
+</div>
+<p class="tabnote">{{ tabNote }}</p>
+
+<div role="tabpanel" aria-label="{{ tabLabel }}">
+<sc-if value="{{ showSkills }}" hint-placeholder-val="{{ false }}">
+<div class="skgrid">
+<sc-for list="{{ skills }}" as="s" hint-placeholder-count="14">
+<div class="{{ s.skCls }}">
+<b class="sk-name">{{ s.text }}</b>
+<div class="sk-top"><span class="sk-st">{{ s.statusText }}</span>
+<sc-if value="{{ s.pending }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="ib pri" onClick="{{ s.confirm }}" aria-label="{{ s.confirmLabel }}" title="Confirm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+<button type="button" class="ib" onClick="{{ s.toggleFix }}" aria-label="{{ s.fixLabel }}" title="Fix"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button>
+<button type="button" class="ib" onClick="{{ s.reject }}" aria-label="{{ s.rejectLabel }}" title="Reject"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</sc-if>
+<sc-if value="{{ s.decided }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="ib" onClick="{{ s.undo }}" aria-label="{{ s.undoLabel }}" title="Undo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button>
+</sc-if>
+</div>
+<sc-if value="{{ s.fixing }}" hint-placeholder-val="{{ false }}">
+<div class="field"><label for="{{ s.inputId }}">Correct this skill</label><input class="inp" id="{{ s.inputId }}" type="text" value="{{ s.draft }}" onChange="{{ s.onDraft }}"></div>
+<div class="acts2"><button type="button" class="pillbtn sm" onClick="{{ s.save }}">Save</button><button type="button" class="pillbtn ghost sm" onClick="{{ s.toggleFix }}">Cancel</button></div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+<div>
+<sc-for list="{{ rows }}" as="f" hint-placeholder-count="7">
+<div class="{{ f.rowCls }}">
+<div class="fx-meta"><span class="kind">{{ f.kind }}</span>
+<sc-if value="{{ f.pending }}" hint-placeholder-val="{{ true }}"><span class="tag r">Needs you</span></sc-if>
+<sc-if value="{{ f.ok }}" hint-placeholder-val="{{ false }}"><span class="tag g">Confirmed</span></sc-if>
+<sc-if value="{{ f.no }}" hint-placeholder-val="{{ false }}"><span class="tag">Rejected</span></sc-if>
+<sc-if value="{{ f.edited }}" hint-placeholder-val="{{ false }}"><span class="tag i">Fixed</span></sc-if>
+<span class="cite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"></path><path d="M14 3.5V8h4"></path></svg>From your resume · {{ f.line }}</span>
+<div class="acts2">
+<sc-if value="{{ f.pending }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="pillbtn sm" onClick="{{ f.confirm }}" aria-label="{{ f.confirmLabel }}">Confirm</button>
+<button type="button" class="pillbtn ghost sm" onClick="{{ f.toggleFix }}" aria-label="{{ f.fixLabel }}">Fix</button>
+<button type="button" class="pillbtn ghost sm" onClick="{{ f.reject }}" aria-label="{{ f.rejectLabel }}">Reject</button>
+</sc-if>
+<sc-if value="{{ f.decided }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="pillbtn ghost sm" onClick="{{ f.undo }}" aria-label="{{ f.undoLabel }}">Undo</button>
+</sc-if>
+</div>
+</div>
+<p>{{ f.text }}</p>
+<sc-if value="{{ f.fixing }}" hint-placeholder-val="{{ false }}">
+<div class="fixbox">
+<div class="field"><label for="{{ f.inputId }}">Correct this fact</label><input class="inp" id="{{ f.inputId }}" type="text" value="{{ f.draft }}" onChange="{{ f.onDraft }}"></div>
+<button type="button" class="pillbtn sm" onClick="{{ f.save }}">Save and confirm</button>
+<button type="button" class="pillbtn ghost sm" onClick="{{ f.toggleFix }}">Cancel</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</section>
+
+<div class="rail">
+<section class="pn" style="animation-delay: 100ms" aria-label="Review progress">
+<span class="pn-t">Review progress<small>Read from sample-resume.docx, one bar per fact</small></span>
+<div class="meter" role="img" aria-label="{{ meterLabel }}">
+<sc-for list="{{ segs }}" as="sg" hint-placeholder-count="23"><i class="{{ sg.cls }}"></i></sc-for>
+</div>
+<div class="counts">
+<div><span class="cl"><i class="d-pend"></i>To review</span><b class="cnt">{{ pending }}</b></div>
+<div><span class="cl"><i class="d-ok"></i>Confirmed</span><b class="cnt">{{ okCount }}</b></div>
+<div><span class="cl"><i class="d-no"></i>Rejected</span><b class="cnt">{{ noCount }}</b></div>
+</div>
+</section>
+
+<section class="pn" style="animation-delay: 140ms" aria-label="What we read">
+<span class="pn-t">What we read<small>23 facts by kind</small></span>
+<div class="donut">
+<svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="23 facts: 14 skills, 5 achievements, 2 roles, 1 education, 1 other"><g transform="rotate(-90 48 48)"><circle class="c1" r="34" cx="48" cy="48" fill="none" stroke-width="10" stroke-dasharray="128.03 85.60" stroke-dashoffset="0"></circle><circle class="c2" r="34" cx="48" cy="48" fill="none" stroke-width="10" stroke-dasharray="44.44 169.19" stroke-dashoffset="-130.03"></circle><circle class="c3" r="34" cx="48" cy="48" fill="none" stroke-width="10" stroke-dasharray="16.58 197.05" stroke-dashoffset="-176.47"></circle><circle class="c4" r="34" cx="48" cy="48" fill="none" stroke-width="10" stroke-dasharray="7.29 206.34" stroke-dashoffset="-195.05"></circle><circle class="c5" r="34" cx="48" cy="48" fill="none" stroke-width="10" stroke-dasharray="7.29 206.34" stroke-dashoffset="-204.34"></circle></g><text class="dn-t" x="48" y="51" text-anchor="middle" font-size="22" font-weight="500" font-family="Instrument Sans, sans-serif">23</text><text class="dn-s" x="48" y="63" text-anchor="middle" font-size="8" font-family="Instrument Sans, sans-serif">facts</text></svg>
+<div class="dl">
+<div class="lg2"><i class="k1"></i><span>Skill</span><b>14</b></div>
+<div class="lg2"><i class="k2"></i><span>Achievement</span><b>5</b></div>
+<div class="lg2"><i class="k3"></i><span>Role</span><b>2</b></div>
+<div class="lg2"><i class="k4"></i><span>Education</span><b>1</b></div>
+<div class="lg2"><i class="k5"></i><span>Other</span><b>1</b></div>
+</div>
+</div>
+</section>
+
+<section class="pn bulk" style="animation-delay: 180ms" aria-label="Review the rest">
+<p>{{ bulkText }}</p>
+<button type="button" class="pillbtn ghost big" onClick="{{ confirmAll }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5l4 4L15 8.5M10 16.5l1 1L21 7.5"></path></svg>Confirm all remaining</button>
+<small>Each one can still be changed on your <a href="16-your-record.dc.html">record page</a>.</small>
+<div class="navrow">
+<a class="pillbtn ghost big" href="00-onboarding-03-resume-read.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back</a>
+<a class="pillbtn big" href="00-onboarding-05-constraints.dc.html">Continue<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</section>
+</div>
+</div>
+
+<p class="foot" style="text-align: center">Independent open-source project.</p>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1027}}'>
+const EXP = [
+  { id: 'f1', kind: 'Other', line: 'L3', text: 'Summary: Backend engineer with 6 years building Python and Go services, PostgreSQL data platforms and Kubernetes deployments for B2B SaaS products.' },
+  { id: 'f2', kind: 'Role', line: 'L5', text: 'Senior Backend Engineer, Example Fintech Pvt Ltd (invented), Bengaluru, 2022 to present' },
+  { id: 'f3', kind: 'Achievement', line: 'L6', text: 'Built a payments reconciliation service in Python (FastAPI) and PostgreSQL that processes 2 million transactions a day.' },
+  { id: 'f4', kind: 'Achievement', line: 'L7', text: 'Led a team of four engineers and introduced code review and on-call practices.' },
+  { id: 'f5', kind: 'Achievement', line: 'L8', text: 'Moved 30 services from virtual machines to Kubernetes on AWS (EKS) with Terraform.' },
+  { id: 'f6', kind: 'Role', line: 'L9', text: 'Backend Engineer, Sample Logistics (invented), Pune, 2019 to 2022' },
+  { id: 'f7', kind: 'Achievement', line: 'L10', text: 'Wrote Go microservices for shipment tracking with Kafka event streams and Redis caching.' },
+  { id: 'f8', kind: 'Achievement', line: 'L11', text: 'Reduced API p95 latency from 800 ms to 120 ms by adding caching and query indexes.' },
+  { id: 'f9', kind: 'Education', line: 'L13', text: 'B.Tech in Computer Science, Example Institute of Technology (invented), 2019' }
+];
+const SKILLS = ['Python', 'Go', 'FastAPI', 'Django', 'PostgreSQL', 'Redis', 'Kafka', 'Kubernetes', 'Docker', 'AWS', 'Terraform', 'gRPC', 'REST API design', 'system design']
+  .map((t, i) => ({ id: 's' + (i + 1), kind: 'Skill', line: 'L14', text: t }));
+const ALL = EXP.concat(SKILLS);
+const GROUPS = {
+  exp: EXP.filter((f) => f.kind === 'Role' || f.kind === 'Achievement'),
+  skills: SKILLS,
+  edu: EXP.filter((f) => f.kind === 'Education'),
+  other: EXP.filter((f) => f.kind === 'Other')
+};
+const NOTES = {
+  exp: '2 roles and 5 achievements, in resume order.',
+  skills: '14 skills, all from your resume · L14.',
+  edu: '1 education fact.',
+  other: '1 other fact: your resume summary.'
+};
+const LABELS = { exp: 'Experience', skills: 'Skills', edu: 'Education', other: 'Other' };
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'exp', st: {}, fix: {}, draft: {}, edit: {} };
+  }
+  setOne(id, v) {
+    const st = Object.assign({}, this.state.st);
+    if (v) { st[id] = v; } else { delete st[id]; }
+    const fix = Object.assign({}, this.state.fix);
+    fix[id] = false;
+    this.setState({ st: st, fix: fix });
+  }
+  item(f) {
+    const s = this.state;
+    const v = s.st[f.id] || '';
+    const text = s.edit[f.id] || f.text;
+    const short = f.kind === 'Skill' ? text : (f.kind + ' from ' + f.line);
+    return {
+      id: f.id,
+      kind: f.kind,
+      line: f.line,
+      text: text,
+      pending: !v,
+      ok: v === 'ok',
+      no: v === 'no',
+      decided: !!v,
+      edited: !!s.edit[f.id],
+      rowCls: 'fx' + (v ? ' ' + v : ''),
+      skCls: 'sk' + (v ? ' ' + v : '') + (s.fix[f.id] ? ' open' : ''),
+      statusText: v === 'ok' ? (s.edit[f.id] ? 'Fixed and confirmed' : 'Confirmed') : (v === 'no' ? 'Rejected' : 'Needs you'),
+      fixing: !!s.fix[f.id],
+      inputId: 'fix-' + f.id,
+      draft: s.draft[f.id] !== undefined ? s.draft[f.id] : text,
+      confirmLabel: 'Confirm ' + short,
+      fixLabel: 'Fix ' + short,
+      rejectLabel: 'Reject ' + short,
+      undoLabel: 'Undo decision on ' + short,
+      confirm: () => this.setOne(f.id, 'ok'),
+      reject: () => this.setOne(f.id, 'no'),
+      undo: () => this.setOne(f.id, ''),
+      toggleFix: () => {
+        const fix = Object.assign({}, this.state.fix);
+        fix[f.id] = !this.state.fix[f.id];
+        this.setState({ fix: fix });
+      },
+      onDraft: (e) => {
+        const d = Object.assign({}, this.state.draft);
+        d[f.id] = e.target.value;
+        this.setState({ draft: d });
+      },
+      save: () => {
+        const d = this.state.draft[f.id];
+        const edit = Object.assign({}, this.state.edit);
+        if (d !== undefined && d.trim() && d.trim() !== f.text) { edit[f.id] = d.trim(); }
+        const st = Object.assign({}, this.state.st);
+        st[f.id] = 'ok';
+        const fix = Object.assign({}, this.state.fix);
+        fix[f.id] = false;
+        this.setState({ edit: edit, st: st, fix: fix });
+      }
+    };
+  }
+  renderVals() {
+    const st = this.state.st;
+    const tab = this.state.tab;
+    let ok = 0, no = 0;
+    ALL.forEach((f) => { if (st[f.id] === 'ok') ok++; if (st[f.id] === 'no') no++; });
+    const pending = ALL.length - ok - no;
+    const mk = (key) => {
+      const left = GROUPS[key].filter((f) => !st[f.id]).length;
+      return {
+        cls: tab === key ? 'on' : '',
+        sel: tab === key ? 'true' : 'false',
+        left: left,
+        emCls: left === 0 ? 'zero' : '',
+        pick: () => this.setState({ tab: key })
+      };
+    };
+    return {
+      tExp: mk('exp'),
+      tSk: mk('skills'),
+      tEdu: mk('edu'),
+      tOth: mk('other'),
+      tabNote: NOTES[tab],
+      tabLabel: LABELS[tab] + ' facts',
+      showSkills: tab === 'skills',
+      showList: tab !== 'skills',
+      rows: tab === 'skills' ? [] : GROUPS[tab].map((f) => this.item(f)),
+      skills: SKILLS.map((f) => this.item(f)),
+      segs: ALL.map((f) => ({ cls: st[f.id] || '' })),
+      pending: pending,
+      okCount: ok,
+      noCount: no,
+      meterLabel: ALL.length + ' facts: ' + ok + ' confirmed, ' + no + ' rejected, ' + pending + ' to review',
+      bulkText: pending > 0 ? pending + ' to review. They are ignored until you confirm them.' : 'Every fact has been reviewed.',
+      confirmAll: () => {
+        const next = Object.assign({}, this.state.st);
+        ALL.forEach((f) => { if (!next[f.id]) next[f.id] = 'ok'; });
+        this.setState({ st: next, fix: {} });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

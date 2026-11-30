@@ -18,8 +18,8 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  * backend/app/demo_data/hiring/recorded (LLM_FAKE_DIR), which hands each recording out once per process: run this spec on a
  * fresh demo stack.
  *
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
- *   docker compose -p openelip-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml down -v
+ *   docker compose -p scoutwell-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build --wait
  *   cd web && DEMO_STACK=1 BASE_URL=http://localhost:8090 MAILPIT_URL=http://localhost:8026 \
  *     pnpm exec playwright test tests/e2e/hiring-desk.spec.ts --project=chromium
  *
@@ -28,7 +28,7 @@ import { BASE_URL, freshAddress, signInThroughApi } from "./helpers";
  */
 
 const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../../..");
-const DEMO_COMPOSE = ["compose", "-p", "openelip-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
+const DEMO_COMPOSE = ["compose", "-p", "scoutwell-demo", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml"];
 const ROLE_TEXT = readFileSync(path.join(COMPOSE_DIR, "backend", "app", "demo_data", "hiring", "role.txt"), "utf8");
 const SCHEMES = ["light", "dark"] as const;
 

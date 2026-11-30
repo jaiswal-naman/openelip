@@ -1,6 +1,6 @@
-# OpenElip
+# Scoutwell
 
-Working name. The public name is still an open decision (see Key decisions). This is an independent project. It is not affiliated with, endorsed by, or built from any code or assets of Elip or Freshview Innovations, Inc.
+Scoutwell is an independent, open-source project.
 
 ## How to read the design set
 
@@ -18,7 +18,7 @@ Where the documents refer to "the design review", they mean a cross-document rev
 
 ## What this is
 
-OpenElip is an open-source, self-hostable agent hiring marketplace: a career agent for the candidate, a hiring agent for the company, and introductions both sides agree to. It is inspired by the agent-marketplace idea Elip describes publicly. It extends that loop with five layers: a trust core, done-for-you campaigns run by a crew of agents, a Twin that answers screening questions from the candidate's record, a market with scarce signals and a guaranteed answer, and an evaluation system that tests the agents in a simulated job market.
+Scoutwell is an open-source, self-hostable agent hiring marketplace: a career agent for the candidate, a hiring agent for the company, and introductions both sides agree to. It extends that loop with five layers: a trust core, done-for-you campaigns run by a crew of agents, a Twin that answers screening questions from the candidate's record, a market with scarce signals and a guaranteed answer, and an evaluation system that tests the agents in a simulated job market.
 
 It is for two kinds of user: a candidate who wants the job search run for them with their approval at each decision, and an employer who wants interviews with people who have already said yes, each with evidence.
 
@@ -110,7 +110,7 @@ An outside action is something an agent does that reaches anyone other than the 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Build an independent open-source implementation of the agent hiring loop, then extend it | A running, measured system is stronger proof than documents or mock-ups | Pending |
-| Public project name | The working name borrows another company's brand. Recommended: a distinct name, with a note that the project is independent and not affiliated | Accepted as recommended (owner, 2026-11-22) |
+| Public project name | A distinct name of its own | Scoutwell (owner, 2026-12-01) |
 | Modular monolith on one PostgreSQL | Correctness lives in the database (unique keys, triggers, row-level security); one deploy; easy to explain | Pending |
 | Local embeddings when there is no OpenAI key | Anyone can run search with no key; on an OpenAI key the platform uses OpenAI's `text-embedding-3-large` instead, which measured better (AI_SYSTEM 3.1) | Pending |
 | Agents run on LangGraph, used in a bounded way: campaigns are a LangGraph graph with a PostgreSQL checkpointer, one thread per campaign, resumed and timed by queue jobs; the policy engine and the Guardian stay our own code | Autonomy without losing control; our tables stay the source of truth, so every step is auditable and replayable; no hosted platform, tracing off | Adopted (owner's decision, 2026-11-22) |

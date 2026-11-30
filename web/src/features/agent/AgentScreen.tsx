@@ -288,7 +288,7 @@ function Screen({ past }: { past: PastSession[] }) {
 }
 
 /**
- * The full-page Agent: the owner's chat module (see ./chat-module/README.md) fed by OpenElip's chat API. Earlier chats are
+ * The full-page Agent: the owner's chat module (see ./chat-module/README.md) fed by Scoutwell's chat API. Earlier chats are
  * read once, fresh on every visit, before the screen is drawn, so it opens with them in place and the list never changes
  * under a message.
  */

@@ -1,6 +1,6 @@
 # Cloud screen lanes: shared rules (read whole, follow exactly)
 
-You are one of several parallel cloud sessions rebuilding OpenElip's screens in the owner's approved redesign. Your lane file
+You are one of several parallel cloud sessions rebuilding Scoutwell's screens in the owner's approved redesign. Your lane file
 is `design/lanes/<your lane>.md`: it names your screens, the files you own and anything special. Everything else is here.
 
 ## Start
@@ -8,9 +8,9 @@ is `design/lanes/<your lane>.md`: it names your screens, the files you own and a
 2. Read, in order: AGENTS.md / CLAUDE.md; design/IMPLEMENTATION_BRIEF.md (the owner's brief: follow it exactly);
    design/DECISIONS.md (the owner's decisions: they override the design); design/REDESIGN_PLAN.md (screen → route map, data,
    TODO(backend) list); your lane file; then the code your screens live in.
-3. The design for each screen: design/openelip-handoff/screens/<screen>.dc.html (structure, exact copy, states,
-   interactions, per-screen styles in its helmet <style>), design/openelip-handoff/styles/openelip.css (shared system) and the
-   target look in design/openelip-handoff/screenshots/light/<screen>.png and screenshots/dark/<screen>.png.
+3. The design for each screen: design/scoutwell-handoff/screens/<screen>.dc.html (structure, exact copy, states,
+   interactions, per-screen styles in its helmet <style>), design/scoutwell-handoff/styles/scoutwell.css (shared system) and the
+   target look in design/scoutwell-handoff/screenshots/light/<screen>.png and screenshots/dark/<screen>.png.
 
 ## Build on the foundation, do not redo it
 The shell (background, frosted window, sidebar, theme switch, phone bars), tokens, Instrument Sans and the shared components

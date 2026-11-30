@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Two audiences with equal weight (owner decision, 2026-11-23), each running their own copy of OpenElip on their own computer:
+Two audiences with equal weight (owner decision, 2026-11-23), each running their own copy of Scoutwell on their own computer:
 
 - **Job seekers**: one person running their own job search. They decide which jobs to pursue, read the evidence behind each match, approve what the agents prepare, and watch their campaigns.
 - **Employers**: a person or small team hiring. They describe roles, read shortlists of candidates who said yes, ask questions, and answer every introduction.
@@ -40,12 +40,12 @@ An open-source, self-hosted agent hiring marketplace that does the work behind t
 - Built with Next.js 16, React 19, React Aria Components, CSS Modules with one tokens file; no UI kit dependency. The Agent page's vendored chat module adds `lucide-react` icons and `react-markdown`. Type is Instrument Sans (SIL Open Font License 1.1, see NOTICE), served by the app itself.
 - Companies appear with their official logo, fetched by the server from the company's own website, re-encoded and served from this app's own origin; the browser never calls a logo service. With no logo, a round badge shows the company's initial.
 - Deleting the account: in local mode the owner confirms by typing DELETE (no email is involved); in server mode an emailed six-digit code confirms it.
-- Undecided: final public product name (OpenElip is a working name read from one constant).
+- Product name: Scoutwell, read from one constant.
 
 ## Brand Commitments
 
-- Name shown as OpenElip (working name).
-- Required footer line on every surface: "Independent open-source project. Not affiliated with Elip."
+- Name shown as Scoutwell.
+- Required footer line on every surface: "Independent open-source project."
 - Voice: plain, exact, honest about limits; numbers only from records; replay results are labelled wiring checks, never model quality.
 
 ## Evidence on Hand

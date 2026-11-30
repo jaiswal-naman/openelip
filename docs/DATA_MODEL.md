@@ -1,6 +1,6 @@
-# OpenElip data model
+# Scoutwell data model
 
-This document is the database design for OpenElip: every table, the constraints that carry the product's eight invariants, the database roles and row-level security, the key queries, the data lifecycle, and the path from today's `db/schema.sql` to Alembic migrations.
+This document is the database design for Scoutwell: every table, the constraints that carry the product's eight invariants, the database roles and row-level security, the key queries, the data lifecycle, and the path from today's `db/schema.sql` to Alembic migrations.
 
 It covers PostgreSQL only. Endpoints and payloads are in [API.md](API.md), module interfaces and flows in [ARCHITECTURE.md](ARCHITECTURE.md), prompts and agent internals in [AI_SYSTEM.md](AI_SYSTEM.md), and screens in [FRONTEND_UI.md](FRONTEND_UI.md). Entity and module names follow [OVERVIEW.md](OVERVIEW.md). Where this document had to add or reinterpret something, section 11 says so.
 
@@ -3598,10 +3598,10 @@ One correction was needed. DDL-5 as written, `coalesce(permission, CASE ... THEN
 
 ### 12.6 DDL-9
 
-AI_SYSTEM.md 12.2 found that five gold sets had no `eval_suite` value. Six values were added (section 11, issue 21), one statement was added to T8, and steps 1 to 5 of 12.2 were repeated from an empty database in the scratch database `design_check` on the development container `openelip-db-1`, with the results recorded above. The scratch databases and the four roles were dropped afterwards.
+AI_SYSTEM.md 12.2 found that five gold sets had no `eval_suite` value. Six values were added (section 11, issue 21), one statement was added to T8, and steps 1 to 5 of 12.2 were repeated from an empty database in the scratch database `design_check` on the development container `scoutwell-db-1`, with the results recorded above. The scratch databases and the four roles were dropped afterwards.
 
 ### 12.7 LangGraph contract
 
-After LangGraph was adopted as the agent runtime, section 3.15 and the matching entries in sections 3.0, 5.1, 7.1, 7.2, 8 and 10 were added, the `queue_jobs.kind` examples became `campaign.resume`, `campaign.wake`, `twin.resume` and `graph.delete`, and the `lock_version` comment now says that only the `route` node writes `stage`. Steps 1 to 5 of 12.2 were then repeated from an empty database in the scratch database `design_check` on the development container `openelip-db-1`, with the results recorded above, and the scratch databases and the four roles were dropped afterwards.
+After LangGraph was adopted as the agent runtime, section 3.15 and the matching entries in sections 3.0, 5.1, 7.1, 7.2, 8 and 10 were added, the `queue_jobs.kind` examples became `campaign.resume`, `campaign.wake`, `twin.resume` and `graph.delete`, and the `lock_version` comment now says that only the `route` node writes `stage`. Steps 1 to 5 of 12.2 were then repeated from an empty database in the scratch database `design_check` on the development container `scoutwell-db-1`, with the results recorded above, and the scratch databases and the four roles were dropped afterwards.
 
 The checkpoint tables in that run were **stand-ins, not the library's tables**. The real DDL comes only from `setup()` in `langgraph-checkpoint-postgres`. The stand-ins had the library's four table names in schema `langgraph`, created as `app_owner` after section 3.15, with only the columns the triggers and the orphan-thread check touch: `thread_id` in all three data tables, `checkpoint_id` in `checkpoints` and `checkpoint_writes`, and one integer column in `checkpoint_migrations`. What the run proves is the part this document owns: the grants (only `app_worker` reaches the schema), row-level security being off, and that deleting a campaign or erasing a person removes that thread's checkpoint rows in the same transaction.

@@ -5,12 +5,12 @@ actions. Do not invent product behaviour; where the design shows something the b
 leave a clear `TODO(backend)` note. DECISIONS.md overrides the design where they differ.
 
 ## Sources of truth
-- `openelip-handoff/screenshots/light/*.png` and `screenshots/dark/*.png`: the target look of all 40 screens at 1440 wide
+- `scoutwell-handoff/screenshots/light/*.png` and `screenshots/dark/*.png`: the target look of all 40 screens at 1440 wide
   (phones 390x844). **The source of truth for appearance.**
-- `openelip-handoff/screens/*.dc.html`: structure, exact copy, states, interactions (a design-tool template syntax: `{{ }}`,
+- `scoutwell-handoff/screens/*.dc.html`: structure, exact copy, states, interactions (a design-tool template syntax: `{{ }}`,
   `<sc-if>`, `<sc-for>`, `onClick="{{ fn }}"`, a `class Component` per screen). Translate, never copy literally.
-- `openelip-handoff/styles/openelip.css`: the shared design system (tokens, components, dark theme). Port it; keep values exact.
-- `openelip-handoff/canvas.json`: the screen list and grouping. `REDESIGN_PLAN.md`: the screen → route map and backend gaps.
+- `scoutwell-handoff/styles/scoutwell.css`: the shared design system (tokens, components, dark theme). Port it; keep values exact.
+- `scoutwell-handoff/canvas.json`: the screen list and grouping. `REDESIGN_PLAN.md`: the screen → route map and backend gaps.
 
 ## Visual language (match exactly)
 - Font Instrument Sans 400/500/600/700, fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`.
@@ -40,7 +40,7 @@ leave a clear `TODO(backend)` note. DECISIONS.md overrides the design where they
   blend. Window `rgba(22,22,24,.55)`, main `rgba(12,12,13,.72)`, panels `rgba(255,255,255,.045)` with `rgba(255,255,255,.08)`
   borders. Text `#ececee`, muted `#9d9da5`. Primary buttons silver/white `#f2f2f4` with black text. Chart fills silver gradients
   `#f4f4f6 → #9a9aa2`; inactive graphite `#55555c`. Status colours muted: red `#fca5a5` on `rgba(248,113,113,.14)`, green
-  `#6ee7b7` on `rgba(52,211,153,.12)`. Contrast ≥ 4.5:1. The full overrides are the DARK block in openelip.css plus per-screen
+  `#6ee7b7` on `rgba(52,211,153,.12)`. Contrast ≥ 4.5:1. The full overrides are the DARK block in scoutwell.css plus per-screen
   dark rules in each screen's helmet `<style>`.
 
 ## Layout rules
